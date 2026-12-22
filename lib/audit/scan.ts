@@ -1,12 +1,14 @@
 import { lookup } from "node:dns/promises";
+import { gunzipSync } from "node:zlib";
 import http from "node:http";
 import https from "node:https";
 import ipaddr from "ipaddr.js";
 import robotsParser from "robots-parser";
 import { load } from "cheerio/slim";
 
+import { weights, type Batch, type Detail, type Issue, type Severity, type Task } from "./report";
+
 const bot = "SpinupSEO";
-const limit = 20;
 export class ScanError extends Error {}
 
 export function publicUrl(input: string, base?: string) {
@@ -50,20 +52,21 @@ async function request(url: URL, deadline: number): Promise<Reply> {
         if (size > 2_000_000) res.destroy(new ScanError("Response exceeds the 2 MB scan limit."));
         else chunks.push(chunk);
       });
-      res.on("end", () => resolve({
-        status, body: Buffer.concat(chunks).toString("utf8"), type: res.headers["content-type"] ?? "",
-        robots: String(res.headers["x-robots-tag"] ?? ""), location: res.headers.location,
-      }));
+      res.on("end", () => {
+        try {
+          const bytes = Buffer.concat(chunks);
+          const content = bytes[0]===31 && bytes[1]===139 ? gunzipSync(bytes,{maxOutputLength:8_000_000}) : bytes;
+          resolve({status, body:content.toString("utf8"), type:res.headers["content-type"] ?? "",
+            robots:String(res.headers["x-robots-tag"] ?? ""),location:res.headers.location});
+        } catch { reject(new ScanError("Compressed response unreadable or too large.")); }
+      });
     }).on("error", reject);
   });
 }
 
-export type Severity = "Error" | "Warning" | "Notice";
-const weights = { Error: 5, Warning: 2, Notice: 1 };
-type Issue = { url: string; category: string; level: Severity; label: string };
-export type Audit = Awaited<ReturnType<typeof scan>>;
-
-export async function scan(input: string, get = request) {
+export async function scanBatch(tasks: Task[], initial: boolean, get = request): Promise<Batch> {
+  if (!tasks.length || tasks.length > 5 || (initial && tasks.length !== 1)) throw new ScanError("Invalid scan batch.");
+  const input = tasks[0].url;
   const deadline = Date.now() + 23500;
   const start = publicUrl(/^https?:/i.test(input) ? input : "https://" + input);
   const issues: Issue[] = [];
@@ -80,11 +83,19 @@ export async function scan(input: string, get = request) {
   }
 
   const policies = new Map<string, ReturnType<typeof robotsParser>>();
-  const visited = new Set<string>();
-  const queue = new Set([start.href]);
-  const pages: { url: string; status: string }[] = [];
-  const titles = new Map<string, URL[]>(), descriptions = new Map<string, URL[]>();
-  let origin = "", html = 0;
+  const links: Task[] = [], details: Detail[] = [];
+  const pages: Batch["pages"] = [];
+  let origin = start.origin, delay = 0;
+  function discover(raw:string, base:string, sitemap=false) {
+    try {
+      const link = publicUrl(raw,base);
+      if (link.origin !== origin) return false;
+      for (const key of [...link.searchParams.keys()]) if (/^(utm_.*|fbclid|gclid)$/i.test(key)) link.searchParams.delete(key);
+      if (!sitemap && /\.(pdf|zip|xml|png|webp|jpe?g|gif|svg|mp[34]|css|js|woff2?)$/i.test(link.pathname)) return false;
+      links.push({url:link.href,sitemap});
+      return true;
+    } catch { return false; }
+  }
   async function fetchPage(url: URL, first: boolean) {
     for (let hop = 0; hop <= 5; hop++) {
       if (Date.now() >= deadline) throw new ScanError("Scan time limit reached.");
@@ -100,30 +111,58 @@ export async function scan(input: string, get = request) {
         if (![200, 404, 410].includes(robots.status)) throw new ScanError("Cannot verify robots.txt (HTTP " + robots.status + ").");
         policy = robotsParser(path.href, robots.status === 200 ? robots.body : "");
         policies.set(url.origin, policy);
+        delay = Math.max(delay,policy.getCrawlDelay(bot) || 0);
       }
       if (policy.isDisallowed(url.href, bot)) throw new ScanError("Blocked by robots.txt");
       const reply = await get(url, deadline);
       if (![301,302,303,307,308].includes(reply.status) || !reply.location) return { url, reply, policy };
+      if (!first) return {url,reply,policy};
       url = publicUrl(reply.location, url.href);
-      if (!first && url.origin !== origin) throw new ScanError("External redirect");
     }
     throw new ScanError("Redirect limit exceeded");
   }
 
-  async function inspect(target: string, first: boolean) {
+  async function inspect(target: string, first: boolean, sitemap: boolean) {
     const { url, reply, policy } = await fetchPage(publicUrl(target), first);
     if (first) origin = url.origin;
-    if (visited.has(url.href)) return;
-    visited.add(url.href);
+
     const { status, body, type } = reply;
     const ok = status >= 200 && status < 300;
     if (first && (!ok || !/html/i.test(type))) throw new ScanError("No readable HTML at this address (HTTP " + status + ").");
-    pages.push({ url: target, status: String(status) + (target !== url.href ? " → " + url.href : "") });
+    const row = {url:target, sitemap, status:String(status) + (target !== url.href ? " → " + url.href : "")};
+    if (status >= 300 && status < 400 && reply.location) {
+      const destination = publicUrl(reply.location,url.href);
+      row.status += " → " + destination.href;
+      if (!discover(destination.href,url.href,sitemap)) row.status += " (outside scope)";
+      pages.push(row);
+      check(url,"Crawlability","Error",destination.href===url.href,"Self-redirect");
+      return;
+    }
+    if (sitemap) {
+      const xml = load(body,{xml:true});
+      const entries = xml("url > loc, sitemap > loc");
+      let outside = 0;
+      entries.each((_,el)=>{
+        if (!discover(xml(el).text().trim(),url.href,xml(el).parent().is("sitemap"))) outside++;
+      });
+      row.status += " · " + entries.length + " entries · " + outside + " excluded";
+      pages.push(row);
+      check(url,"Crawlability","Warning",!ok || !entries.length,"Sitemap unavailable or contains no URL entries");
+      if (entries.length) check(url,"Crawlability","Warning",!!outside,outside+" sitemap entries outside crawl scope or invalid");
+      return;
+    }
+    if (details.some(d=>d.url===url.href)) { pages.push(row); return; }
+    if (ok && !/html/i.test(type)) row.status += " · Non-HTML";
+    if (ok && /html/i.test(type) && !body.trim()) throw new ScanError("Empty HTML response");
+    pages.push(row);
     check(url, "Crawlability", "Error", !ok, "HTTP " + status + " response");
     if (!ok || !/html/i.test(type)) return;
-    if (!body.trim()) throw new ScanError("Empty HTML response");
-    html++;
+
     if (first) {
+      const maps = policy.getSitemaps();
+      const valid = maps.filter(loc=>discover(loc,url.href,true));
+      if (!valid.length) discover("/sitemap.xml",url.href,true);
+      if (maps.length) check(url,"Crawlability","Warning",valid.length !== maps.length,"Sitemap declaration outside crawl origin or invalid");
       check(url, "Crawlability", "Notice", !policy.getSitemaps().length, "No sitemap declared in robots.txt");
       check(url, "Crawlability", "Error", url.protocol !== "https:", "Website served over HTTP");
     }
@@ -131,10 +170,6 @@ export async function scan(input: string, get = request) {
     const test = (category: string, level: Severity, failed: boolean, label: string) => check(url, category, level, failed, label);
     const meta = (name: string) => $('meta[name="' + name + '" i]').first().attr("content")?.trim() || "";
     const title = $("title").not("svg title").first().text().trim(), desc = meta("description");
-    for (const [map, text] of [[titles, title], [descriptions, desc]] as const) {
-      const key = text.toLowerCase().replace(/\s+/g, " ");
-      if (key) map.set(key, [...(map.get(key) ?? []), url]);
-    }
     test("Metadata", "Error", !title, "Missing or empty title");
     test("Metadata", "Warning", $("title").not("svg title").length > 1, "Multiple title tags");
     test("Metadata", "Warning", !desc, "Missing meta description");
@@ -165,50 +200,79 @@ export async function scan(input: string, get = request) {
     if (base) {
       try { baseUrl = new URL(base, url).href; } catch { /* Invalid base falls back to document URL. */ }
     }
-    $("a[href]").each((_, el) => {
+    $("a[href],area[href]").each((_,el)=>{
       const href = $(el).attr("href")?.trim();
-      if (!href || href.startsWith("#")) return;
-      try {
-        const link = publicUrl(href, baseUrl);
-        if (link.origin !== origin || link.pathname === url.pathname || /\.(pdf|zip|xml|png|webp|jpe?g|gif|svg|mp[34])$/i.test(link.pathname)) return;
-        internal++;
-        if (!link.search && queue.size < 500 && !visited.has(link.href) && !$(el).is('[rel~="nofollow" i]')) queue.add(link.href);
-      } catch {}
+      if (!href || href.startsWith("#") || $(el).is('[rel~="nofollow" i]')) return;
+      if (discover(href,baseUrl) && links.at(-1)?.url !== url.href) internal++;
     });
-    test("Content", "Notice", !internal, "No outgoing links to other internal pages");
-    return policy.getCrawlDelay(bot) ?? 0;
-  }
-  const delay = await inspect(start.href, true);
-  const pending = queue.values();
-  pending.next();
-  let attempted = 1;
-  while (attempted < limit && Date.now() < deadline) {
-    const batch: string[] = [];
-    while (batch.length < (delay ? 1 : 3) && attempted < limit) {
-      const item = pending.next();
-      if (item.done) break;
-      batch.push(item.value);
-      attempted++;
+    test("Content","Notice",!internal,"No outgoing links to other internal pages");
+    const fields: Detail["fields"] = [];
+    function field(label:string,value?:string) { fields.push([label,value?.trim() || "Missing"]); }
+    const tags = (selector:string) => $(selector).toArray().map(el=>{
+      const copy = $(el).clone();
+      copy.find("br").replaceWith(" ");
+      return copy.text().replace(/\s+/g," ").trim();
+    });
+    field("HTTP status",String(status));
+    field("Title ("+title.length+")",title);
+    field("Description ("+desc.length+")",desc);
+    for (const extra of tags("title:not(svg title)").slice(1)) field("Additional title", extra);
+    $('meta[name="description" i]').slice(1).each((_,el)=>field("Additional description",$(el).attr("content")));
+    const canonical = canon.attr("href")?.trim();
+    field("Canonical",canonical);
+    field("Robots",meta("robots"));
+    if (reply.robots) field("X-Robots-Tag",reply.robots);
+    if (meta("googlebot")) field("Googlebot",meta("googlebot"));
+    field("Language",$("html").attr("lang"));
+    field("Viewport",meta("viewport"));
+    field("Internal links",String(internal));
+    field("JSON-LD blocks",String(scripts.length));
+    for (const tag of ["h1","h2","h3","h4","h5","h6"]) {
+      const headings = tags(tag);
+      if (headings.length || tag==="h1") field(tag.toUpperCase()+" ("+headings.length+")",headings.join(" | "));
     }
-    if (!batch.length) break;
-    if (delay) {
-      if (Date.now() + delay * 1000 >= deadline) { attempted--; break; }
-      await new Promise(resolve => setTimeout(resolve, delay * 1000));
+    function invalid(value:string) {
+      try {
+        const parsed = publicUrl(value);
+        return parsed.hostname.endsWith(".localhost") || parsed.hostname.endsWith(".local") ||
+          (ipaddr.isValid(parsed.hostname) && !permitted(parsed.hostname));
+      } catch { return true; }
     }
-    await Promise.all(batch.map(async target => {
-      try { await inspect(target, false); }
-      catch (e) { pages.push({url: target, status: e instanceof ScanError ? e.message : "Unavailable"}); }
-    }));
+    if (canonical) test("Crawlability","Error",invalid(canonical),"Canonical is not an absolute public URL");
+    const social = new Set<string>();
+    $("meta").each((_,el)=>{
+      const name = ($(el).attr("property") || $(el).attr("name") || "").toLowerCase();
+      if (!/^(og:|twitter:|keywords$|author$|title$)/.test(name)) return;
+      const value = $(el).attr("content")?.trim() || "";
+      field(name,value);
+      social.add(name);
+      if (value && /^(og:url|og:image(:url|:secure_url)?|twitter:image)$/.test(name))
+        test("Search appearance","Warning",invalid(value),name+" is not an absolute public URL");
+    });
+    for (const key of ["og:title","og:description","og:url","og:image","og:image:alt","twitter:card","twitter:image"])
+      if (!social.has(key)) field(key);
+    const images = $("img").toArray().map(el=>{
+      const img = $(el), raw = img.attr("data-src") || img.attr("src") || img.attr("srcset")?.split(" ")[0];
+      let src = "Missing";
+      if (raw) {
+        try {
+          const u = new URL(raw,baseUrl);
+          src = u.protocol === "data:" ? "Embedded image" : u.href;
+        } catch { src = raw; }
+      }
+      return { src, alt:img.attr("alt")?.trim() ?? "Missing", title:img.attr("title")?.trim() ?? "Missing" };
+    });
+    details.push({url:url.href,title,description:desc,fields,images});
   }
-  if (html > 1) for (const [map, label] of [[titles, "title"], [descriptions, "meta description"]] as const)
-    for (const urls of map.values()) for (const url of urls)
-      check(url, "Metadata", "Warning", urls.length > 1, "Duplicate " + label + " across " + urls.length + " pages");
-  let possible = 0, lost = 0, checks = 0;
-  const categories = Array.from(groups, ([name, g]) => {
-    possible += g.possible; lost += g.lost; checks += g.checks;
-    return { name, score: Math.round(100 * (1 - g.lost / g.possible)) };
-  });
-  issues.sort((a,b) => weights[b.level] - weights[a.level] || a.label.localeCompare(b.label));
-  return { start: start.href, date: new Date().toISOString(), html, pages, checks, issues, categories,
-    unscanned: queue.size - attempted, score: Math.round(100 * (1 - lost / possible)) };
+  for (const task of tasks) {
+    if (pages.length && (delay || Date.now() >= deadline || JSON.stringify({links,details}).length > 550000)) break;
+    const target = initial ? start : publicUrl(task.url);
+    if (target.origin !== origin) throw new ScanError("Mixed crawl origins.");
+    try { await inspect(target.href, initial, !!task.sitemap); }
+    catch (e) {
+      if (initial) throw e;
+      pages.push({url:target.href,sitemap:!!task.sitemap,status:e instanceof ScanError ? e.message : "Unavailable"});
+    }
+  }
+  return {origin,start:start.href,delay,issues,links,details,pages,groups:[...groups]};
 }

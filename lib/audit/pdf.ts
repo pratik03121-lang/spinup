@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import type { Audit } from "./scan";
+import type { Audit } from "./report";
 
 export function auditPdf(a: Audit) {
   const doc = new jsPDF({ unit: "pt", format: "a4", compress: true });
@@ -34,9 +34,9 @@ export function auditPdf(a: Audit) {
   text(a.score+" / 100",56,314,32,ink,true);
   box(56,334,205,10,"#d6dcef"); box(56,334,205*a.score/100,10,purple);
   text("AVAILABLE IMPROVEMENT",308,270,10,teal,true);
-  text("+"+(100-a.score)+" points",308,314,29,ink,true);
+  text("+"+a.gain+" points",308,314,29,ink,true);
   text("If all flagged checks pass",308,343,11,muted);
-  text(a.html+(a.html === 1 ? " HTML page" : " HTML pages")+"     /     "+a.checks+" checks     /     "+a.issues.length+" issues",38,403,13,ink,true);
+  text(a.images+" images     /     "+a.html+(a.html === 1 ? " HTML page" : " HTML pages")+"     /     "+a.checks+" checks     /     "+a.issues.length+" issues",38,403,13,ink,true);
   let x = 38;
   levels.forEach((level,i) => {
     const count = a.issues.filter(v => v.level === level).length;
@@ -54,7 +54,7 @@ export function auditPdf(a: Audit) {
   text("SCOPE AND SCORING",38,709,10,purple,true);
   text("Weighted pass rate across sampled responses. Error = 5, warning = 2, notice = 1.",38,731,10,muted);
   text("Available points measure audit headroom only. Traffic and rankings are not predicted.",38,748,10,muted);
-  text("Public HTML only, up to 20 URLs. Queued URLs left untested: "+a.unscanned+".",38,765,10,muted);
+  text("Public HTML and sitemaps. Queued URLs left untested: "+a.unscanned+".",38,765,10,muted);
 
   let yEnd = 0;
   for (const coverage of [false,true]) {
@@ -67,7 +67,7 @@ export function auditPdf(a: Audit) {
       y += 32;
     } else next();
     const rows = coverage
-      ? a.pages.map(p => ({ tag:"URL", color:teal, label:p.status.replace("→","->"), url:p.url }))
+      ? a.pages.map(p => ({ tag:"URL", color:teal, label:(p.sitemap ? "Sitemap   /   " : "")+p.status.replace("→","->"), url:p.url }))
       : a.issues.map(i => ({ tag:i.level, color:colors[i.level], label:i.category+"   /   "+i.label, url:i.url }));
     if (!rows.length) text("No issues found in the sampled checks.",38,y,12);
     for (const row of rows) {
@@ -79,6 +79,59 @@ export function auditPdf(a: Audit) {
       box(38,y+2,519,0.6,"#dbe1ed"); y += 21;
     }
     yEnd = y;
+  }
+  for (const [index,page] of a.details.entries()) {
+    let y = 0;
+    function sheet() {
+      doc.addPage();
+      header("Page details   /   "+(index+1)+" of "+a.html);
+      y = 112;
+    }
+    function item(label:string, value:string) {
+      // Use browser font fallback for scripts outside the built-in PDF font.
+      const unicode = typeof document !== "undefined" && /[^\x00-\xff\u2010-\u2026]/.test(value);
+      const canvas = unicode ? document.createElement("canvas") : null;
+      if (canvas) { canvas.width=1080; canvas.height=50; }
+      const ctx = canvas?.getContext("2d");
+      const lines:string[] = [];
+      if (ctx) {
+        ctx.font="28px sans-serif";
+        let line = "";
+        for (const c of value) {
+          if (ctx.measureText(line+c).width>1060 || c==="\n") {lines.push(line); line="";}
+          if (c!=="\n") line+=c;
+        }
+        lines.push(line);
+      } else lines.push(...wrap(value,357,9.5));
+      if (y+Math.min(35,lines.length)*14 > 776) sheet();
+      text(label.slice(0,27),38,y,9,muted,true);
+      for (const line of lines) {
+        if (y>772) sheet();
+        if (ctx && canvas) {
+          ctx.clearRect(0,0,1080,50); ctx.fillStyle=ink; ctx.fillText(line,0,33);
+          doc.addImage(canvas.toDataURL("image/png"),"PNG",193,y-11,360,16);
+        } else text(line,193,y,9.5,value==="Missing" ? colors.Warning : ink);
+        y+=14;
+      }
+      box(38,y,519,0.5,"#e3e7f1"); y+=11;
+    }
+    function band(title:string) {
+      if (y>710) sheet();
+      box(38,y-12,519,23,"#eef1ff"); text(title,46,y+3,10,purple,true); y+=29;
+    }
+    sheet();
+    item("Page URL",page.url);
+    const findings = a.issues.filter(i=>i.url===page.url);
+    for (const issue of findings) item(issue.level,issue.label);
+    band("Metadata and headings   /   "+findings.length+" issues");
+    for (const [key,value] of page.fields) item(key,value);
+    if (!page.images.length) band("No image elements");
+    page.images.forEach((img,i)=>{
+      band("Image "+(i+1)+" of "+page.images.length);
+      item("Source URL",img.src);
+      item("Alt text",img.alt || "Empty");
+      item("Image title",img.title || "Empty");
+    });
   }
   return doc;
 }
