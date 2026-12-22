@@ -210,17 +210,20 @@ export async function toggleClientStatusAction(
     const id = field(data, "clientId");
     const account = await getClientAccount(id);
     if (!account) return { ok: false, message: "Client account not found." };
-    if (!account.isActive && account.credentialsSentAt === null) {
-      return { ok: false, message: "Send the client login details before activating this account." };
+    const intent = field(data, "intent");
+    const expected = account.isActive ? "disable" : account.credentialsSentAt ? "enable" : "manual";
+    if (intent !== expected) {
+      return { ok: false, message: "Reload the account to confirm its current access status." };
     }
     if (!account.isActive && !clientSessionConfigured()) {
       return { ok: false, message: "Set CLIENT_SESSION_SECRET before activating client logins." };
     }
-    await updateClientAccount(id, (current) => ({
-      ...current,
-      isActive: !current.isActive,
-      sessionVersion: randomUUID(),
-    }));
+    await updateClientAccount(id, (current) => {
+      if (current.sessionVersion !== account.sessionVersion || current.isActive !== account.isActive) {
+        throw new Error("Client access changed. Reload the account and try again.");
+      }
+      return { ...current, isActive: intent !== "disable", sessionVersion: randomUUID() };
+    });
     invalidateAdminClientPages(id);
     return { ok: true, message: account.isActive ? "Client access deactivated." : "Client access activated." };
   } catch (error) {

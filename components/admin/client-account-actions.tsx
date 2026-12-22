@@ -37,17 +37,18 @@ export function ClientAccountActions({
           ? "This client can sign in to preview the assigned site and use its launch workspace."
           : credentialsSent
             ? "Client sign-in is disabled. Existing sessions are revoked."
-            : "Client sign-in stays disabled until login details are delivered."}
+            : "Activate without email to keep the current password. Only do this if the client already has it."}
       </p>
       <div className="client-admin-actions__buttons">
         <form action={statusAction}>
+          <input type="hidden" name="intent" value={isActive ? "disable" : credentialsSent ? "enable" : "manual"} />
           <input type="hidden" name="clientId" value={clientId} />
           <button
             type="submit"
             className={`admin-button${isActive ? " admin-button--danger" : " admin-button--primary"}`}
-            disabled={statusPending || (!isActive && !credentialsSent)}
+            disabled={statusPending}
           >
-            {statusPending ? "Updating…" : isActive ? "Deactivate client" : credentialsSent ? "Activate client" : "Awaiting email"}
+            {statusPending ? "Updating…" : isActive ? "Deactivate client" : credentialsSent ? "Activate client" : "Activate without email"}
           </button>
         </form>
         <form action={emailAction}>
