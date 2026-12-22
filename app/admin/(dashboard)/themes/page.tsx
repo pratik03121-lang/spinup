@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { deleteThemeAction, duplicateThemeAction } from "@/app/admin/actions";
+import { readSites, readThemes } from "@/lib/sites/store";
+import { fontStack } from "@/lib/sites/theme";
+import type { Theme } from "@/lib/sites/types";
+import { industries, industryKeys } from "@/lib/sites/industry";
+import { sampleFor } from "@/lib/sites/theme-sample";
+import Image from "next/image";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Themes" };
+
+function ThemeCard({ theme, usage }: { theme: Theme; usage: number }) {
+  const t = theme.tokens;
+  const sample = sampleFor(theme);
+  const preview = `/admin/preview/${theme.id}`;
+  const full = t.heroStyle === "full";
+  const split = t.heroStyle === "split";
+  return (
+    <article className="admin-theme-card">
+      <Link
+        href={preview}
+        prefetch={false}
+        aria-label={`Preview ${theme.name}`}
+        className="admin-theme-card__preview"
+        data-style={t.heroStyle}
+        style={{
+          background: split || full ? t.darkBackground : t.background,
+          color: full ? "#ffffff" : split ? t.darkInk : t.ink,
+        }}
+      >
+        {(split || full) && <Image src={t.heroImage || sample.cover.src} alt="" fill sizes="360px" />}
+        <span>{industries[sample.kind].name}</span>
+        <strong
+          style={{
+            fontFamily: fontStack(t.displayFont),
+            fontWeight: t.headingWeight,
+            letterSpacing: t.letterSpacing,
+          }}
+        >
+          {sample.name}
+        </strong>
+        <small style={{ background: t.accent, color: t.accentContrast, borderRadius: t.buttonStyle === "pill" ? 50 : t.radius }}>
+          {industries[sample.kind].catalog} ↗
+        </small>
+      </Link>
+      <div className="admin-theme-card__body">
+        <h2>{theme.name}</h2>
+        <p>{t.layout} · {t.heroStyle} · {t.effects?.motion ?? "none"}</p>
+        <p>{theme.description}</p>
+        <div className="admin-theme-card__swatches" aria-hidden="true">
+          {[t.background, t.surface, t.ink, t.accent, t.darkBackground].map((colour, index) => (
+            <span key={index} style={{ background: colour }} />
+          ))}
+        </div>
+        <p className="admin-theme-card__tag">
+          {usage} {usage === 1 ? "site" : "sites"} using this theme
+        </p>
+      </div>
+      <div className="admin-theme-card__foot">
+        <Link href={preview} prefetch={false} className="admin-button admin-button--small">Preview</Link>
+        <Link href={`/admin/sites/new?theme=${theme.id}`} className="admin-button admin-button--primary admin-button--small">Use design</Link>
+        <Link href={`/admin/themes/${theme.id}`} className="admin-button admin-button--small">
+          Edit theme
+        </Link>
+        <div className="admin-row-actions">
+          <form action={duplicateThemeAction}>
+            <input type="hidden" name="themeId" value={theme.id} />
+            <button type="submit" className="admin-button admin-button--small">
+              Duplicate
+            </button>
+          </form>
+          {!theme.builtIn && (
+            <form action={deleteThemeAction}>
+              <input type="hidden" name="themeId" value={theme.id} />
+              <ConfirmSubmit
+                message={
+                  usage > 0
+                    ? `${theme.name} is used by ${usage} site(s). Reassign them first or this will fail. Delete anyway?`
+                    : `Delete ${theme.name}? This cannot be undone.`
+                }
+                className="admin-button admin-button--small admin-button--danger"
+              >
+                Delete
+              </ConfirmSubmit>
+            </form>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default async function AdminThemesPage({ searchParams }: { searchParams: Promise<{ industry?: string }> }) {
+  const { industry } = await searchParams;
+  const [themes, sites] = await Promise.all([readThemes(), readSites()]);
+  const usage = new Map<string, number>();
+  for (const site of sites) {
+    usage.set(site.themeId, (usage.get(site.themeId) ?? 0) + 1);
+  }
+
+  return (
+    <div className="admin-page">
+      <header className="admin-page__head">
+        <div>
+          <p className="admin-eyebrow">Design system</p>
+          <h1 className="admin-title">Themes</h1>
+          <p className="admin-subtitle">
+            Edit any theme to update all sites using it. Duplicate a theme first
+            to customise it for just one client.
+          </p>
+        </div>
+        <div className="admin-actions">
+          <Link href="/admin/themes/new" className="admin-button admin-button--primary">
+            New theme
+          </Link>
+        </div>
+      </header>
+
+      <nav className="admin-tabs" aria-label="Filter themes by industry">
+        <Link className={`admin-tab${!industry ? " is-active" : ""}`} href="/admin/themes">All ({themes.length})</Link>
+        {industryKeys.map(key => <Link key={key} className={`admin-tab${industry === key ? " is-active" : ""}`} href={`/admin/themes?industry=${key}`}>{industries[key].name}</Link>)}
+      </nav>
+      <div className="admin-theme-grid">
+        {themes.filter(t => !industry || t.industry === industry).sort((a,b) => Number(!!b.industry) - Number(!!a.industry)).map((theme) => (
+          <ThemeCard key={theme.id} theme={theme} usage={usage.get(theme.id) ?? 0} />
+        ))}
+      </div>
+    </div>
+  );
+}

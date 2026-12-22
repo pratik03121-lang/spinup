@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Elixir Kava Boutique">
+  <g fill="#f7f7f7">
+    <text x="160" y="92" text-anchor="middle" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="900" letter-spacing="2">ELIXIR</text>
+    <rect x="112" y="112" width="96" height="1.5" />
+    <text x="160" y="142" text-anchor="middle" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="4.6">KAVA BOUTIQUE</text>
+    <path d="M160 158c-7 0-13 5-13 12 0 8 6 13 13 18 7-5 13-10 13-18 0-7-6-12-13-12Zm0 6c4 0 7 3 7 6 0 4-3 7-7 11-4-4-7-7-7-11 0-3 3-6 7-6Z" opacity=".9" />
+  </g>
+</svg>

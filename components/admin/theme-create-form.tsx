@@ -1,0 +1,57 @@
+"use client";
+
+import { useActionState } from "react";
+import { createThemeAction, type ActionState } from "@/app/admin/actions";
+import { AdminField, FormStatus, SubmitButton } from "@/components/admin/fields";
+import type { Theme } from "@/lib/sites/types";
+
+const initial: ActionState = { ok: false };
+
+export function ThemeCreateForm({ themes }: { themes: Theme[] }) {
+  const [state, action] = useActionState(createThemeAction, initial);
+
+  return (
+    <form action={action} className="admin-form">
+      <section className="admin-form__section">
+        <div className="admin-form__head">
+          <h2>New design theme</h2>
+          <p>
+            Start from a blank palette or copy an existing theme. You can change every
+            colour, typeface and layout rule afterwards.
+          </p>
+        </div>
+        <div className="admin-form__grid">
+          <AdminField label="Theme name">
+            <input className="admin-input" name="name" required minLength={2} maxLength={60} />
+          </AdminField>
+          <AdminField label="Start from">
+            <select className="admin-input" name="presetId" defaultValue="">
+              <option value="">Blank palette</option>
+              {themes.map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+          <AdminField label="Description" hint="Shown in the theme library and site editor." wide>
+            <textarea
+              className="admin-input admin-textarea"
+              name="description"
+              required
+              minLength={10}
+              maxLength={200}
+              rows={3}
+              placeholder="Warm neutrals, editorial serif headlines and a full-bleed hero."
+            />
+          </AdminField>
+        </div>
+      </section>
+
+      <div className="admin-form__footer">
+        <FormStatus state={state} />
+        <SubmitButton pendingLabel="Creating theme…">Create theme</SubmitButton>
+      </div>
+    </form>
+  );
+}

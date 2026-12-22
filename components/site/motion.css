@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion: no-preference) {
+  :is(.section-frame, .admin-preview__hero)[data-motion]:not([data-motion="none"]) {
+    animation: var(--entrance, venue-fade) var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards;
+  }
+  [data-motion="rise"] { --entrance: venue-rise; }
+  [data-motion="slide"] { --entrance: venue-slide; }
+  [data-motion="zoom"] { --entrance: venue-zoom; }
+  [data-motion="reveal"] { --entrance: venue-reveal; }
+  .section-frame:focus-within { animation: none !important; }
+}
+@keyframes venue-fade { from { opacity: 0; } }
+@keyframes venue-rise { from { opacity: 0; transform: translateY(var(--motion-distance)); } }
+@keyframes venue-slide { from { opacity: 0; transform: translateX(calc(-1 * var(--motion-distance))); } }
+@keyframes venue-zoom { from { opacity: 0; transform: scale(.94); } }
+@keyframes venue-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

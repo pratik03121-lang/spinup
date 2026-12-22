@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { CreateClientAccountForm } from "@/components/admin/client-account-form";
+import { readSites } from "@/lib/sites/store";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Add client" };
+
+export default async function NewClientPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ site?: string | string[] }>;
+}) {
+  const sites = await readSites();
+  const query = await searchParams;
+  const requestedSiteId = Array.isArray(query.site) ? query.site[0] : query.site;
+  const initialSiteId = sites.some((site) => site.id === requestedSiteId) ? requestedSiteId : undefined;
+  return (
+    <div className="admin-page">
+      <div className="admin-crumbs">
+        <Link href="/admin/clients">Clients</Link>
+        <span>/</span>
+        <span>New</span>
+      </div>
+      <header className="admin-page__head">
+        <div>
+          <p className="admin-eyebrow">Client access</p>
+          <h1 className="admin-title">Add a client</h1>
+          <p className="admin-subtitle">
+            Create a read-only login for an existing website. Set the client password, then email the login details.
+          </p>
+        </div>
+      </header>
+      {sites.length === 0 ? (
+        <section className="admin-panel">
+          <h2>No sites are available</h2>
+          <p className="admin-hint">Create a site before adding a client login.</p>
+          <Link href="/admin/sites/new" className="admin-button admin-button--primary" style={{ marginTop: "1rem" }}>
+            Create site
+          </Link>
+        </section>
+      ) : (
+        <CreateClientAccountForm sites={sites} initialSiteId={initialSiteId} />
+      )}
+    </div>
+  );
+}

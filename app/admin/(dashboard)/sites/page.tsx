@@ -1,0 +1,142 @@
+import Link from "next/link";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
+import { getThemeOrFallback, readSites, siteBaseUrl } from "@/lib/sites/store";
+import type { Theme } from "@/lib/sites/types";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Sites" };
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+export default async function AdminSitesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  const error = Array.isArray(query.error) ? query.error[0] : query.error;
+  const sites = await readSites();
+  const themeList = await Promise.all(sites.map((site) => getThemeOrFallback(site.themeId)));
+  const themes = new Map<string, Theme>();
+  for (const theme of themeList) themes.set(theme.id, theme);
+
+  return (
+    <div className="admin-page">
+      <header className="admin-page__head">
+        <div>
+          <p className="admin-eyebrow">Client sites</p>
+          <h1 className="admin-title">Sites</h1>
+          <p className="admin-subtitle">
+            Each site owns its own pages, business data, theme and mapped domain. Preview
+            is always available; publishing removes <code>noindex</code> and enables the
+            custom-domain route immediately for connected domains.
+          </p>
+        </div>
+        <div className="admin-actions">
+          <Link href="/admin/sites/new" className="admin-button admin-button--primary">
+            New site
+          </Link>
+          <Link href="/admin/themes" className="admin-button">
+            Themes
+          </Link>
+        </div>
+      </header>
+
+      {error === "assigned-client" && (
+        <p className="admin-alert admin-alert--error" role="alert">
+          This site is assigned to a client login. Reassign or delete that client account before deleting the site.
+        </p>
+      )}
+
+      <section className="admin-panel">
+        <div className="admin-panel__head">
+          <h2>All sites</h2>
+          <p>
+            {sites.length} total · {sites.filter((site) => site.status === "published").length} published ·{" "}
+            {sites.filter((site) => site.domains.length > 0).length} with domains
+          </p>
+        </div>
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>Theme</th>
+                <th>Status</th>
+                <th>Domain</th>
+                <th>Pages</th>
+                <th>Updated</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sites.map((site) => {
+                const theme = themes.get(site.themeId);
+                return (
+                  <tr key={site.id}>
+                    <td>
+                      <Link href={`/admin/sites/${site.id}`} className="admin-table__strong">
+                        {site.business.name}
+                      </Link>
+                      <span className="admin-table__sub">{site.clientName}</span>
+                    </td>
+                    <td>{theme?.name ?? "Missing theme"}</td>
+                    <td>
+                      <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
+                    </td>
+                    <td>
+                      {site.domains[0] ? (
+                        <>
+                          <span className="admin-mono">{site.domains[0]}</span>
+                          <span className="admin-table__sub">
+                            {siteBaseUrl(site).replace("https://", "")}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="admin-muted">Not mapped</span>
+                      )}
+                    </td>
+                    <td>{site.pages.length}</td>
+                    <td>{formatDate(site.updatedAt)}</td>
+                    <td className="admin-table__actions">
+                      <Link href={`/admin/sites/${site.id}`} className="admin-text-link">
+                        Edit
+                      </Link>
+                      <Link href={`/sites/${site.slug}`} className="admin-text-link">
+                        Preview
+                      </Link>
+                      <form action={duplicateSiteAction} style={{ display: "inline" }}>
+                        <input type="hidden" name="siteId" value={site.id} />
+                        <button type="submit" className="admin-text-link" style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit" }}>
+                          Duplicate
+                        </button>
+                      </form>
+                      <form action={deleteSiteAction} style={{ display: "inline" }}>
+                        <input type="hidden" name="siteId" value={site.id} />
+                        <ConfirmSubmit
+                          message={`Delete ${site.business.name}? This removes its pages, content and domain mapping. This cannot be undone.`}
+                          className="admin-text-link"
+                          style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit", color: "#a33a2c" }}
+                        >
+                          Delete
+                        </ConfirmSubmit>
+                      </form>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

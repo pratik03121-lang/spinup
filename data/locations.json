@@ -1,0 +1,1076 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-11",
+  "locations": [
+    {
+      "business_id": "biz_green_room_wynwood",
+      "business_name": "The Green Room",
+      "legal_name": "The Green Room Wynwood LLC",
+      "business_category": "Cocktail Bar & Restaurant",
+      "schema_type": "Restaurant",
+      "tagline": "A greenhouse for the night.",
+      "short_description": "A cocktail bar and seasonal kitchen in a converted 1940s warehouse, lit like a greenhouse at dusk.",
+      "description": [
+        "The Green Room began as a six-seat bar behind a florist's shop on NW 2nd Avenue. The florist moved out, the bar kept the plants, and the room grew into a full restaurant without losing the feeling of a happy accident.",
+        "The bones are pure Wynwood: concrete floors, steel sash windows and a ceiling of salvaged glass. Rattan chairs, oxblood leather and a long marble bar soften the edges. At night the room glows green from the courtyard, which is exactly where the name came from.",
+        "Chef Marisol Vega cooks a Florida pantry menu over wood fire, with Caribbean and Gulf Coast accents. The bar takes the same ingredients seriously in a compact list of house cocktails, low-intervention wine and zero-proof drinks that are not an afterthought.",
+        "It is a place for a first martini and a second seating, for birthdays that spill into the courtyard, and for Tuesdays that need a little theatre."
+      ],
+      "concept": "A neighbourhood cocktail bar with a wood-fired kitchen, built inside a former warehouse and wrapped around a plant-filled courtyard.",
+      "atmosphere": "Low light, loud laughter, warm wood and a courtyard that stays busy until closing.",
+      "experience": "Come for a drink at the marble bar, stay for dinner, and finish outside under the vines.",
+      "unique_details": [
+        "A 12-seat marble cocktail bar",
+        "A 24-seat courtyard open year-round",
+        "Wood-fired cooking and a seasonal menu",
+        "Zero-proof drinks treated with equal care",
+        "Vinyl records, not a streaming playlist"
+      ],
+      "street_address": "2350 NW 2nd Avenue",
+      "neighbourhood": "Wynwood",
+      "neighbourhood_slug": "wynwood",
+      "city": "Miami",
+      "city_slug": "miami",
+      "state_region": "Florida",
+      "state_region_code": "FL",
+      "postal_code": "33127",
+      "country": "United States",
+      "country_code": "US",
+      "latitude": 25.80085,
+      "longitude": -80.19965,
+      "telephone": "+13055550142",
+      "telephone_display": "(305) 555-0142",
+      "email": "hello@thegreenroom.example",
+      "website_url": "https://thegreenroom.example",
+      "reservation_url": "mailto:reservations@thegreenroom.example?subject=Table%20request%20-%20The%20Green%20Room",
+      "reservation_label": "Reserve a table",
+      "accepts_reservations": true,
+      "menu_url": "/locations/miami/wynwood/the-green-room#menu",
+      "primary_image": "/images/the-green-room-hero.webp",
+      "primary_image_alt": "Warmly lit dining room at The Green Room with wooden tables, plants and a long bar",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=25.80085,-80.19965",
+      "apple_maps_url": "https://maps.apple.com/?ll=25.80085,-80.19965&q=The%20Green%20Room&z=16",
+      "google_place_id": null,
+      "timezone": "America/New_York",
+      "price_range": "$$",
+      "cuisine": ["Modern American", "Cocktails"],
+      "dietary_notes": [
+        "V = vegetarian",
+        "VG = vegan",
+        "GF = gluten-free",
+        "Please tell your server about any allergy before ordering. The kitchen handles nuts, shellfish, dairy and gluten."
+      ],
+      "slug": "the-green-room",
+      "status": "published",
+      "featured": true,
+      "established_year": 2019,
+      "last_verified_at": "2026-12-01",
+      "opening_hours_note": "The kitchen closes one hour before the bar. Last seating is 45 minutes before close.",
+      "opening_hours": [
+        { "day": "Monday", "closed": true, "periods": [] },
+        { "day": "Tuesday", "closed": false, "periods": [{ "opens": "17:00", "closes": "00:00" }] },
+        { "day": "Wednesday", "closed": false, "periods": [{ "opens": "17:00", "closes": "00:00" }] },
+        { "day": "Thursday", "closed": false, "periods": [{ "opens": "17:00", "closes": "00:00" }] },
+        { "day": "Friday", "closed": false, "periods": [{ "opens": "17:00", "closes": "02:00" }] },
+        { "day": "Saturday", "closed": false, "periods": [{ "opens": "17:00", "closes": "02:00" }] },
+        { "day": "Sunday", "closed": false, "periods": [{ "opens": "16:00", "closes": "23:00" }] }
+      ],
+      "special_hours": [
+        { "date": "2026-12-24", "closed": true, "periods": [], "note": "Christmas Eve — closed" },
+        { "date": "2026-12-25", "closed": true, "periods": [], "note": "Christmas Day — closed" },
+        {
+          "date": "2026-12-31",
+          "closed": false,
+          "periods": [{ "opens": "18:00", "closes": "01:00" }],
+          "note": "New Year's Eve — ticketed dinner and late bar"
+        },
+        { "date": "2027-01-01", "closed": true, "periods": [], "note": "New Year's Day — closed" }
+      ],
+      "temporary_closure": null,
+      "images": [
+        {
+          "image_id": "img_gr_hero",
+          "src": "/images/the-green-room-hero.webp",
+          "alt": "Warmly lit dining room at The Green Room with wooden tables, plants and a long bar",
+          "caption": "The main room at dusk",
+          "category": "interior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_bar",
+          "src": "/images/the-green-room-bar.webp",
+          "alt": "Cocktail bar with bottles backlit against a dark wall",
+          "caption": "The marble bar",
+          "category": "drinks",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_food",
+          "src": "/images/the-green-room-food.webp",
+          "alt": "Shared plates of seasonal food on a wooden restaurant table",
+          "caption": "Wood-fired plates for the table",
+          "category": "food",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_cocktail",
+          "src": "/images/the-green-room-cocktail.webp",
+          "alt": "A pale cocktail in a coupe glass with a citrus twist",
+          "caption": "The Green Room Martini",
+          "category": "drinks",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_exterior",
+          "src": "/images/the-green-room-exterior.webp",
+          "alt": "Restaurant exterior at night with warm windows and greenery",
+          "caption": "2350 NW 2nd Avenue",
+          "category": "exterior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_table",
+          "src": "/images/the-green-room-table.webp",
+          "alt": "A set restaurant table with wine glasses and candlelight",
+          "caption": "A table for the second seating",
+          "category": "atmosphere",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_gr_atmosphere",
+          "src": "/images/the-green-room-atmosphere.webp",
+          "alt": "Guests talking at a dimly lit bar in a lively restaurant",
+          "caption": "Friday, somewhere near midnight",
+          "category": "atmosphere",
+          "credit": "Unsplash demonstration photography"
+        }
+      ],
+      "menu": {
+        "intro": "The menu changes with what the kitchen can get its hands on. These are the plates that tend to stay.",
+        "sections": [
+          {
+            "title": "Small plates",
+            "description": "Made for the middle of the table.",
+            "items": [
+              {
+                "name": "Plantain croquetas",
+                "description": "Smoked paprika aioli, lime",
+                "price": "$12",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Charred citrus snapper crudo",
+                "description": "Sour orange, chive oil, sea salt",
+                "price": "$19",
+                "dietary": ["GF"],
+                "signature": false
+              },
+              {
+                "name": "Little gem salad",
+                "description": "Avocado, pepita, lime vinaigrette",
+                "price": "$15",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              },
+              {
+                "name": "Skillet cornbread",
+                "description": "Honey butter, flaked sea salt",
+                "price": "$9",
+                "dietary": ["V"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "From the fire",
+            "description": "Wood-fired plates, built to share.",
+            "items": [
+              {
+                "name": "Smoked short rib",
+                "description": "Black garlic, charred onion, jus",
+                "price": "$38",
+                "dietary": ["GF"],
+                "signature": true
+              },
+              {
+                "name": "Whole branzino",
+                "description": "Grapefruit, fennel, salsa verde",
+                "price": "$42",
+                "dietary": ["GF"],
+                "signature": false
+              },
+              {
+                "name": "Wood-roasted mushrooms",
+                "description": "Coconut rice, salsa verde, crispy shallot",
+                "price": "$26",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              },
+              {
+                "name": "Half chicken",
+                "description": "Mojo, pickled onion, burnt lemon",
+                "price": "$31",
+                "dietary": ["GF"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "To finish",
+            "description": "One more reason to stay.",
+            "items": [
+              {
+                "name": "Key lime pie",
+                "description": "Torched meringue, graham crumb",
+                "price": "$12",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Chocolate flan",
+                "description": "Sea salt, olive oil",
+                "price": "$11",
+                "dietary": ["V", "GF"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "From the bar",
+            "description": "Cocktails, low-intervention wine, beer and zero-proof.",
+            "items": [
+              {
+                "name": "The Green Room Martini",
+                "description": "Gin, dry vermouth, cucumber, olive",
+                "price": "$17",
+                "dietary": ["VG"],
+                "signature": true
+              },
+              {
+                "name": "Palma Fizz",
+                "description": "Mezcal, grapefruit, lime, soda",
+                "price": "$16",
+                "dietary": ["VG", "GF"],
+                "signature": true
+              },
+              {
+                "name": "Night Shift",
+                "description": "Bourbon, amaro, lemon, bitters",
+                "price": "$16",
+                "dietary": ["VG"],
+                "signature": false
+              },
+              {
+                "name": "Slow Sunday",
+                "description": "Verjus, tonic, rosemary, citrus — zero-proof",
+                "price": "$10",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              },
+              {
+                "name": "Wine by the glass",
+                "description": "Rotating low-intervention bottles, red, white and sparkling",
+                "price": "$12–$18",
+                "dietary": ["VG"],
+                "signature": false
+              }
+            ]
+          }
+        ]
+      },
+      "reviews": {
+        "links": [
+          {
+            "platform": "Google",
+            "url": "https://www.google.com/maps/search/?api=1&query=The+Green+Room+Wynwood+Miami",
+            "label": "Read Google reviews"
+          },
+          {
+            "platform": "Tripadvisor",
+            "url": "https://www.tripadvisor.com/Search?q=The%20Green%20Room%20Wynwood%20Miami",
+            "label": "Read Tripadvisor reviews"
+          }
+        ],
+        "testimonials": []
+      },
+      "faqs": [
+        {
+          "question": "Where is The Green Room located?",
+          "answer": "The Green Room is at 2350 NW 2nd Avenue in Wynwood, Miami, Florida 33127. The entrance is on NW 2nd Avenue, a short walk from the Wynwood Walls."
+        },
+        {
+          "question": "What are your opening hours?",
+          "answer": "We open Tuesday to Thursday from 5:00 pm to midnight, Friday and Saturday from 5:00 pm to 2:00 am, and Sunday from 4:00 pm to 11:00 pm. We are closed on Mondays. The kitchen closes one hour before the bar, and holiday hours may differ."
+        },
+        {
+          "question": "Do you accept reservations?",
+          "answer": "Yes. We take reservations for parties of up to eight people. For larger groups or full buyouts, email hello@thegreenroom.example. The bar and courtyard keep a number of seats for walk-ins each night."
+        },
+        {
+          "question": "Is there outdoor seating?",
+          "answer": "Yes, our 24-seat courtyard is open year-round and is first come, first served. It is covered for light rain, but service may pause in severe weather."
+        },
+        {
+          "question": "Is parking available?",
+          "answer": "There is metered street parking around Wynwood and several paid garages within a short walk. We recommend rideshare on Friday and Saturday nights, when the neighbourhood is busiest."
+        },
+        {
+          "question": "What type of cuisine do you serve?",
+          "answer": "Our kitchen serves modern American food with Florida, Caribbean and Gulf Coast influences, cooked over wood fire. The menu is seasonal and built for sharing."
+        },
+        {
+          "question": "Is there a drinks menu?",
+          "answer": "Yes. The bar serves a compact list of house cocktails, low-intervention wine by the glass or bottle, local beer and zero-proof drinks. The full drinks list is available on the menu page."
+        },
+        {
+          "question": "Is The Green Room accessible?",
+          "answer": "The main entrance is step-free and there is an accessible restroom on the ground floor. The courtyard has slightly uneven brick paving; let us know when booking and our team will reserve the most comfortable table."
+        },
+        {
+          "question": "Are dogs allowed?",
+          "answer": "Well-behaved dogs are welcome in the courtyard only. Please keep them on a lead and ask us for a water bowl."
+        }
+      ],
+      "landmarks": [
+        {
+          "name": "Wynwood Walls",
+          "distance": "Approx. 6-minute walk",
+          "note": "The open-air street art museum that put the neighbourhood on the map."
+        },
+        {
+          "name": "Rubell Museum",
+          "distance": "Approx. 12-minute walk",
+          "note": "Contemporary art collection in a converted industrial building."
+        },
+        {
+          "name": "Miami Design District",
+          "distance": "Approx. 5-minute rideshare",
+          "note": "Design shops, galleries and restaurants north of Wynwood."
+        }
+      ],
+      "transport": [
+        {
+          "mode": "Rideshare",
+          "detail": "Set your drop-off to NW 2nd Avenue and NW 24th Street, then walk half a block to the door."
+        },
+        {
+          "mode": "Metrobus",
+          "detail": "Miami-Dade Metrobus stops along NW 2nd Avenue, a short walk from the restaurant."
+        },
+        {
+          "mode": "Brightline",
+          "detail": "MiamiCentral station is a 10–15 minute rideshare from Wynwood."
+        }
+      ],
+      "neighbourhood_intro": "Wynwood is Miami's mural-lined warehouse district, where galleries, breweries and late-night kitchens share the same blocks. The Green Room sits on NW 2nd Avenue, close enough to the Wynwood Walls for an after-dinner walk and far enough from the main drag to feel like a local secret.",
+      "social_profiles": [
+        {
+          "platform": "Instagram",
+          "url": "https://www.instagram.com/thegreenroom.example",
+          "handle": "@thegreenroom.example"
+        },
+        {
+          "platform": "Facebook",
+          "url": "https://www.facebook.com/thegreenroom.example",
+          "handle": "The Green Room"
+        }
+      ],
+      "seo": {
+        "title": "The Green Room | Cocktail Bar & Restaurant in Wynwood, Miami",
+        "description": "A cocktail bar and seasonal kitchen in Wynwood, Miami. Wood-fired plates, inventive drinks and a plant-filled courtyard. Reserve your table today.",
+        "canonical_path": "/locations/miami/wynwood/the-green-room",
+        "og_image": "/images/the-green-room-hero.webp",
+        "keywords": [
+          "cocktail bar Wynwood",
+          "restaurant Wynwood Miami",
+          "Wynwood date night",
+          "wood-fired restaurant Miami",
+          "The Green Room Miami"
+        ],
+        "robots": "index,follow"
+      }
+    },
+    {
+      "business_id": "biz_palma_coffee_little_havana",
+      "business_name": "Palma Coffee",
+      "legal_name": "Palma Coffee Roasters LLC",
+      "business_category": "Café & Bakery",
+      "schema_type": "CafeOrCoffeeShop",
+      "tagline": "First light, every day.",
+      "short_description": "A neighbourhood café and bakery on Calle Ocho, pulling Cuban coffee and baking pastries before the city wakes up.",
+      "description": [
+        "Palma Coffee is a small corner café on Calle Ocho, opened by two sisters who grew up three blocks away. The room is bright, tiled and deliberately simple: a marble counter, a pastry case, a handful of tables and the smell of dark roast.",
+        "The coffee program starts with a house blend roasted in Hialeah, pulled on a lever machine and served as cortaditos, café con leche and a rotating single-origin filter. The bakery makes pastelitos, guava-cheese turnovers and a very good Cubano on Cuban bread baked each morning.",
+        "Regulars come early for the window seats and the first batch of pastries. Later, the café fills with laptops, abuelas and anyone who needs a proper cafecito before braving the Palmetto."
+      ],
+      "concept": "A family-run Cuban café and bakery serving the neighbourhood from first light until late afternoon.",
+      "atmosphere": "Sunlit, tiled and busy, with a steady soundtrack of conversation and the hiss of the espresso machine.",
+      "experience": "Order at the counter, take a window seat, and stay for a second cortadito.",
+      "unique_details": [
+        "House blend roasted in Hialeah",
+        "Bread and pastries baked on site every morning",
+        "A standing counter for quick cafecitos",
+        "Family-owned and Little Havana-born"
+      ],
+      "street_address": "845 SW 8th Street",
+      "neighbourhood": "Little Havana",
+      "neighbourhood_slug": "little-havana",
+      "city": "Miami",
+      "city_slug": "miami",
+      "state_region": "Florida",
+      "state_region_code": "FL",
+      "postal_code": "33135",
+      "country": "United States",
+      "country_code": "US",
+      "latitude": 25.7656,
+      "longitude": -80.2187,
+      "telephone": "+13055550188",
+      "telephone_display": "(305) 555-0188",
+      "email": "hola@palmacoffee.example",
+      "website_url": "https://palmacoffee.example",
+      "reservation_url": "mailto:hola@palmacoffee.example?subject=Large%20order%20-%20Palma%20Coffee",
+      "reservation_label": "Order ahead",
+      "accepts_reservations": false,
+      "menu_url": "/locations/miami/little-havana/palma-coffee#menu",
+      "primary_image": "/images/palma-coffee-hero.webp",
+      "primary_image_alt": "Sunlit café interior with tiled floor, marble counter and wooden tables at Palma Coffee",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=25.7656,-80.2187",
+      "apple_maps_url": "https://maps.apple.com/?ll=25.7656,-80.2187&q=Palma%20Coffee&z=17",
+      "google_place_id": null,
+      "timezone": "America/New_York",
+      "price_range": "$",
+      "cuisine": ["Cuban coffee", "Bakery"],
+      "dietary_notes": [
+        "V = vegetarian",
+        "VG = vegan",
+        "GF = gluten-free",
+        "Oat, almond and whole milk are available. Ask about allergens before ordering."
+      ],
+      "slug": "palma-coffee",
+      "status": "published",
+      "featured": true,
+      "established_year": 2021,
+      "last_verified_at": "2026-12-01",
+      "opening_hours_note": "The pastry case usually sells out by 2:00 pm. The kitchen closes 30 minutes before the café.",
+      "opening_hours": [
+        { "day": "Monday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Tuesday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Wednesday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Thursday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Friday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Saturday", "closed": false, "periods": [{ "opens": "07:00", "closes": "18:00" }] },
+        { "day": "Sunday", "closed": false, "periods": [{ "opens": "08:00", "closes": "16:00" }] }
+      ],
+      "special_hours": [
+        { "date": "2026-12-24", "closed": false, "periods": [{ "opens": "07:00", "closes": "14:00" }], "note": "Christmas Eve — early close" },
+        { "date": "2026-12-25", "closed": true, "periods": [], "note": "Christmas Day — closed" },
+        { "date": "2027-01-01", "closed": false, "periods": [{ "opens": "08:00", "closes": "16:00" }], "note": "New Year's Day — reduced hours" }
+      ],
+      "temporary_closure": null,
+      "images": [
+        {
+          "image_id": "img_pc_hero",
+          "src": "/images/palma-coffee-hero.webp",
+          "alt": "Sunlit café interior with tiled floor, marble counter and wooden tables at Palma Coffee",
+          "caption": "The corner room on Calle Ocho",
+          "category": "interior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_pc_latte",
+          "src": "/images/palma-coffee-latte.webp",
+          "alt": "Café con leche with latte art in a white ceramic cup",
+          "caption": "Café con leche",
+          "category": "drinks",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_pc_pastries",
+          "src": "/images/palma-coffee-pastries.webp",
+          "alt": "Tray of freshly baked pastries on a bakery counter",
+          "caption": "The morning pastry case",
+          "category": "food",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_pc_counter",
+          "src": "/images/palma-coffee-counter.webp",
+          "alt": "Café counter with espresso machine and hanging pendant lights",
+          "caption": "Order at the counter",
+          "category": "interior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_pc_cup",
+          "src": "/images/palma-coffee-cup.webp",
+          "alt": "Cortadito in a small cup beside a window at Palma Coffee",
+          "caption": "A proper cortadito",
+          "category": "atmosphere",
+          "credit": "Unsplash demonstration photography"
+        }
+      ],
+      "menu": {
+        "intro": "Coffee, pastries and a short list of Cuban classics. Everything is made to take away, though the window seats are hard to leave.",
+        "sections": [
+          {
+            "title": "Coffee",
+            "description": "House blend, roasted in Hialeah.",
+            "items": [
+              {
+                "name": "Cortadito",
+                "description": "Double espresso, steamed milk, sugar",
+                "price": "$3.50",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Café con leche",
+                "description": "Espresso with scalded milk",
+                "price": "$4.25",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Filter coffee",
+                "description": "Rotating single origin, brewed to order",
+                "price": "$4.00",
+                "dietary": ["VG"],
+                "signature": false
+              },
+              {
+                "name": "Cold brew",
+                "description": "Slow-steeped house blend over ice",
+                "price": "$4.50",
+                "dietary": ["VG"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "Bakery",
+            "description": "Baked here every morning.",
+            "items": [
+              {
+                "name": "Guava cheese pastelito",
+                "description": "Flaky pastry, guava, cream cheese",
+                "price": "$3.75",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Pastel de carne",
+                "description": "Seasoned beef, potato, olive",
+                "price": "$4.50",
+                "dietary": [],
+                "signature": false
+              },
+              {
+                "name": "Pan con tomate",
+                "description": "Cuban bread, tomato, olive oil, sea salt",
+                "price": "$5.00",
+                "dietary": ["VG"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "Sandwiches",
+            "description": "Pressed on Cuban bread.",
+            "items": [
+              {
+                "name": "Cubano",
+                "description": "Roast pork, ham, Swiss, pickles, mustard",
+                "price": "$11.00",
+                "dietary": [],
+                "signature": true
+              },
+              {
+                "name": "Media noche",
+                "description": "Roast pork, ham, Swiss, buttered sweet bread",
+                "price": "$10.00",
+                "dietary": [],
+                "signature": false
+              },
+              {
+                "name": "Avocado toast",
+                "description": "Sourdough, smashed avocado, lime, chili",
+                "price": "$9.00",
+                "dietary": ["VG"],
+                "signature": false
+              }
+            ]
+          }
+        ]
+      },
+      "reviews": {
+        "links": [
+          {
+            "platform": "Google",
+            "url": "https://www.google.com/maps/search/?api=1&query=Palma+Coffee+Little+Havana+Miami",
+            "label": "Read Google reviews"
+          },
+          {
+            "platform": "Tripadvisor",
+            "url": "https://www.tripadvisor.com/Search?q=Palma%20Coffee%20Little%20Havana",
+            "label": "Read Tripadvisor reviews"
+          }
+        ],
+        "testimonials": []
+      },
+      "faqs": [
+        {
+          "question": "Where is Palma Coffee located?",
+          "answer": "Palma Coffee is at 845 SW 8th Street on Calle Ocho in Little Havana, Miami, Florida 33135. The café is on the north side of the street, a short walk from Máximo Gómez Park."
+        },
+        {
+          "question": "What are your opening hours?",
+          "answer": "We open Monday to Saturday from 7:00 am to 6:00 pm and Sunday from 8:00 am to 4:00 pm. Holiday hours are posted on the door and updated on this page."
+        },
+        {
+          "question": "Do you take reservations?",
+          "answer": "We do not take reservations. Palma Coffee is a counter-service café; tables are first come, first served. For large orders or catering, email hola@palmacoffee.example."
+        },
+        {
+          "question": "Is there outdoor seating?",
+          "answer": "Yes, there are two small sidewalk tables outside the café. They are available first come, first served and are not reserved."
+        },
+        {
+          "question": "Is parking available?",
+          "answer": "There is metered street parking on SW 8th Street and nearby side streets. The café is also a short rideshare from downtown Miami and Brickell."
+        },
+        {
+          "question": "Do you offer dairy alternatives?",
+          "answer": "Yes. Oat, almond and whole milk are available for all espresso drinks. Ask the counter team about allergens before ordering."
+        },
+        {
+          "question": "Can I buy coffee beans?",
+          "answer": "Yes. Our house blend and rotating single origins are available as whole beans or ground to order. Ask the counter team for the current roast."
+        }
+      ],
+      "landmarks": [
+        {
+          "name": "Máximo Gómez Park",
+          "distance": "Approx. 4-minute walk",
+          "note": "The domino park at Calle Ocho and SW 15th Avenue."
+        },
+        {
+          "name": "Calle Ocho Walk of Fame",
+          "distance": "On the block",
+          "note": "Stars honouring Latin music and entertainment figures line SW 8th Street."
+        },
+        {
+          "name": "Bay of Pigs Museum",
+          "distance": "Approx. 10-minute walk",
+          "note": "A small museum documenting the 1961 invasion."
+        }
+      ],
+      "transport": [
+        {
+          "mode": "Rideshare",
+          "detail": "Ask for the café at 845 SW 8th Street. There is a loading zone directly outside."
+        },
+        {
+          "mode": "Metrobus",
+          "detail": "Metrobus routes run along SW 8th Street with stops within a block of the café."
+        },
+        {
+          "mode": "Parking",
+          "detail": "Metered street parking is available on SW 8th Street and SW 9th Street."
+        }
+      ],
+      "neighbourhood_intro": "Little Havana is the cultural heart of Cuban Miami, centred on Calle Ocho. Palms, domino tables, cigar shops, bakeries and live music sit side by side, and the café is a short walk from Máximo Gómez Park.",
+      "social_profiles": [
+        {
+          "platform": "Instagram",
+          "url": "https://www.instagram.com/palmacoffee.example",
+          "handle": "@palmacoffee.example"
+        }
+      ],
+      "seo": {
+        "title": "Palma Coffee | Café & Bakery in Little Havana, Miami",
+        "description": "Cuban coffee, fresh pastries and pressed sandwiches on Calle Ocho in Little Havana, Miami. Open daily from 7 am. Stop in for a proper cortadito.",
+        "canonical_path": "/locations/miami/little-havana/palma-coffee",
+        "og_image": "/images/palma-coffee-hero.webp",
+        "keywords": [
+          "Cuban coffee Little Havana",
+          "café Calle Ocho",
+          "bakery Little Havana Miami",
+          "cortadito Miami",
+          "Palma Coffee"
+        ],
+        "robots": "index,follow"
+      }
+    },
+    {
+      "business_id": "biz_casa_naranja_coconut_grove",
+      "business_name": "Casa Naranja",
+      "legal_name": "Casa Naranja Hospitality LLC",
+      "business_category": "Spanish Restaurant & Wine Bar",
+      "schema_type": "Restaurant",
+      "tagline": "The long table under the orange tree.",
+      "short_description": "A Spanish restaurant and wine bar in Coconut Grove, built around a courtyard, a wood oven and a very long lunch.",
+      "description": [
+        "Casa Naranja occupies a 1920s cottage a few streets back from the water in Coconut Grove. The original orange tree still stands in the courtyard, and most nights the best tables are the ones beneath it.",
+        "The kitchen cooks Spanish food with a Florida accent: conservas, jamón, wood-oven rice, whole fish and vegetables from the Saturday market. The wine list leans Spanish and low-intervention, with plenty available by the glass.",
+        "Service is warm and unhurried. Lunch is a long affair on the terrace, dinner is candlelit inside, and the bar keeps a short list of sherry, vermouth and gin-tonics for anyone who arrives early."
+      ],
+      "concept": "A Spanish restaurant, wine bar and courtyard built inside a century-old Coconut Grove cottage.",
+      "atmosphere": "Candlelight, white tablecloths, a leafy courtyard and the quiet clatter of a busy kitchen.",
+      "experience": "Start with sherry at the bar, move to the courtyard for rice and fish, and finish with something orange.",
+      "unique_details": [
+        "A courtyard built around a 1920s orange tree",
+        "Wood-oven rice and whole fish",
+        "A Spanish-led, low-intervention wine list",
+        "Aperitivo hour from 5:30 pm at the bar"
+      ],
+      "street_address": "3080 Grand Avenue",
+      "neighbourhood": "Coconut Grove",
+      "neighbourhood_slug": "coconut-grove",
+      "city": "Miami",
+      "city_slug": "miami",
+      "state_region": "Florida",
+      "state_region_code": "FL",
+      "postal_code": "33133",
+      "country": "United States",
+      "country_code": "US",
+      "latitude": 25.7284,
+      "longitude": -80.2436,
+      "telephone": "+13055550165",
+      "telephone_display": "(305) 555-0165",
+      "email": "hola@casanaranja.example",
+      "website_url": "https://casanaranja.example",
+      "reservation_url": "mailto:reservations@casanaranja.example?subject=Table%20request%20-%20Casa%20Naranja",
+      "reservation_label": "Book a table",
+      "accepts_reservations": true,
+      "menu_url": "/locations/miami/coconut-grove/casa-naranja#menu",
+      "primary_image": "/images/casa-naranja-hero.webp",
+      "primary_image_alt": "Candlelit dining room at Casa Naranja with white tablecloths and warm pendant lights",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=25.7284,-80.2436",
+      "apple_maps_url": "https://maps.apple.com/?ll=25.7284,-80.2436&q=Casa%20Naranja&z=17",
+      "google_place_id": null,
+      "timezone": "America/New_York",
+      "price_range": "$$$",
+      "cuisine": ["Spanish", "Wine Bar"],
+      "dietary_notes": [
+        "V = vegetarian",
+        "VG = vegan",
+        "GF = gluten-free",
+        "Please tell us about allergies when you book. The kitchen handles shellfish, nuts, dairy and gluten."
+      ],
+      "slug": "casa-naranja",
+      "status": "published",
+      "featured": true,
+      "established_year": 2017,
+      "last_verified_at": "2026-12-01",
+      "opening_hours_note": "Aperitivo is served at the bar from 5:30 pm. Last kitchen order is 30 minutes before close.",
+      "opening_hours": [
+        { "day": "Monday", "closed": true, "periods": [] },
+        { "day": "Tuesday", "closed": false, "periods": [{ "opens": "17:30", "closes": "23:00" }] },
+        { "day": "Wednesday", "closed": false, "periods": [{ "opens": "17:30", "closes": "23:00" }] },
+        { "day": "Thursday", "closed": false, "periods": [{ "opens": "17:30", "closes": "23:00" }] },
+        { "day": "Friday", "closed": false, "periods": [{ "opens": "17:30", "closes": "00:00" }] },
+        {
+          "day": "Saturday",
+          "closed": false,
+          "periods": [
+            { "opens": "12:00", "closes": "15:00" },
+            { "opens": "17:30", "closes": "00:00" }
+          ]
+        },
+        {
+          "day": "Sunday",
+          "closed": false,
+          "periods": [
+            { "opens": "12:00", "closes": "16:00" },
+            { "opens": "17:30", "closes": "22:00" }
+          ]
+        }
+      ],
+      "special_hours": [
+        { "date": "2026-12-24", "closed": true, "periods": [], "note": "Christmas Eve — closed" },
+        { "date": "2026-12-25", "closed": true, "periods": [], "note": "Christmas Day — closed" },
+        { "date": "2026-12-31", "closed": false, "periods": [{ "opens": "18:00", "closes": "01:00" }], "note": "New Year's Eve — tasting menu only" },
+        { "date": "2027-01-01", "closed": true, "periods": [], "note": "New Year's Day — closed" }
+      ],
+      "temporary_closure": null,
+      "images": [
+        {
+          "image_id": "img_cn_hero",
+          "src": "/images/casa-naranja-hero.webp",
+          "alt": "Candlelit dining room at Casa Naranja with white tablecloths and warm pendant lights",
+          "caption": "The cottage dining room",
+          "category": "interior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_cn_plate",
+          "src": "/images/casa-naranja-plate.webp",
+          "alt": "Seasonal vegetable plate with herbs and olive oil at Casa Naranja",
+          "caption": "Market vegetables and olive oil",
+          "category": "food",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_cn_wine",
+          "src": "/images/casa-naranja-wine.webp",
+          "alt": "Glasses of red and white wine on a restaurant table",
+          "caption": "Spanish wine by the glass",
+          "category": "drinks",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_cn_terrace",
+          "src": "/images/casa-naranja-terrace.webp",
+          "alt": "Leafy outdoor courtyard with tables and string lights at Casa Naranja",
+          "caption": "The courtyard under the orange tree",
+          "category": "exterior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_cn_room",
+          "src": "/images/casa-naranja-room.webp",
+          "alt": "Intimate restaurant interior with wooden furniture and soft lighting",
+          "caption": "The back room",
+          "category": "interior",
+          "credit": "Unsplash demonstration photography"
+        },
+        {
+          "image_id": "img_cn_dessert",
+          "src": "/images/casa-naranja-dessert.webp",
+          "alt": "Orange dessert with cream and candied peel on a ceramic plate",
+          "caption": "Orange, cream, olive oil",
+          "category": "food",
+          "credit": "Unsplash demonstration photography"
+        }
+      ],
+      "menu": {
+        "intro": "Spanish plates, wood-oven rice and a wine list that rewards curiosity. The kitchen changes the menu with the market, but these are the constants.",
+        "sections": [
+          {
+            "title": "Para picar",
+            "description": "Small plates for the table.",
+            "items": [
+              {
+                "name": "Pan con tomate",
+                "description": "Grilled bread, tomato, olive oil, sea salt",
+                "price": "$8",
+                "dietary": ["VG"],
+                "signature": true
+              },
+              {
+                "name": "Jamón ibérico",
+                "description": "Hand-cut, 36-month cure",
+                "price": "$24",
+                "dietary": ["GF"],
+                "signature": true
+              },
+              {
+                "name": "Boquerones",
+                "description": "White anchovies, vinegar, parsley",
+                "price": "$14",
+                "dietary": ["GF"],
+                "signature": false
+              },
+              {
+                "name": "Padrón peppers",
+                "description": "Olive oil, flaked salt",
+                "price": "$11",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "From the wood oven",
+            "description": "Rice, fish and vegetables cooked over fire.",
+            "items": [
+              {
+                "name": "Arroz de marisco",
+                "description": "Wood-oven rice, prawns, clams, saffron",
+                "price": "$46",
+                "dietary": ["GF"],
+                "signature": true
+              },
+              {
+                "name": "Whole dorado",
+                "description": "Charred lemon, salsa verde",
+                "price": "$44",
+                "dietary": ["GF"],
+                "signature": false
+              },
+              {
+                "name": "Roasted cauliflower",
+                "description": "Romesco, marcona almond, sherry",
+                "price": "$24",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              },
+              {
+                "name": "Presa ibérica",
+                "description": "Wood-fired pork, piquillo, jus",
+                "price": "$38",
+                "dietary": ["GF"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "To finish",
+            "description": "Something orange.",
+            "items": [
+              {
+                "name": "Orange, cream, olive oil",
+                "description": "Candied peel, sea salt, shortbread",
+                "price": "$13",
+                "dietary": ["V"],
+                "signature": true
+              },
+              {
+                "name": "Basque cheesecake",
+                "description": "Burnt top, sherry caramel",
+                "price": "$12",
+                "dietary": ["V"],
+                "signature": false
+              }
+            ]
+          },
+          {
+            "title": "Bar & aperitivo",
+            "description": "Before dinner, or instead of it.",
+            "items": [
+              {
+                "name": "Sherry flight",
+                "description": "Three glasses, fino to oloroso",
+                "price": "$18",
+                "dietary": ["VG"],
+                "signature": true
+              },
+              {
+                "name": "Vermut de la casa",
+                "description": "House vermouth, orange, olive",
+                "price": "$11",
+                "dietary": ["VG"],
+                "signature": false
+              },
+              {
+                "name": "Gin-tonic",
+                "description": "Spanish gin, tonic, citrus",
+                "price": "$14",
+                "dietary": ["VG", "GF"],
+                "signature": false
+              }
+            ]
+          }
+        ]
+      },
+      "reviews": {
+        "links": [
+          {
+            "platform": "Google",
+            "url": "https://www.google.com/maps/search/?api=1&query=Casa+Naranja+Coconut+Grove+Miami",
+            "label": "Read Google reviews"
+          },
+          {
+            "platform": "Tripadvisor",
+            "url": "https://www.tripadvisor.com/Search?q=Casa%20Naranja%20Coconut%20Grove%20Miami",
+            "label": "Read Tripadvisor reviews"
+          }
+        ],
+        "testimonials": []
+      },
+      "faqs": [
+        {
+          "question": "Where is Casa Naranja located?",
+          "answer": "Casa Naranja is at 3080 Grand Avenue in Coconut Grove, Miami, Florida 33133. The restaurant is set back from the street behind a white picket fence, with the courtyard entrance on the north side."
+        },
+        {
+          "question": "What are your opening hours?",
+          "answer": "We serve dinner Tuesday to Friday from 5:30 pm to 11:00 pm, Friday until midnight. Saturday has lunch from noon to 3:00 pm and dinner from 5:30 pm to midnight. Sunday has lunch from noon to 4:00 pm and dinner from 5:30 pm to 10:00 pm. We are closed on Mondays."
+        },
+        {
+          "question": "Do you accept reservations?",
+          "answer": "Yes. Reservations are recommended, especially for the courtyard. Book online or call (305) 555-0165. We hold a few bar seats for walk-ins each evening."
+        },
+        {
+          "question": "Is there outdoor seating?",
+          "answer": "Yes. The courtyard seats 32 guests under the original orange tree and is covered for light rain. Courtyard tables are assigned at booking and may be weather-dependent."
+        },
+        {
+          "question": "Is parking available?",
+          "answer": "There is metered street parking on Grand Avenue and nearby side streets, plus a public garage on Oak Avenue. Rideshare is easiest on weekend evenings."
+        },
+        {
+          "question": "What type of cuisine do you serve?",
+          "answer": "Our kitchen serves Spanish food with a Florida accent: conservas, jamón, wood-oven rice, whole fish and seasonal vegetables. The wine list focuses on Spanish and low-intervention producers."
+        },
+        {
+          "question": "Do you have vegetarian and gluten-free options?",
+          "answer": "Yes. Several small plates, the roasted cauliflower and the orange dessert are vegetarian, and many dishes can be prepared gluten-free. Please tell us about allergies when you book."
+        },
+        {
+          "question": "Can we book the courtyard for a private event?",
+          "answer": "Yes. The courtyard and back room are available for private lunches, dinners and full buyouts. Email hola@casanaranja.example with your date and guest count."
+        }
+      ],
+      "landmarks": [
+        {
+          "name": "Coconut Grove waterfront",
+          "distance": "Approx. 8-minute walk",
+          "note": "Marina, bayfront park and the sailing club at Dinner Key."
+        },
+        {
+          "name": "Vizcaya Museum & Gardens",
+          "distance": "Approx. 6-minute rideshare",
+          "note": "The Gilded Age estate and gardens on Biscayne Bay."
+        },
+        {
+          "name": "Cocowalk",
+          "distance": "Approx. 5-minute walk",
+          "note": "Open-air shops, cinema and restaurants in the centre of the Grove."
+        }
+      ],
+      "transport": [
+        {
+          "mode": "Rideshare",
+          "detail": "Set your drop-off to Grand Avenue and Matilda Street; the courtyard gate is a few steps away."
+        },
+        {
+          "mode": "Metrorail",
+          "detail": "Coconut Grove station is a 10-minute walk or a short rideshare from the restaurant."
+        },
+        {
+          "mode": "Parking",
+          "detail": "Metered street parking on Grand Avenue and a public garage on Oak Avenue."
+        }
+      ],
+      "neighbourhood_intro": "Coconut Grove is Miami's oldest neighbourhood, a leafy pocket of banyan trees, cottages, galleries and waterfront parks. Casa Naranja sits on Grand Avenue, close to Cocowalk and a short walk from the bay.",
+      "social_profiles": [
+        {
+          "platform": "Instagram",
+          "url": "https://www.instagram.com/casanaranja.example",
+          "handle": "@casanaranja.example"
+        },
+        {
+          "platform": "Facebook",
+          "url": "https://www.facebook.com/casanaranja.example",
+          "handle": "Casa Naranja"
+        }
+      ],
+      "seo": {
+        "title": "Casa Naranja | Spanish Restaurant & Wine Bar in Coconut Grove, Miami",
+        "description": "Spanish restaurant and wine bar in Coconut Grove, Miami. Wood-oven rice, whole fish, sherry and a leafy courtyard. Book a table at Casa Naranja.",
+        "canonical_path": "/locations/miami/coconut-grove/casa-naranja",
+        "og_image": "/images/casa-naranja-hero.webp",
+        "keywords": [
+          "Spanish restaurant Coconut Grove",
+          "wine bar Miami",
+          "paella Coconut Grove",
+          "Casa Naranja Miami",
+          "date night Coconut Grove"
+        ],
+        "robots": "index,follow"
+      }
+    }
+  ]
+}

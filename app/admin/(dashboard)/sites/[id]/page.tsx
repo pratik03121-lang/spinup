@@ -1,0 +1,354 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { AddPageForm } from "@/components/admin/add-page-form";
+import { BusinessForm } from "@/components/admin/business-form";
+import { SiteSettingsForm } from "@/components/admin/site-settings-form";
+import { SiteSeo } from "@/components/admin/page-seo";
+import { SeoReportView } from "@/components/admin/seo-report";
+import { SiteInbox } from "@/components/admin/site-inbox";
+import { ClientLaunchPanel } from "@/components/admin/client-launch-panel";
+import { clientsForSite } from "@/lib/client/store";
+import { defaultForms } from "@/lib/sites/forms";
+import { requireAdmin } from "@/lib/admin/auth";
+import { readInbox } from "@/lib/sites/store";
+import { customizeSiteTheme } from "@/app/admin/actions";
+import { deletePageAction, deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
+import { buildSeoReport } from "@/lib/sites/seo-report";
+import { planFor } from "@/lib/sites/plans";
+import {
+  getSite,
+  getThemeOrFallback,
+  listMedia,
+  readThemes,
+  siteBaseUrl,
+} from "@/lib/sites/store";
+import { fontStack } from "@/lib/sites/theme";
+import type { CSSProperties } from "react";
+import type { Theme } from "@/lib/sites/types";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Site editor" };
+
+const TABS = [
+  { key: "settings", label: "Settings" },
+  { key: "business", label: "Business" },
+  { key: "pages", label: "Pages" },
+  { key: "seo", label: "SEO, AI & GEO" },
+  { key: "report", label: "SEO report" },
+  { key: "forms", label: "Forms & inbox" },
+  { key: "theme", label: "Design" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+function previewStyle(theme: Theme): CSSProperties {
+  const t = theme.tokens;
+  const radius =
+    t.buttonStyle === "pill" ? "999px" : t.radius === "0px" ? "0px" : `calc(${t.radius} * 0.3)`;
+  return {
+    "--pv-bg": t.background,
+    "--pv-surface": t.surface,
+    "--pv-ink": t.ink,
+    "--pv-muted": t.muted,
+    "--pv-accent": t.accent,
+    "--pv-accent-contrast": t.accentContrast,
+    "--pv-dark": t.darkBackground,
+    "--pv-dark-ink": t.darkInk,
+    "--pv-border": t.border,
+    "--pv-display": fontStack(t.displayFont),
+    "--pv-body": fontStack(t.bodyFont),
+    "--pv-weight": String(t.headingWeight),
+    "--pv-tracking": t.letterSpacing,
+    "--pv-button-radius": radius,
+  } as CSSProperties;
+}
+
+export default async function SiteEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string | string[]; locked?: string | string[] }>;
+}) {
+  const { id } = await params;
+  await requireAdmin();
+  const query = await searchParams;
+  const requested = Array.isArray(query.tab) ? query.tab[0] : query.tab;
+  const locked = Array.isArray(query.locked) ? query.locked[0] : query.locked;
+  const tab: TabKey = TABS.some((entry) => entry.key === requested)
+    ? (requested as TabKey)
+    : "settings";
+
+  const site = await getSite(id);
+  if (!site) notFound();
+
+  const [themes, media, theme] = await Promise.all([
+    readThemes(),
+    listMedia(),
+    getThemeOrFallback(site.themeId),
+  ]);
+  const clientAccounts = await clientsForSite(site.id);
+
+  const publicUrl =
+    site.status === "published" && site.domains[0]
+      ? siteBaseUrl(site)
+      : `/sites/${site.slug}`;
+
+  return (
+    <div className="admin-page">
+      <div className="admin-crumbs">
+        <Link href="/admin/sites">Sites</Link>
+        <span>/</span>
+        <span>{site.business.name}</span>
+      </div>
+
+      <header className="admin-site-head">
+        <div className="admin-site-head__main">
+          <div className="admin-site-head__title">
+            <h1>{site.business.name}</h1>
+            <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
+          </div>
+          <div className="admin-site-head__meta">
+            <span>{site.clientName}</span>
+            <span>
+              {site.domains.length > 0 ? site.domains.join(" · ") : "No domain mapped"}
+            </span>
+            <span>{theme.name}</span>
+            <span>{planFor(site).name} plan</span>
+            <span>{site.pages.length} pages</span>
+          </div>
+        </div>
+        <div className="admin-site-head__actions">
+          <Link href={`/admin/clients/new?site=${encodeURIComponent(site.id)}`} className="admin-button">
+            Create client login
+          </Link>
+          {publicUrl.startsWith("http") && (
+            <Link href={`/sites/${site.slug}`} className="admin-button" target="_blank">Preview ↗</Link>
+          )}
+          <Link href={publicUrl} className="admin-button" target="_blank">
+            {publicUrl.startsWith("http") ? "Open live site ↗" : "Preview ↗"}
+          </Link>
+          <form action={duplicateSiteAction}>
+            <input type="hidden" name="siteId" value={site.id} />
+            <button type="submit" className="admin-button">
+              Duplicate
+            </button>
+          </form>
+          <form action={deleteSiteAction}>
+            <input type="hidden" name="siteId" value={site.id} />
+            <ConfirmSubmit
+              message={`Delete ${site.business.name}? This removes its pages, content and domain mapping. This cannot be undone.`}
+              className="admin-button admin-button--danger"
+            >
+              Delete
+            </ConfirmSubmit>
+          </form>
+        </div>
+      </header>
+
+      <nav className="admin-tabs" aria-label="Site editor sections">
+        {TABS.map((entry) => (
+          <Link
+            key={entry.key}
+            href={`/admin/sites/${site.id}?tab=${entry.key}`}
+            className={`admin-tab${tab === entry.key ? " is-active" : ""}`}
+            aria-current={tab === entry.key ? "page" : undefined}
+          >
+            {entry.label}
+          </Link>
+        ))}
+      </nav>
+
+      {locked === "theme" && (
+        <div className="admin-alert admin-alert--info" role="status" style={{ marginBottom: "1rem" }}>
+          The {planFor(site).name} plan uses the shared theme. Change the plan under{" "}
+          <Link href={`/admin/sites/${site.id}?tab=settings`}>Settings</Link> to Growth or above to create a
+          custom copy.
+        </div>
+      )}
+
+      <ClientLaunchPanel accounts={clientAccounts} siteStatus={site.status} />
+
+      {tab === "settings" && (
+        <SiteSettingsForm site={site} themes={themes} media={media} />
+      )}
+
+      {tab === "business" && (
+        <BusinessForm siteId={site.id} business={site.business} media={media} />
+      )}
+
+      {tab === "forms" && <SiteInbox key={site.id} id={site.id} settings={site.forms ?? defaultForms} leads={await readInbox(site.id)} />}
+
+      {tab === "seo" && (
+        <SiteSeo key={site.id} media={media} context={{
+          site, tokens: theme.tokens, base: siteBaseUrl(site), ai: !!process.env.OPENAI_API_KEY?.trim(),
+        }} />
+      )}
+
+      {tab === "report" && (
+        <SeoReportView report={buildSeoReport(site, theme.tokens)} site={site} />
+      )}
+
+      {tab === "pages" && (
+        <div className="admin-columns">
+          <section className="admin-panel">
+            <div className="admin-panel__head">
+              <div>
+                <h2>Pages</h2>
+                <p>Edit page copy, metadata and section order.</p>
+              </div>
+            </div>
+            <ul className="admin-page-list">
+              {site.pages.map((page) => {
+                const href = `/sites/${site.slug}${page.slug === "home" ? "" : `/${page.slug}`}`;
+                return (
+                  <li className="admin-page-row" key={page.id}>
+                    <div className="admin-page-row__main">
+                      <Link href={`/admin/sites/${site.id}/pages/${page.id}`}>{page.title}</Link>
+                      <span className="admin-page-row__slug">/{page.slug === "home" ? "" : page.slug}</span>
+                      {page.showInNav && page.slug !== "home" && (
+                        <span className="admin-pill admin-pill--draft">In nav</span>
+                      )}
+                    </div>
+                    <div className="admin-page-row__right">
+                      <span className="admin-page-row__meta">{page.sections.length} sections</span>
+                      <span className="admin-row-actions" style={{ display: "inline-flex", marginLeft: "0.6rem" }}>
+                        <Link href={`/admin/sites/${site.id}/pages/${page.id}`} className="admin-text-link">
+                          Edit
+                        </Link>
+                        <Link href={`/admin/sites/${site.id}/pages/${page.id}#seo`} className="admin-text-link">SEO</Link>
+                        <a href={href} className="admin-text-link" target="_blank" rel="noopener noreferrer">
+                          View
+                        </a>
+                        {page.slug !== "home" && (
+                          <form action={deletePageAction} style={{ display: "inline" }}>
+                            <input type="hidden" name="siteId" value={site.id} />
+                            <input type="hidden" name="pageId" value={page.id} />
+                            <ConfirmSubmit
+                              message={`Delete the ${page.title} page? This cannot be undone.`}
+                              className="admin-text-link"
+                              style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit", color: "#a33a2c" }}
+                            >
+                              Delete
+                            </ConfirmSubmit>
+                          </form>
+                        )}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="admin-panel">
+            <div className="admin-panel__head">
+              <div>
+                <h2>Add a page</h2>
+                <p>A new page starts with a hero and contact details.</p>
+              </div>
+            </div>
+            <AddPageForm siteId={site.id} />
+          </section>
+        </div>
+      )}
+
+      {tab === "theme" && (
+        <div className="admin-columns">
+          <section className="admin-panel">
+            <div className="admin-panel__head">
+              <div>
+                <h2>{theme.name}</h2>
+                <p>{theme.description}</p>
+              </div>
+              <Link href={`/admin/themes/${theme.id}`} className="admin-button">
+                Edit theme
+              </Link>
+            </div>
+            <div className="admin-theme-card__swatches" style={{ marginBottom: "0.9rem" }}>
+              {[
+                theme.tokens.background,
+                theme.tokens.surface,
+                theme.tokens.ink,
+                theme.tokens.accent,
+                theme.tokens.darkBackground,
+              ].map((colour, index) => (
+                <span key={index} style={{ background: colour }} />
+              ))}
+            </div>
+            <dl className="admin-site-head__meta">
+              <div>
+                <strong>Layout:</strong> {theme.tokens.layout}
+              </div>
+              <div>
+                <strong>Hero:</strong> {theme.tokens.heroStyle}
+              </div>
+              <div>
+                <strong>Buttons:</strong> {theme.tokens.buttonStyle}
+              </div>
+              <div>
+                <strong>Display:</strong> {theme.tokens.displayFont}
+              </div>
+              <div>
+                <strong>Body:</strong> {theme.tokens.bodyFont}
+              </div>
+            </dl>
+            <p className="admin-hint">
+              Editing this theme updates every assigned site. For independent styling, create and assign a copy below.
+            </p>
+            {planFor(site).themeCustomization ? (
+              <form action={customizeSiteTheme}>
+                <input type="hidden" name="siteId" value={site.id} />
+                <button className="admin-button admin-button--primary">Copy &amp; customize for this site</button>
+              </form>
+            ) : (
+              <div className="admin-locked">
+                <strong>Custom theme copies are not included in the {planFor(site).name} plan.</strong>
+                <p>
+                  Switch to Growth or above in{" "}
+                  <Link href={`/admin/sites/${site.id}?tab=settings`} className="admin-text-link">
+                    Settings
+                  </Link>{" "}
+                  to give this site independent colours, type and layout.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <div className="admin-preview" style={previewStyle(theme)} aria-label="Theme preview">
+            <div className="admin-preview__top">
+              <span className="admin-preview__brand">{site.business.name}</span>
+              <span className="admin-preview__nav">
+                <span>Menu</span>
+                <span>About</span>
+                <span>Visit</span>
+              </span>
+            </div>
+            <div className="admin-preview__hero">
+              <span className="admin-preview__kicker">
+                {site.business.category} · {site.business.address.neighbourhood}
+              </span>
+              <p className="admin-preview__title">
+                A room
+                <em>with a point of view.</em>
+              </p>
+              <div className="admin-preview__buttons">
+                <span className="admin-preview__button">{site.business.contact.reservationLabel}</span>
+                <span className="admin-preview__button admin-preview__button--outline">See the menu</span>
+              </div>
+            </div>
+            <div className="admin-preview__section">
+              <h3>{site.business.tagline}</h3>
+              <p>{site.business.shortDescription}</p>
+            </div>
+            <div className="admin-preview__foot">
+              {site.business.name} · {site.business.address.neighbourhood}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

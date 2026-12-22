@@ -1,0 +1,977 @@
+"use server";
+
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { defaultLabels } from "@/lib/sites/labels";
+import { formsSchema } from "@/lib/sites/forms";
+import { changeInbox } from "@/lib/sites/store";
+import { clientsForSite } from "@/lib/client/store";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import {
+  ADMIN_COOKIE,
+  ADMIN_SESSION_MAX_AGE,
+  adminAuthEnabled,
+  assertAdmin,
+  createSessionToken,
+  resetAdminPassword,
+  verifyAdminPassword,
+} from "@/lib/admin/auth";
+import {
+  createBlankSite,
+  createBlankTheme,
+  createPageDraft,
+  newId,
+  normaliseDomain,
+  nowIso,
+  slugify,
+  uniqueSlug,
+} from "@/lib/sites/factory";
+import {
+  competitorResearchSchema,
+  offPageActivitySchema,
+  pageSchema,
+  siteBusinessSchema,
+  siteCtaSchema,
+  themeSchema,
+} from "@/lib/sites/schema";
+import { parseBacklinkCsv } from "@/lib/sites/backlink-csv";
+import { fetchHoneybBacklinks } from "@/lib/sites/honeyb-backlinks";
+import { planFor, planKeys, plans } from "@/lib/sites/plans";
+import { offPageStatuses, type OffPageStatus } from "@/lib/sites/types";
+import {
+  deleteSite,
+  deleteTheme,
+  getSite,
+  getTheme,
+  readSites,
+  readThemes,
+  updateSite,
+  upsertSite,
+  upsertTheme,
+} from "@/lib/sites/store";
+import type {
+  CompetitorBacklink,
+  CompetitorResearch,
+  PlanKey,
+  Site,
+  SiteBusiness,
+  SitePage,
+  Theme,
+} from "@/lib/sites/types";
+import type { BusinessKind } from "@/lib/sites/industry";
+
+export type ActionState = {
+  ok: boolean;
+  message?: string;
+};
+
+function fail(error: unknown): ActionState {
+  return {
+    ok: false,
+    message: error instanceof Error ? error.message : "Something went wrong.",
+  };
+}
+
+function field(formData: FormData, name: string): string {
+  return String(formData.get(name) ?? "").trim();
+}
+
+export async function saveFormsAction(_: ActionState, data: FormData): Promise<ActionState> {
+  await assertAdmin();
+  const id = field(data, "siteId");
+  const result = formsSchema.safeParse({ ...Object.fromEntries(data),
+    contact: data.has("contact"), subscribe: data.has("subscribe"), phone: data.has("phone") });
+  if (!result.success) return { ok: false, message: result.error.issues.map(i => `${i.path}: ${i.message}`).join(" · ") };
+  try {
+    const saved = await updateSite(id, site => ({ ...site, forms: result.data }));
+    revalidatePath(`/admin/sites/${id}`);
+    revalidatePath(`/sites/${saved.slug}`, "layout");
+    return { ok: true, message: "Form settings saved." };
+  } catch (error) { return fail(error); }
+}
+
+export async function removeLeadAction(data: FormData) {
+  await assertAdmin();
+  const id = field(data, "siteId");
+  const entry = field(data, "entry");
+  await changeInbox(id, leads => leads.filter(lead => lead.id !== entry));
+  revalidatePath(`/admin/sites/${id}`);
+}
+
+export async function customizeSiteTheme(data: FormData) {
+  await assertAdmin();
+  const site = await getSite(field(data, "siteId"));
+  if (!site) throw new Error("Unknown site");
+  if (!planFor(site).themeCustomization) {
+    redirect(`/admin/sites/${site.id}?tab=theme&locked=theme`);
+  }
+  const theme = await getTheme(site.themeId);
+  if (!theme) throw new Error("Unknown theme");
+  const name = `${site.business.name} · ${theme.name}`.slice(0, 60);
+  const copy = createBlankTheme(name, theme.description, theme);
+  copy.id = await uniqueThemeId(name);
+  await upsertTheme(copy);
+  await updateSite(site.id, current => ({ ...current, themeId: copy.id }));
+  revalidatePath(`/admin/sites/${site.id}`);
+  redirect(`/admin/themes/${copy.id}`);
+}
+
+function parseDomains(value: string): string[] {
+  const entries = value
+    .split(/[\n,]+/)
+    .map(normaliseDomain)
+    .filter(Boolean);
+  return [...new Set(entries)];
+}
+
+async function uniqueSiteSlug(candidate: string, ignoreId?: string): Promise<string> {
+  const sites = await readSites();
+  return uniqueSlug(
+    candidate,
+    sites.filter((site) => site.id !== ignoreId).map((site) => site.slug),
+  );
+}
+
+async function uniqueThemeId(candidate: string): Promise<string> {
+  const themes = await readThemes();
+  return uniqueSlug(candidate, themes.map((theme) => theme.id));
+}
+
+/* Auth -------------------------------------------------------------------- */
+
+export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await adminAuthEnabled())) {
+    return {
+      ok: false,
+      message:
+        "Admin access is disabled. Set ADMIN_PASSWORD in the environment before signing in.",
+    };
+  }
+
+  const password = String(formData.get("password") ?? "");
+  if (!(await verifyAdminPassword(password))) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return { ok: false, message: "Incorrect password." };
+  }
+
+  const store = await cookies();
+  store.set(ADMIN_COOKIE, createSessionToken(), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: ADMIN_SESSION_MAX_AGE,
+  });
+
+  redirect("/admin");
+}
+
+export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const recoveryCode = String(formData.get("recoveryCode") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirmPassword") ?? "");
+
+  if (password !== confirm) {
+    return { ok: false, message: "The two passwords do not match." };
+  }
+
+  const result = await resetAdminPassword(recoveryCode, password);
+  if (!result.ok) return { ok: false, message: result.message };
+
+  redirect("/admin/login?reset=1");
+}
+
+export async function logoutAction(): Promise<void> {
+  const store = await cookies();
+  store.delete(ADMIN_COOKIE);
+  redirect("/admin/login");
+}
+
+/* Sites ------------------------------------------------------------------- */
+
+export async function createSiteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let destination = "";
+  try {
+    await assertAdmin();
+    const clientName = field(formData, "clientName");
+    if (clientName.length < 2) return { ok: false, message: "Add the client or venue name." };
+
+    const sites = await readSites();
+    const themes = await readThemes();
+    const themeId = field(formData, "themeId") || themes[0]?.id;
+    if (!themeId || !themes.some((theme) => theme.id === themeId)) {
+      return { ok: false, message: "Choose a valid theme." };
+    }
+    const requestedPlan = field(formData, "plan") || "starter";
+    if (!planKeys.includes(requestedPlan as PlanKey)) {
+      return { ok: false, message: "Choose a valid plan." };
+    }
+    const plan = plans[requestedPlan as PlanKey];
+    if (field(formData, "domain") && !plan.customDomains) {
+      return { ok: false, message: `${plan.name} does not include a custom domain. Leave the domain blank or choose Growth/Pro.` };
+    }
+
+    const site = createBlankSite({
+      clientName,
+      name: field(formData, "name") || clientName,
+      slug: field(formData, "slug") || clientName,
+      themeId,
+      plan: plan.key,
+      category: field(formData, "category"),
+      schemaType: (field(formData, "schemaType") || "Restaurant") as BusinessKind,
+      timezone: field(formData, "timezone"),
+      city: field(formData, "city"),
+      neighbourhood: field(formData, "neighbourhood"),
+      street: field(formData, "street"),
+      region: field(formData, "region"),
+      postalCode: field(formData, "postalCode"),
+      country: field(formData, "country"),
+      phone: field(formData, "phone"),
+      email: field(formData, "email"),
+      domain: field(formData, "domain") || null,
+      existingSlugs: sites.map((entry) => entry.slug),
+    });
+
+    await upsertSite(site);
+    revalidatePath("/admin/sites");
+    destination = `/admin/sites/${site.id}`;
+  } catch (error) {
+    return fail(error);
+  }
+  redirect(destination);
+}
+
+export async function saveSiteSettingsAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const id = field(formData, "siteId");
+    const site = await getSite(id);
+    if (!site) return { ok: false, message: "Site not found." };
+
+    const themes = await readThemes();
+    const themeId = field(formData, "themeId");
+    if (!themes.some((theme) => theme.id === themeId)) {
+      return { ok: false, message: "Choose a valid theme." };
+    }
+
+    const requestedSlug = field(formData, "slug") || site.slug;
+    const slug = await uniqueSiteSlug(requestedSlug, site.id);
+    if (slug !== requestedSlug) {
+      return {
+        ok: false,
+        message: `The slug "${requestedSlug}" is already in use. Try "${slug}".`,
+      };
+    }
+
+    const status = field(formData, "status") as Site["status"];
+    if (!["draft", "published", "archived"].includes(status)) {
+      return { ok: false, message: "Choose a valid status." };
+    }
+
+    const domains = parseDomains(field(formData, "domains"));
+    if (domains.length > 0) {
+      const conflict = (await readSites()).find(
+        (entry) => entry.id !== site.id && entry.domains.some((domain) => domains.includes(normaliseDomain(domain))),
+      );
+      if (conflict) {
+        return {
+          ok: false,
+          message: `That domain is already mapped to ${conflict.clientName}.`,
+        };
+      }
+    }
+
+    const requestedPlan = field(formData, "plan") || site.plan || "custom";
+    if (!planKeys.includes(requestedPlan as PlanKey)) {
+      return { ok: false, message: "Choose a valid plan." };
+    }
+    const plan = plans[requestedPlan as PlanKey];
+    const currentDomains = new Set(site.domains.map(normaliseDomain));
+    const newDomains = domains.filter((domain) => !currentDomains.has(domain));
+    if (newDomains.length > 0 && !plan.customDomains) {
+      return { ok: false, message: `${plan.name} does not include a custom domain. Remove the new hostname or choose Growth/Pro.` };
+    }
+
+    const cta = siteCtaSchema.safeParse({
+      enabled: formData.has("ctaEnabled"),
+      eyebrow: field(formData, "ctaEyebrow"),
+      title: field(formData, "ctaTitle"),
+      body: field(formData, "ctaBody"),
+      primaryLabel: field(formData, "ctaPrimaryLabel"),
+      primaryHref: field(formData, "ctaPrimaryHref"),
+      secondaryLabel: field(formData, "ctaSecondaryLabel"),
+      secondaryHref: field(formData, "ctaSecondaryHref"),
+      showSocial: formData.has("ctaShowSocial"),
+    });
+    if (!cta.success) {
+      return { ok: false, message: cta.error.issues.map((issue) => `${issue.path.join(".") || "cta"}: ${issue.message}`).join(" · ") };
+    }
+
+    const publishedAt =
+      status === "published" ? site.publishedAt ?? nowIso() : site.publishedAt;
+
+    const next: Site = {
+      ...site,
+      clientName: field(formData, "clientName") || site.clientName,
+      slug,
+      status,
+      plan: plan.key,
+      themeId,
+      domains,
+      cta: cta.data,
+      logo: field(formData, "logo"),
+      labels: Object.fromEntries(Object.keys(defaultLabels)
+        .map(key => [key, field(formData, `label-${key}`)])
+        .filter(([, value]) => value)),
+      footerText: field(formData, "footerText"),
+      hideCredit: formData.has("hideCredit"),
+      seo: {
+        googleVerification: field(formData, "googleVerification"),
+        bingVerification: field(formData, "bingVerification"),
+        title: field(formData, "seoTitle") || site.seo.title,
+        description: field(formData, "seoDescription") || site.seo.description,
+        ogImage: field(formData, "ogImage") || site.seo.ogImage,
+      },
+      notes: String(formData.get("notes") ?? ""),
+      publishedAt,
+    };
+
+    await updateSite(site.id, () => next);
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath(`/sites/${site.slug}`);
+    revalidatePath(`/sites/${slug}`);
+    return { ok: true, message: "Site settings saved." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/* Off-page SEO activity ---------------------------------------------------- */
+
+function canTrackOffPage(site: Site): string | null {
+  const plan = planFor(site);
+  if (plan.offPageReport) return null;
+  return `${plan.name} includes on-page reporting only. Change the plan to Growth or above to log off-page activity.`;
+}
+
+export async function addOffPageActivityAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const site = await getSite(field(formData, "siteId"));
+    if (!site) return { ok: false, message: "Site not found." };
+    const locked = canTrackOffPage(site);
+    if (locked) return { ok: false, message: locked };
+
+    const parsed = offPageActivitySchema.safeParse({
+      id: newId("offpage"),
+      type: field(formData, "type") || "other",
+      title: field(formData, "title"),
+      url: field(formData, "url"),
+      status: field(formData, "status") || "planned",
+      date: field(formData, "date"),
+      notes: field(formData, "notes"),
+    });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues.map((issue) => `${issue.path.join(".") || "activity"}: ${issue.message}`).join(" · "),
+      };
+    }
+
+    await updateSite(site.id, (current) => ({
+      ...current,
+      offPage: {
+        ...(current.offPage ?? { activities: [] }),
+        activities: [...(current.offPage?.activities ?? []), parsed.data],
+      },
+    }));
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath(`/sites/${site.slug}`, "layout");
+    return { ok: true, message: "Off-page activity added." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function setOffPageStatusAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  const activityId = String(formData.get("activityId") ?? "");
+  const status = String(formData.get("status") ?? "") as OffPageStatus;
+  const site = await getSite(siteId);
+  if (!site) redirect("/admin/sites");
+  if (!offPageStatuses.includes(status) || canTrackOffPage(site)) {
+    redirect(`/admin/sites/${siteId}?tab=report`);
+  }
+  await updateSite(siteId, (current) => ({
+    ...current,
+    offPage: {
+      ...(current.offPage ?? { activities: [] }),
+      activities: (current.offPage?.activities ?? []).map((activity) =>
+        activity.id === activityId ? { ...activity, status } : activity,
+      ),
+    },
+  }));
+  revalidatePath(`/admin/sites/${siteId}`);
+  redirect(`/admin/sites/${siteId}?tab=report`);
+}
+
+export async function removeOffPageActivityAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  const activityId = String(formData.get("activityId") ?? "");
+  await updateSite(siteId, (current) => ({
+    ...current,
+    offPage: {
+      ...(current.offPage ?? { activities: [] }),
+      activities: (current.offPage?.activities ?? []).filter((activity) => activity.id !== activityId),
+    },
+  }));
+  revalidatePath(`/admin/sites/${siteId}`);
+  redirect(`/admin/sites/${siteId}?tab=report`);
+}
+
+function competitorDomainFromInput(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {
+    throw new Error("Enter a valid competitor website URL or domain.");
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("Use a public HTTP or HTTPS competitor website without login details.");
+  }
+
+  const domain = normaliseDomain(url.hostname);
+  const validDomain =
+    /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(domain) &&
+    !/\.(localhost|local|test|example|invalid|internal)$/.test(domain);
+  if (!validDomain) {
+    throw new Error("Enter a public competitor domain, such as example.com.");
+  }
+  return domain;
+}
+
+function mergeBacklinks(rows: CompetitorBacklink[]): CompetitorBacklink[] {
+  const unique = new Map<string, CompetitorBacklink>();
+  for (const row of rows) {
+    const key = `${row.sourceUrl}\n${row.targetUrl}\n${row.anchor ?? ""}`.toLowerCase();
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  return [...unique.values()];
+}
+
+async function saveCompetitorResearch(siteId: string, research: CompetitorResearch): Promise<void> {
+  const parsed = competitorResearchSchema.safeParse(research);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join(" · "));
+  }
+
+  await updateSite(siteId, (current) => {
+    const competitors = current.offPage?.competitors ?? [];
+    const index = competitors.findIndex(
+      (entry) => entry.domain === parsed.data.domain && entry.provider === parsed.data.provider,
+    );
+    if (index < 0 && competitors.length >= 20) {
+      throw new Error("This site already has 20 competitor research records. Remove one before adding another.");
+    }
+
+    const next = [...competitors];
+    if (index < 0) next.push(parsed.data);
+    else next[index] = parsed.data;
+    if (next.reduce((total, entry) => total + entry.backlinks.length, 0) > 20000) {
+      throw new Error("A site can store at most 20,000 competitor backlink rows. Remove an older research record first.");
+    }
+
+    return {
+      ...current,
+      offPage: {
+        ...(current.offPage ?? { activities: [] }),
+        competitors: next,
+      },
+    };
+  });
+}
+
+export async function fetchCompetitorBacklinksAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const site = await getSite(field(formData, "siteId"));
+    if (!site) return { ok: false, message: "Site not found." };
+    const locked = canTrackOffPage(site);
+    if (locked) return { ok: false, message: locked };
+
+    const domain = competitorDomainFromInput(field(formData, "competitorDomain"));
+    if (site.domains.some((siteDomain) => normaliseDomain(siteDomain) === domain)) {
+      return { ok: false, message: "Choose a different domain; this site cannot be used as its own competitor." };
+    }
+
+    const competitors = site.offPage?.competitors ?? [];
+    const existing = competitors.find((entry) => entry.provider === "honeyb" && entry.domain === domain);
+    const cursor = field(formData, "cursor");
+    if (cursor && (!existing || existing.nextCursor !== cursor)) {
+      return { ok: false, message: "This backlink page is out of date. Refresh the first page before continuing." };
+    }
+    if (cursor && (existing?.backlinks.length ?? 0) >= 10000) {
+      return { ok: false, message: "This research record reached the 10,000-link storage limit." };
+    }
+
+    const otherBacklinkCount = competitors
+      .filter((entry) => entry.domain !== domain || entry.provider !== "honeyb")
+      .reduce((total, entry) => total + entry.backlinks.length, 0);
+    const currentCount = cursor ? existing?.backlinks.length ?? 0 : 0;
+    const available = Math.min(10000 - currentCount, 20000 - otherBacklinkCount - currentCount);
+    if (available <= 0) {
+      return { ok: false, message: "This site reached its competitor backlink storage limit. Remove an older research record first." };
+    }
+
+    const page = await fetchHoneybBacklinks(domain, cursor || undefined, Math.min(100, available));
+    if (normaliseDomain(page.meta.target) !== domain || page.meta.targetType !== "domain") {
+      return { ok: false, message: "Honeyb returned backlink data for a different target; nothing was saved." };
+    }
+
+    const incoming: CompetitorBacklink[] = page.data.map((backlink) => ({
+      ...backlink,
+      sourceTitle: null,
+    }));
+    const backlinks = mergeBacklinks(cursor && existing ? [...existing.backlinks, ...incoming] : incoming);
+    if (backlinks.length > 10000) {
+      return { ok: false, message: "The result exceeds the 10,000-link storage limit; this page was not saved." };
+    }
+
+    const research: CompetitorResearch = {
+      id: existing?.id ?? newId("competitor"),
+      domain,
+      provider: "honeyb",
+      checkedAt: page.meta.checkedAt,
+      total: page.meta.total,
+      nextCursor: page.meta.nextCursor,
+      costMicroUsd: (cursor ? existing?.costMicroUsd ?? 0 : 0) + page.meta.costMicroUsd,
+      backlinks,
+    };
+    await saveCompetitorResearch(site.id, research);
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath("/client");
+
+    const total = research.total === null ? "" : ` of ${research.total} indexed`;
+    const charge = (page.meta.costMicroUsd / 1_000_000).toFixed(4);
+    return {
+      ok: true,
+      message: `Loaded ${backlinks.length}${total} backlinks for ${domain}. This page cost $${charge}.`,
+    };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function importCompetitorBacklinksCsvAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const site = await getSite(field(formData, "siteId"));
+    if (!site) return { ok: false, message: "Site not found." };
+    const locked = canTrackOffPage(site);
+    if (locked) return { ok: false, message: locked };
+
+    const domain = competitorDomainFromInput(field(formData, "competitorDomain"));
+    if (site.domains.some((siteDomain) => normaliseDomain(siteDomain) === domain)) {
+      return { ok: false, message: "Choose a different domain; this site cannot be used as its own competitor." };
+    }
+
+    const file = formData.get("csvFile");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, message: "Choose a non-empty CSV file to import." };
+    }
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      return { ok: false, message: "Choose a file with the .csv extension." };
+    }
+    if (file.size > 5_000_000) {
+      return { ok: false, message: "CSV files must be 5 MB or smaller." };
+    }
+
+    const parsedCsv = parseBacklinkCsv(await file.text(), domain);
+    const existing = site.offPage?.competitors?.find((entry) => entry.provider === "csv" && entry.domain === domain);
+    const otherBacklinkCount = (site.offPage?.competitors ?? [])
+      .filter((entry) => entry.domain !== domain || entry.provider !== "csv")
+      .reduce((total, entry) => total + entry.backlinks.length, 0);
+    if (otherBacklinkCount + parsedCsv.backlinks.length > 20000) {
+      return { ok: false, message: "This import would exceed the site's 20,000 backlink storage limit. Remove an older research record first." };
+    }
+    const research: CompetitorResearch = {
+      id: existing?.id ?? newId("competitor"),
+      domain,
+      provider: "csv",
+      checkedAt: nowIso(),
+      total: parsedCsv.backlinks.length,
+      nextCursor: null,
+      costMicroUsd: 0,
+      backlinks: parsedCsv.backlinks,
+    };
+    await saveCompetitorResearch(site.id, research);
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath("/client");
+
+    const skipped = parsedCsv.skippedRows ? ` ${parsedCsv.skippedRows} invalid or duplicate rows were skipped.` : "";
+    return {
+      ok: true,
+      message: `Imported ${research.backlinks.length} unique backlinks from ${parsedCsv.totalRows} CSV rows for ${domain}.${skipped}`,
+    };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function removeCompetitorResearchAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const siteId = field(formData, "siteId");
+  const researchId = field(formData, "researchId");
+  const site = await getSite(siteId);
+  if (!site) redirect("/admin/sites");
+  if (!site.offPage?.competitors?.some((entry) => entry.id === researchId)) {
+    redirect(`/admin/sites/${siteId}?tab=report`);
+  }
+
+  await updateSite(siteId, (current) => ({
+    ...current,
+    offPage: {
+      ...(current.offPage ?? { activities: [] }),
+      competitors: (current.offPage?.competitors ?? []).filter((entry) => entry.id !== researchId),
+    },
+  }));
+  revalidatePath(`/admin/sites/${siteId}`);
+  revalidatePath("/client");
+  redirect(`/admin/sites/${siteId}?tab=report`);
+}
+
+export async function saveBusinessAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const id = field(formData, "siteId");
+    const site = await getSite(id);
+    if (!site) return { ok: false, message: "Site not found." };
+
+    const payload = JSON.parse(String(formData.get("business") ?? "{}")) as SiteBusiness;
+    const parsed = siteBusinessSchema.safeParse(payload);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues
+          .map((issue) => `${issue.path.join(".") || "business"}: ${issue.message}`)
+          .join(" · "),
+      };
+    }
+
+    await updateSite(site.id, current => ({
+      ...current, business: parsed.data,
+      seo: current.seo.ogImage === current.business.primaryImage
+        ? { ...current.seo, ogImage: parsed.data.primaryImage } : current.seo,
+    }));
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath(`/sites/${site.slug}`);
+    return { ok: true, message: "Business details saved." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function addPageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let destination = "";
+  try {
+    await assertAdmin();
+    const id = field(formData, "siteId");
+    const site = await getSite(id);
+    if (!site) return { ok: false, message: "Site not found." };
+
+    const title = field(formData, "title");
+    if (title.length < 2) return { ok: false, message: "Add a page title." };
+
+    const plan = planFor(site);
+    if (site.pages.length >= plan.maxPages) {
+      return {
+        ok: false,
+        message: `${plan.name} allows up to ${plan.maxPages} pages. Remove a page or change the plan to add more.`,
+      };
+    }
+
+    const requestedSlug = slugify(field(formData, "slug") || title);
+    if (!requestedSlug) return { ok: false, message: "Add a valid page slug." };
+
+    const slug = uniqueSlug(
+      requestedSlug,
+      site.pages.map((page) => page.slug),
+    );
+
+    const page = createPageDraft(title, slug, site.business);
+    await updateSite(site.id, (current) => ({
+      ...current,
+      pages: [...current.pages, page],
+    }));
+
+    revalidatePath(`/admin/sites/${site.id}`);
+    destination = `/admin/sites/${site.id}/pages/${page.id}`;
+  } catch (error) {
+    return fail(error);
+  }
+  redirect(destination);
+}
+
+export async function deletePageAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  const pageId = String(formData.get("pageId") ?? "");
+  const site = await getSite(siteId);
+  if (!site) redirect("/admin/sites");
+
+  const page = site.pages.find((entry) => entry.id === pageId);
+  if (!page) redirect(`/admin/sites/${siteId}?tab=pages`);
+  if (page.slug === "home") {
+    throw new Error("The home page cannot be deleted.");
+  }
+  if (site.pages.length <= 1) {
+    throw new Error("A site needs at least one page.");
+  }
+
+  await updateSite(siteId, (current) => ({
+    ...current,
+    pages: current.pages.filter((entry) => entry.id !== pageId),
+  }));
+  revalidatePath(`/admin/sites/${siteId}`);
+  redirect(`/admin/sites/${siteId}?tab=pages`);
+}
+
+export async function savePageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const siteId = field(formData, "siteId");
+    const pageId = field(formData, "pageId");
+    const site = await getSite(siteId);
+    if (!site) return { ok: false, message: "Site not found." };
+
+    const current = site.pages.find((entry) => entry.id === pageId);
+    if (!current) return { ok: false, message: "Page not found." };
+
+    const payload = JSON.parse(String(formData.get("page") ?? "{}")) as SitePage;
+    payload.id = current.id;
+
+    if (current.slug === "home" && payload.slug !== "home") {
+      return { ok: false, message: "The home page slug must stay as \"home\"." };
+    }
+
+    const parsed = pageSchema.safeParse(payload);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues
+          .map((issue) => `${issue.path.join(".") || "page"}: ${issue.message}`)
+          .join(" · "),
+      };
+    }
+
+    const duplicate = site.pages.find(
+      (entry) => entry.id !== pageId && entry.slug === parsed.data.slug,
+    );
+    if (duplicate) {
+      return { ok: false, message: `Another page already uses "${parsed.data.slug}".` };
+    }
+
+    await updateSite(siteId, (entry) => ({
+      ...entry,
+      pages: entry.pages.map((page) => (page.id === pageId ? parsed.data : page)),
+    }));
+
+    revalidatePath(`/admin/sites/${siteId}/pages/${pageId}`);
+    revalidatePath(`/admin/sites/${siteId}`);
+    revalidatePath(`/sites/${site.slug}`);
+    return { ok: true, message: "Page saved." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function duplicateSiteAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const id = String(formData.get("siteId") ?? "");
+  const site = await getSite(id);
+  if (!site) redirect("/admin/sites");
+
+  const sites = await readSites();
+  const slug = uniqueSlug(`${site.slug}-copy`, sites.map((entry) => entry.slug));
+  const stamp = nowIso();
+  const copy: Site = {
+    ...structuredClone(site),
+    id: newId("site"),
+    slug,
+    clientName: `${site.clientName} (copy)`,
+    status: "draft",
+    domains: [],
+    publishedAt: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    notes: `${site.notes}\n\nDuplicated from ${site.slug}. Update domains before publishing.`,
+  };
+
+  await upsertSite(copy);
+  revalidatePath("/admin/sites");
+  redirect(`/admin/sites/${copy.id}`);
+}
+
+export async function deleteSiteAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const id = String(formData.get("siteId") ?? "");
+  const assignedClients = await clientsForSite(id);
+  if (assignedClients.length > 0) {
+    redirect("/admin/sites?error=assigned-client");
+  }
+  await deleteSite(id);
+  revalidatePath("/admin/sites");
+  redirect("/admin/sites");
+}
+
+/* Themes ------------------------------------------------------------------ */
+
+export async function createThemeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let destination = "";
+  try {
+    await assertAdmin();
+    const name = field(formData, "name");
+    if (name.length < 2) return { ok: false, message: "Add a theme name." };
+    const description = field(formData, "description");
+    if (description.length < 10) {
+      return { ok: false, message: "Add a short description (at least 10 characters)." };
+    }
+
+    const presetId = field(formData, "presetId");
+    const preset = presetId ? await getTheme(presetId) : undefined;
+    const theme = createBlankTheme(name, description, preset);
+    theme.id = await uniqueThemeId(name);
+    await upsertTheme(theme);
+    revalidatePath("/admin/themes");
+    destination = `/admin/themes/${theme.id}`;
+  } catch (error) {
+    return fail(error);
+  }
+  redirect(destination);
+}
+
+export async function saveThemeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const id = field(formData, "themeId");
+    const theme = await getTheme(id);
+    if (!theme) return { ok: false, message: "Theme not found." };
+
+    const payload = JSON.parse(String(formData.get("theme") ?? "{}")) as Theme;
+    payload.id = theme.id;
+    payload.builtIn = theme.builtIn;
+    payload.createdAt = theme.createdAt;
+    payload.updatedAt = nowIso();
+
+    const parsed = themeSchema.safeParse(payload);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues
+          .map((issue) => `${issue.path.join(".") || "theme"}: ${issue.message}`)
+          .join(" · "),
+      };
+    }
+
+    await upsertTheme(parsed.data);
+    revalidatePath(`/admin/themes/${theme.id}`);
+    revalidatePath("/admin/themes");
+    return { ok: true, message: "Theme saved. Every site using it updates immediately." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function duplicateThemeAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const id = String(formData.get("themeId") ?? "");
+  const theme = await getTheme(id);
+  if (!theme) redirect("/admin/themes");
+
+  const themes = await readThemes();
+  const copy = createBlankTheme(`${theme.name} copy`, theme.description, theme);
+  copy.id = uniqueSlug(copy.id, themes.map((entry) => entry.id));
+  copy.builtIn = false;
+  await upsertTheme(copy);
+  revalidatePath("/admin/themes");
+  redirect(`/admin/themes/${copy.id}`);
+}
+
+export async function deleteThemeAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const id = String(formData.get("themeId") ?? "");
+  await deleteTheme(id);
+  revalidatePath("/admin/themes");
+  redirect("/admin/themes");
+}
+
+/* Media ------------------------------------------------------------------- */
+
+const ALLOWED_UPLOADS: Record<string, string> = {
+  "image/webp": "webp",
+  "image/avif": "avif",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/svg+xml": "svg",
+};
+
+export async function uploadMediaAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await assertAdmin();
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, message: "Choose an image to upload." };
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      return { ok: false, message: "Images must be 8 MB or smaller." };
+    }
+    const extension = ALLOWED_UPLOADS[file.type];
+    if (!extension) {
+      return { ok: false, message: "Use a WebP, AVIF, JPEG, PNG or SVG image." };
+    }
+
+    const base = slugify(file.name.replace(/\.[a-z0-9]+$/i, "")) || "image";
+    const filename = `${base}-${Date.now().toString(36)}.${extension}`;
+    const directory = path.join(process.cwd(), "public", "uploads");
+    await fs.mkdir(directory, { recursive: true });
+    await fs.writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
+
+    revalidatePath("/admin/media");
+    return { ok: true, message: `/uploads/${filename}` };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function deleteMediaAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const source = String(formData.get("src") ?? "");
+  if (!source.startsWith("/uploads/")) {
+    throw new Error("Only uploaded files can be deleted from the media library.");
+  }
+  const filename = path.basename(source);
+  if (!filename || filename !== source.replace("/uploads/", "")) {
+    throw new Error("Invalid file name.");
+  }
+  await fs.unlink(path.join(process.cwd(), "public", "uploads", filename)).catch(() => undefined);
+  revalidatePath("/admin/media");
+}
