@@ -1,4 +1,5 @@
 import "server-only";
+import { accounts, hasClientDatabase, needsClientDatabase } from "./postgres";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -68,15 +69,19 @@ async function writeDatabase(database: ClientAccountsDatabase): Promise<void> {
 }
 
 export async function readClientAccounts(): Promise<ClientAccount[]> {
+  if (needsClientDatabase) return [];
+  if (hasClientDatabase) return accounts.list();
   return (await readDatabase()).clients;
 }
 
 export async function getClientAccount(id: string): Promise<ClientAccount | undefined> {
+  if (hasClientDatabase) return accounts.find("id", id);
   return (await readClientAccounts()).find((account) => account.id === id);
 }
 
 export async function findClientAccountByEmail(email: string): Promise<ClientAccount | undefined> {
   const normalized = email.trim().toLowerCase();
+  if (hasClientDatabase) return accounts.find("email", normalized);
   return (await readClientAccounts()).find((account) => account.email.toLowerCase() === normalized);
 }
 
@@ -85,6 +90,7 @@ export async function clientsForSite(siteId: string): Promise<ClientAccount[]> {
 }
 
 export async function createClientAccount(account: ClientAccount): Promise<ClientAccount> {
+  if (hasClientDatabase || needsClientDatabase) return accounts.create(account);
   return exclusive(async () => {
     const parsed = clientAccountSchema.safeParse(account);
     if (!parsed.success) throw new Error(`Invalid client account:\n${formatIssues(parsed.error.issues)}`);
@@ -102,6 +108,7 @@ export async function updateClientAccount(
   id: string,
   mutate: (account: ClientAccount) => ClientAccount,
 ): Promise<ClientAccount> {
+  if (hasClientDatabase || needsClientDatabase) return accounts.update(id, mutate);
   return exclusive(async () => {
     const database = await readDatabase();
     const index = database.clients.findIndex((account) => account.id === id);
@@ -122,6 +129,7 @@ export async function updateClientAccount(
 }
 
 export async function deleteClientAccount(id: string): Promise<void> {
+  if (hasClientDatabase || needsClientDatabase) return accounts.remove(id);
   await exclusive(async () => {
     const database = await readDatabase();
     const next = database.clients.filter((account) => account.id !== id);

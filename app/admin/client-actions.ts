@@ -66,6 +66,7 @@ export async function createClientAction(
       return { ok: false, message: "Client passwords must be between 12 and 128 characters." };
     }
 
+    const manual = data.get("delivery") === "manual";
     const hash = await hashPassword(password);
     const now = new Date().toISOString();
     const account: ClientAccount = {
@@ -73,7 +74,7 @@ export async function createClientAction(
       email,
       passwordHash: hash,
       siteId: site.id,
-      isActive: false,
+      isActive: manual,
       sessionVersion: randomUUID(),
       credentialsSentAt: null,
       welcomeCompletedAt: null,
@@ -87,6 +88,10 @@ export async function createClientAction(
       updatedAt: now,
     };
     const saved = await createClientAccount(account);
+    if (manual) {
+      invalidateAdminClientPages(saved.id);
+      return { ok: true, message: "Client login active. Share the email and password privately. Sign in at /client/login on this domain. No email was sent." };
+    }
 
     try {
       await sendClientWelcomeEmail({

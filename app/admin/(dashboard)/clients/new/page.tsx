@@ -1,3 +1,4 @@
+import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import Link from "next/link";
 import { CreateClientAccountForm } from "@/components/admin/client-account-form";
 import { readSites } from "@/lib/sites/store";
@@ -26,11 +27,13 @@ export default async function NewClientPage({
           <p className="admin-eyebrow">Client access</p>
           <h1 className="admin-title">Add a client</h1>
           <p className="admin-subtitle">
-            Create a read-only login for an existing website. Set the client password, then email the login details.
+            Assign a website and choose how to share the login details.
           </p>
         </div>
       </header>
-      {sites.length === 0 ? (
+      {needsClientDatabase ? (
+        <p className="admin-alert admin-alert--error" role="alert">{databaseSetup}</p>
+      ) : sites.length === 0 ? (
         <section className="admin-panel">
           <h2>No sites are available</h2>
           <p className="admin-hint">Create a site before adding a client login.</p>

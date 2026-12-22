@@ -38,7 +38,7 @@ export function CreateClientAccountForm({
         <div className="admin-form__head">
           <div>
             <h2>Client login</h2>
-            <p>Set the client password. The login URL, username, and password are emailed when you create the account.</p>
+            <p>Set the client password. Choose manual delivery if email is not configured.</p>
           </div>
         </div>
         <div className="admin-form__grid">
@@ -53,7 +53,7 @@ export function CreateClientAccountForm({
               placeholder="client@example.com"
             />
           </AdminField>
-          <AdminField label="Client password" hint="Use at least 12 characters. This password will be emailed to the client." wide>
+          <AdminField label="Client password" hint="Use at least 12 characters. Save this password before creating the account." wide>
             <input
               className="admin-input"
               name="password"
@@ -65,6 +65,12 @@ export function CreateClientAccountForm({
             />
           </AdminField>
           <SiteField sites={sites} value={initialSiteId} />
+          <AdminField label="Login delivery" wide>
+            <select className="admin-input" name="delivery" defaultValue="email">
+              <option value="email">Email login details via SMTP</option>
+              <option value="manual">Activate immediately and share privately without email</option>
+            </select>
+          </AdminField>
         </div>
         <p className="admin-hint">
           The client login URL is <code>/client/login</code>. Clients can view reports only;
@@ -73,7 +79,7 @@ export function CreateClientAccountForm({
       </section>
       <div className="admin-form__footer">
         <FormStatus state={state} />
-        <SubmitButton pendingLabel="Creating and emailing…">Create client &amp; email login details</SubmitButton>
+        <SubmitButton pendingLabel="Creating…">Create client</SubmitButton>
       </div>
     </form>
   );
