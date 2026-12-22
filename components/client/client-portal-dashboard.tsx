@@ -204,6 +204,7 @@ export function ClientPortalDashboard({
           <a href="#design-preview">Design preview</a>
           <a href="#cta-options">CTA buttons</a>
           <a href="#addons">Add-ons</a>
+          <Link href="/client/seo-audit">SEO Audit</Link>
         </nav>
         <SeoFeatureChecklist site={site} />
         <ThemePreview site={site} theme={theme} />

@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/clients", label: "Clients" },
   { href: "/admin/themes", label: "Themes" },
   { href: "/admin/media", label: "Media" },
+  { href: "/admin/seo-audit", label: "SEO Audit" },
 ];
 
 export function AdminNav() {

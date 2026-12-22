@@ -1,0 +1,28 @@
+.audit {min-width:0; overflow-wrap:anywhere; color:#171c42; font-size:.9rem}
+.audit h2 {font-size:1.28rem;margin:0 0 4px}
+.audit small {display:block;color:#576480;font-size:.8rem;line-height:1.55}
+.form,.line,.filters {display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.form input {flex:1;min-width:min(240px,100%);border:1px solid #cad1e5;background:#fafbff;padding:13px 16px;border-radius:9px;font:inherit;color:inherit}
+.report {margin-top:20px;border-top:1px solid #e4e8f6;padding-top:20px}
+.charts {display:grid;grid-template-columns:auto 1fr 1.6fr;gap:24px;align-items:center;background:#f6f7fe;border-radius:12px;padding:22px;margin:18px 0 10px}
+.ring,.ring div {display:grid;place-content:center;border-radius:50%;width:132px;height:132px;text-align:center}
+.ring div {background:white;width:110px;height:110px;font-size:12px}
+.ring strong {font-size:32px;line-height:1.2}
+.bar {display:grid;grid-template-columns:135px 1fr 44px;align-items:center;font-size:.8rem;gap:8px;margin:8px 0;text-align:right}
+.bar span {text-align:left}
+.bar div,.bar i {height:8px;border-radius:8px;background:#dfe3f4;display:block}
+.bar i {background:#0d958a}
+.filters {justify-content:flex-start;margin:18px 0 8px;gap:6px}
+.filters button {background:#eff1fb;color:#323c6b;border:none;border-radius:7px;padding:8px 12px;cursor:pointer}
+.filters button[aria-pressed=true] {color:white;background:#242554}
+.list {max-height:440px;overflow:auto}
+.row {display:grid;grid-template-columns:80px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid #edf0f8}
+.row b {color:#4545bd}
+.row b[data-level=Error],.problem {color:#bc2742}
+.row b[data-level=Warning] {color:#965000}
+.audit summary {cursor:pointer;margin-top:14px;color:#463ac9}
+@media(max-width:1000px){.charts{grid-template-columns:1fr}.row{grid-template-columns:70px 1fr}.row>small{grid-column:2}.bar{grid-template-columns:1fr 1fr 40px}.form input{flex-basis:100%}}
+.audit {background:white;border:1px solid #dfe5f2;padding:clamp(16px,3vw,28px);border-radius:14px;box-shadow:0 4px 16px #16235708}
+.primary {background:#15163a;color:white;border:0;border-radius:9px;padding:14px 20px;font:inherit;font-weight:700;cursor:pointer}
+.primary:hover {background:#393984}
+.primary:disabled {opacity:.65;cursor:wait}
