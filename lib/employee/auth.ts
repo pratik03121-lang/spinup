@@ -10,17 +10,15 @@ export const EMPLOYEE_COOKIE = "spinup_employee";
 export const EMPLOYEE_SESSION_MAX_AGE = 1000 * 60 * 60 * 12;
 
 export function employeeSessionConfigured(): boolean {
-  return Boolean(
-    process.env.EMPLOYEE_SESSION_SECRET?.trim() ||
-      (process.env.NODE_ENV !== "production" && adminPassword()),
-  );
+  return Boolean(sessionSecret());
 }
 
 function sessionSecret(): string | null {
   const configured = process.env.EMPLOYEE_SESSION_SECRET?.trim();
   if (configured) return configured;
-  if (process.env.NODE_ENV !== "production") {
-    return `spinup-employee-session:${adminPassword() ?? "development"}`;
+  const masterSecret = process.env.ADMIN_SESSION_SECRET?.trim() || adminPassword();
+  if (masterSecret) {
+    return createHmac("sha256", masterSecret).update("spinup:employee-session:v1").digest("hex");
   }
   return null;
 }
