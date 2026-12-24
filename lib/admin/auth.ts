@@ -91,6 +91,38 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
   return expected ? constantTimeEqual(password, expected) : false;
 }
 
+export async function changeAdminPassword(
+  currentPassword: string,
+  password: string,
+): Promise<{ ok: boolean; message?: string }> {
+  if (password.length < 10) {
+    return { ok: false, message: "Use at least 10 characters for the new password." };
+  }
+  if (password.length > 200) {
+    return { ok: false, message: "The new password must be 200 characters or fewer." };
+  }
+  if (currentPassword === password) {
+    return { ok: false, message: "Choose a password different from your current password." };
+  }
+  if (!(await verifyAdminPassword(currentPassword))) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return { ok: false, message: "The current password is incorrect." };
+  }
+
+  try {
+    await writeCredential({
+      passwordHash: await hashPassword(password),
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      message: "The new password could not be saved. Check that data/ is writable on the server.",
+    };
+  }
+}
+
 export async function resetAdminPassword(
   recoveryCode: string,
   password: string,

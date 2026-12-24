@@ -32,7 +32,7 @@ export default async function ClientPortalPage() {
       <section className="client-design-preview-panel">
         <div className="client-design-preview-panel__head">
           <p className="client-eyebrow">Admin-selected design · {theme.name} theme</p>
-          <h1>{site.business.name}</h1>
+          <h2>{site.business.name}</h2>
           <p>
             {account.launchStage === "live"
               ? "Preview your published website design. Use SPINUP to request content or image updates."

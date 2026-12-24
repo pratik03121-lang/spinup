@@ -14,6 +14,7 @@ import {
   ADMIN_SESSION_MAX_AGE,
   adminAuthEnabled,
   assertAdmin,
+  changeAdminPassword,
   createSessionToken,
   resetAdminPassword,
   verifyAdminPassword,
@@ -166,6 +167,30 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   });
 
   redirect("/admin");
+}
+
+export async function changeAdminPasswordAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await assertAdmin();
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirmPassword") ?? "");
+  if (password !== confirm) return { ok: false, message: "The two new passwords do not match." };
+
+  const result = await changeAdminPassword(currentPassword, password);
+  if (!result.ok) return result;
+
+  const store = await cookies();
+  store.set(ADMIN_COOKIE, createSessionToken(), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: ADMIN_SESSION_MAX_AGE,
+  });
+  return { ok: true, message: "Your password has been changed." };
 }
 
 export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

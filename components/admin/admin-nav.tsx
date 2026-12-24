@@ -3,13 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
-  { href: "/admin", label: "Dashboard", exact: true },
-  { href: "/admin/sites", label: "Sites" },
-  { href: "/admin/clients", label: "Clients" },
-  { href: "/admin/themes", label: "Themes" },
-  { href: "/admin/media", label: "Media" },
-  { href: "/admin/seo-audit", label: "SEO Audit" },
+const groups = [
+  {
+    label: "Overview",
+    links: [{ href: "/admin", label: "Dashboard", exact: true }],
+  },
+  {
+    label: "Management",
+    links: [
+      { href: "/admin/sites", label: "Sites" },
+      { href: "/admin/clients", label: "Clients" },
+    ],
+  },
+  {
+    label: "Design & media",
+    links: [
+      { href: "/admin/themes", label: "Themes" },
+      { href: "/admin/media", label: "Media" },
+    ],
+  },
+  {
+    label: "Growth",
+    links: [{ href: "/admin/seo-audit", label: "SEO Audit" }],
+  },
+  {
+    label: "Account",
+    links: [{ href: "/admin/settings", label: "Settings" }],
+  },
 ];
 
 export function AdminNav() {
@@ -17,21 +37,26 @@ export function AdminNav() {
 
   return (
     <nav className="admin-nav" aria-label="Admin navigation">
-      {links.map((link) => {
-        const active = link.exact
-          ? pathname === link.href
-          : pathname === link.href || pathname.startsWith(`${link.href}/`);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`admin-nav__link${active ? " is-active" : ""}`}
-            aria-current={active ? "page" : undefined}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
+      {groups.map((group) => (
+        <div className="admin-nav__group" key={group.label}>
+          <p className="admin-nav__label">{group.label}</p>
+          {group.links.map((link) => {
+            const active = "exact" in link && link.exact
+              ? pathname === link.href
+              : pathname === link.href || pathname.startsWith(`${link.href}/`);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`admin-nav__link${active ? " is-active" : ""}`}
+                aria-current={active ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }

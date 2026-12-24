@@ -16,8 +16,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <aside className="admin-sidebar">
         <div className="admin-sidebar__top">
           <Link href="/admin" className="admin-brand">
-            <span className="admin-brand__word">{SITE_NAME}</span>
-            <span className="admin-brand__tag">Master admin</span>
+            <span className="admin-brand__mark" aria-hidden="true">S</span>
+            <span className="admin-brand__identity">
+              <span className="admin-brand__word">{SITE_NAME}</span>
+              <span className="admin-brand__tag">Platform admin</span>
+            </span>
           </Link>
           <AdminNav />
         </div>
@@ -33,9 +36,21 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         </div>
       </aside>
       <div className="admin-content">
+        <header className="admin-topbar">
+          <div className="admin-topbar__context">
+            <span>SPINUP</span>
+            <span aria-hidden="true">/</span>
+            <strong>Administration</strong>
+          </div>
+          <span className="admin-topbar__status">
+            <span aria-hidden="true" />
+            Protected workspace
+          </span>
+        </header>
         <header className="admin-mobilebar">
-          <Link href="/admin" className="admin-brand__word">
-            {SITE_NAME}
+          <Link href="/admin" className="admin-mobilebar__brand">
+            <span className="admin-brand__mark" aria-hidden="true">S</span>
+            <span className="admin-brand__word">{SITE_NAME}</span>
           </Link>
           <details className="admin-mobilemenu">
             <summary>Menu</summary>

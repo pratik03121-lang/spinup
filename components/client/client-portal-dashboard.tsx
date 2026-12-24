@@ -23,6 +23,13 @@ function launchProgress(status: LaunchStatus["launchStage"]): number {
   return 0;
 }
 
+const launchStageLabels: Record<LaunchStatus["launchStage"], string> = {
+  setup: "Action needed",
+  submitted: "Submitted for review",
+  in_progress: "In progress",
+  live: "Website live",
+};
+
 function Timeline({ account }: { account: LaunchStatus }) {
   const stages = [
     { title: "Content submitted", time: account.launchSubmittedAt, complete: account.launchStage !== "setup" },
@@ -183,32 +190,44 @@ export function ClientPortalDashboard({
   children: ReactNode;
 }) {
   return (
-    <div className="client-workspace">
-      <main className="client-workspace__main">
-        {(account.launchStage !== "live" || account.launchCompletedAt) && <Timeline account={account} />}
-        <div id="design-preview">{children}</div>
-        <CtaPreview site={site} theme={theme} />
-        <section className="client-workspace-panel" id="addons">
-          <p className="client-eyebrow">Optional services</p>
-          <h2>Request an add-on</h2>
-          <p>Send a request to your administrator. They will confirm availability and next steps; no payment is taken here.</p>
-          <ClientAddonRequests requests={account.addonRequests} />
-        </section>
-      </main>
-      <aside className="client-workspace__sidebar">
-        <Link href="/client/spinup" className="client-spinup-button">
-          <span>SPINUP</span>
-          <small>{account.launchStage === "live" ? "Update your website" : "Prepare your website"}</small>
-        </Link>
-        <nav className="client-workspace-nav" aria-label="Client dashboard sections">
-          <a href="#design-preview">Design preview</a>
-          <a href="#cta-options">CTA buttons</a>
-          <a href="#addons">Add-ons</a>
-          <Link href="/client/seo-audit">SEO Audit</Link>
-        </nav>
-        <SeoFeatureChecklist site={site} />
-        <ThemePreview site={site} theme={theme} />
-      </aside>
+    <div className="client-dashboard">
+      <header className="client-dashboard-intro">
+        <div>
+          <p className="client-eyebrow">Client workspace</p>
+          <h1>Website overview</h1>
+          <p>Track your launch, review the design and manage requests for your website.</p>
+        </div>
+        <span className={`client-launch-stage client-launch-stage--${account.launchStage}`}>
+          {launchStageLabels[account.launchStage]}
+        </span>
+      </header>
+      <div className="client-workspace">
+        <main className="client-workspace__main">
+          {(account.launchStage !== "live" || account.launchCompletedAt) && <Timeline account={account} />}
+          <div id="design-preview">{children}</div>
+          <CtaPreview site={site} theme={theme} />
+          <section className="client-workspace-panel" id="addons">
+            <p className="client-eyebrow">Optional services</p>
+            <h2>Request an add-on</h2>
+            <p>Send a request to your administrator. They will confirm availability and next steps; no payment is taken here.</p>
+            <ClientAddonRequests requests={account.addonRequests} />
+          </section>
+        </main>
+        <aside className="client-workspace__sidebar">
+          <Link href="/client/spinup" className="client-spinup-button">
+            <span>SPINUP</span>
+            <small>{account.launchStage === "live" ? "Update your website" : "Prepare your website"}</small>
+          </Link>
+          <nav className="client-workspace-nav" aria-label="Client dashboard sections">
+            <p className="client-workspace-nav__label">Workspace</p>
+            <a href="#design-preview">Design preview</a>
+            <a href="#cta-options">CTA buttons</a>
+            <a href="#addons">Add-ons</a>
+          </nav>
+          <SeoFeatureChecklist site={site} />
+          <ThemePreview site={site} theme={theme} />
+        </aside>
+      </div>
     </div>
   );
 }

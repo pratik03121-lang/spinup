@@ -14,7 +14,7 @@ import {
   createClientSessionToken,
   requireClient,
 } from "@/lib/client/auth";
-import { findClientAccountByEmail, updateClientAccount } from "@/lib/client/store";
+import { findClientAccountByEmail, getClientAccount, updateClientAccount } from "@/lib/client/store";
 import { getSite } from "@/lib/sites/store";
 import type { ClientActionState, ClientAddonKey, ClientLaunchSection } from "@/lib/client/types";
 
@@ -85,6 +85,59 @@ export async function logoutClientAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(CLIENT_COOKIE);
   redirect("/client/login");
+}
+
+export async function changeClientPasswordAction(
+  _previous: ClientActionState,
+  data: FormData,
+): Promise<ClientActionState> {
+  const session = await requireClient();
+  const currentPassword = String(data.get("currentPassword") ?? "");
+  const password = String(data.get("password") ?? "");
+  const confirm = String(data.get("confirmPassword") ?? "");
+  if (password !== confirm) return { ok: false, message: "The two new passwords do not match." };
+  if (password.length < 10) {
+    return { ok: false, message: "Use at least 10 characters for the new password." };
+  }
+  if (password.length > 200) {
+    return { ok: false, message: "The new password must be 200 characters or fewer." };
+  }
+  if (currentPassword === password) {
+    return { ok: false, message: "Choose a password different from your current password." };
+  }
+
+  try {
+    const account = await getClientAccount(session.id);
+    if (!account || !account.isActive) {
+      return { ok: false, message: "Your account is unavailable. Sign in again." };
+    }
+    if (!(await verifyPasswordHash(currentPassword, account.passwordHash))) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return { ok: false, message: "The current password is incorrect." };
+    }
+
+    const passwordHash = await hashPassword(password);
+    const sessionVersion = randomUUID();
+    const updatedAccount = await updateClientAccount(session.id, (current) => {
+      if (!current.isActive || current.passwordHash !== account.passwordHash) {
+        throw new Error("The password changed during this request. Sign in again.");
+      }
+      return { ...current, passwordHash, sessionVersion };
+    });
+    (await cookies()).set(CLIENT_COOKIE, createClientSessionToken(updatedAccount), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/client",
+      maxAge: CLIENT_SESSION_MAX_AGE / 1000,
+    });
+    return { ok: true, message: "Your password has been changed." };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : "The new password could not be saved.",
+    };
+  }
 }
 
 export async function completeClientWelcomeAction(): Promise<void> {

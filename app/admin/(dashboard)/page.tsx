@@ -28,10 +28,9 @@ export default async function AdminDashboardPage() {
       <header className="admin-page__head">
         <div>
           <p className="admin-eyebrow">Overview</p>
-          <h1 className="admin-title">Master admin</h1>
+          <h1 className="admin-title">Platform overview</h1>
           <p className="admin-subtitle">
-            Create client sites, choose a design, edit every page and map domains to the
-            published result. This is the control room.
+            Monitor client sites, publishing status, themes and media from one workspace.
           </p>
         </div>
         <div className="admin-actions">

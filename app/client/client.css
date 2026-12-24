@@ -904,6 +904,47 @@
   color: #a42c22;
 }
 
+.client-account-settings-panel {
+  max-width: 680px;
+  padding: 1.15rem;
+  border: 1px solid var(--client-line);
+  border-radius: 12px;
+  background: var(--client-surface);
+}
+
+.client-account-settings-panel__head {
+  margin-bottom: 1rem;
+}
+
+.client-account-settings-panel__head h2 {
+  margin: 0;
+  color: var(--client-ink);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.client-account-settings-panel__head p,
+.client-password-form__hint {
+  margin: 0.3rem 0 0;
+  color: var(--client-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.client-password-form {
+  max-width: 520px;
+}
+
+.client-password-form .client-welcome__continue {
+  margin-top: 0.4rem;
+}
+
+.client-password-form button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .client-launch-form__footer {
   display: flex;
   justify-content: flex-end;
@@ -1430,7 +1471,7 @@
   .client-workspace-nav {
     grid-column: 1 / -1;
     grid-row: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .client-selected-theme {
@@ -1551,5 +1592,680 @@
 
   .client-launch-form__footer button {
     width: 100%;
+  }
+}
+
+.client-app {
+  --client-ink: #2c3948;
+  --client-muted: #728092;
+  --client-line: #e4e9f0;
+  --client-surface: #fff;
+  --client-canvas: #f4f7fa;
+  --client-accent: #04a9f5;
+  --client-accent-dark: #0788c5;
+  --client-sidebar: #3f4d67;
+  --client-turquoise: #1dc4b6;
+  background: var(--client-canvas);
+}
+
+.client-portal-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 72px;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem);
+  border-bottom-color: var(--client-line);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--client-ink);
+  box-shadow: 0 2px 10px rgba(27, 38, 59, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+.client-portal-brand {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.client-portal-brand__mark {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: #172747;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+}
+
+.client-portal-brand__identity {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.client-portal-brand__identity > span {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.client-portal-brand small {
+  margin: 0;
+  color: var(--client-muted);
+  font-size: 0.59rem;
+  letter-spacing: 0.1em;
+}
+
+.client-portal-account {
+  gap: 0.55rem;
+}
+
+.client-portal-account__avatar {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dce5f4;
+  border-radius: 50%;
+  background: #edf2ff;
+  color: #2c4f9a;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.client-portal-account__email {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--client-muted);
+  font-size: 0.73rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-portal-account button {
+  min-height: 34px;
+  border-color: var(--client-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--client-ink);
+  font-size: 0.72rem;
+}
+
+.client-portal-account button:hover {
+  background: #f5f7fb;
+}
+
+.client-portal-main {
+  width: min(100%, 1560px);
+  padding: clamp(1rem, 3vw, 2.3rem);
+}
+
+.client-dashboard {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.client-dashboard-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0 0.4rem;
+}
+
+.client-dashboard-intro h1 {
+  margin: 0;
+  color: var(--client-ink);
+  font-family: var(--font-sans), sans-serif;
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.client-dashboard-intro > div > p:last-child {
+  margin: 0.4rem 0 0;
+  color: var(--client-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.client-workspace {
+  grid-template-columns: minmax(0, 1fr) 276px;
+  gap: 1.2rem;
+}
+
+.client-workspace__main {
+  gap: 1.1rem;
+}
+
+.client-workspace__sidebar {
+  top: 88px;
+  gap: 0.85rem;
+}
+
+.client-design-preview-panel,
+.client-workspace-panel,
+.client-launch-progress,
+.client-seo-checklist,
+.client-selected-theme {
+  border-color: var(--client-line);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(27, 38, 59, 0.035);
+}
+
+.client-design-preview-panel__head {
+  padding: 1.2rem 1.3rem;
+}
+
+.client-design-preview-panel__head h2 {
+  margin: 0;
+  color: var(--client-ink);
+  font-family: var(--font-sans), sans-serif;
+  font-size: clamp(1.2rem, 2.3vw, 1.55rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.client-design-preview-panel__frame {
+  min-height: 560px;
+  background: #f8f9fb;
+}
+
+.client-workspace-panel,
+.client-launch-progress {
+  padding: 1.2rem 1.3rem;
+}
+
+.client-workspace-panel h1,
+.client-workspace-panel h2,
+.client-launch-progress h2 {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 1.12rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.client-spinup-button {
+  min-height: 72px;
+  border-radius: 12px;
+  background: #172747;
+  box-shadow: 0 8px 20px rgba(23, 39, 71, 0.14);
+}
+
+.client-spinup-button:hover {
+  background: #244da8;
+}
+
+.client-workspace-nav {
+  gap: 0.18rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(27, 38, 59, 0.025);
+}
+
+.client-workspace-nav__label {
+  grid-column: 1 / -1;
+  margin: 0 0 0.1rem;
+  padding: 0.2rem 0.75rem 0.35rem;
+  color: var(--client-muted);
+  font-size: 0.61rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.client-workspace-nav a {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.client-workspace-nav a:hover {
+  background: #f0f4fc;
+  color: var(--client-accent-dark);
+}
+
+.client-seo-checklist,
+.client-selected-theme {
+  padding: 1rem;
+}
+
+.client-launch-stage--setup {
+  background: #fff4dc;
+  color: #825b14;
+}
+
+.client-launch-stage--submitted {
+  background: #edf2ff;
+  color: #284a9a;
+}
+
+.client-launch-stage--in_progress {
+  background: #e9f5f3;
+  color: #21685f;
+}
+
+.client-launch-stage--live {
+  background: #e8f4ec;
+  color: #28643c;
+}
+
+@media (max-width: 800px) {
+  .client-dashboard-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .client-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .client-workspace__sidebar {
+    top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .client-portal-header {
+    align-items: center;
+    min-height: 64px;
+  }
+
+  .client-portal-brand__mark {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .client-portal-brand__identity > span {
+    font-size: 0.78rem;
+  }
+
+  .client-portal-account {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .client-portal-account__avatar {
+    display: none;
+  }
+
+  .client-portal-account__email {
+    max-width: 38vw;
+    font-size: 0.64rem;
+  }
+
+  .client-portal-account button {
+    min-height: 32px;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.64rem;
+  }
+
+  .client-portal-main {
+    padding: 1rem;
+  }
+
+  .client-design-preview-panel__head,
+  .client-workspace-panel,
+  .client-launch-progress {
+    padding: 1rem;
+  }
+
+  .client-design-preview-panel__frame {
+    min-height: 480px;
+  }
+}
+
+.client-app-shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+
+.client-portal-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  width: 252px;
+  flex-direction: column;
+  padding: 1.45rem 1rem 1.1rem;
+  background: var(--client-sidebar);
+  color: #f6f8fb;
+}
+
+.client-portal-sidebar .client-portal-brand {
+  gap: 0.75rem;
+  padding: 0.25rem 0.55rem 1.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.client-portal-sidebar .client-portal-brand__mark,
+.client-portal-mobile-brand .client-portal-brand__mark {
+  background: var(--client-turquoise);
+  color: #173349;
+}
+
+.client-portal-sidebar .client-portal-brand__identity > span {
+  color: #fff;
+}
+
+.client-portal-sidebar .client-portal-brand small {
+  color: rgba(235, 241, 255, 0.58);
+}
+
+.client-portal-content {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.client-portal-nav {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 1.45rem;
+}
+
+.client-portal-nav__label {
+  margin: 0 0 0.22rem;
+  padding: 0.25rem 0.75rem;
+  color: rgba(235, 241, 255, 0.48);
+  font-size: 0.59rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.client-portal-nav__link {
+  display: flex;
+  min-height: 41px;
+  align-items: center;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: rgba(245, 248, 252, 0.72);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.client-portal-nav__link:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.client-portal-nav__link.is-active {
+  border-color: rgba(4, 169, 245, 0.22);
+  background: rgba(4, 169, 245, 0.18);
+  box-shadow: inset 3px 0 #1dc4e9;
+  color: #fff;
+}
+
+.client-portal-sidebar__help {
+  display: grid;
+  gap: 0.28rem;
+  margin-top: auto;
+  padding: 0.9rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.client-portal-sidebar__help strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.7rem;
+}
+
+.client-portal-sidebar__help span {
+  color: rgba(235, 241, 255, 0.58);
+  font-size: 0.64rem;
+  line-height: 1.5;
+}
+
+.client-portal-header {
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 0 1.6rem;
+  border-bottom-color: var(--client-line);
+  background: rgba(255, 255, 255, 0.97);
+}
+
+.client-portal-header__context {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--client-muted);
+  font-size: 0.7rem;
+}
+
+.client-portal-header__context strong {
+  color: var(--client-ink);
+  font-weight: 700;
+}
+
+.client-portal-mobile-brand,
+.client-mobile-menu {
+  display: none;
+}
+
+.client-portal-account__avatar {
+  background: #e6f7fd;
+  border-color: #cceefa;
+  color: #087daF;
+}
+
+.client-portal-account button {
+  color: var(--client-ink);
+}
+
+.client-portal-main {
+  width: min(100%, 1560px);
+  padding: clamp(1.3rem, 2.8vw, 2.5rem);
+}
+
+.client-login-page {
+  background:
+    radial-gradient(ellipse at 85% 12%, rgba(4, 169, 245, 0.1), transparent 32rem),
+    var(--client-canvas);
+}
+
+.client-login-card,
+.client-report-panel,
+.client-workspace-panel,
+.client-launch-progress,
+.client-design-preview-panel {
+  border-color: var(--client-line);
+  box-shadow: 0 8px 22px rgba(63, 77, 103, 0.06);
+}
+
+.client-eyebrow,
+.client-back-link {
+  color: var(--client-accent-dark);
+}
+
+.client-page-score,
+.client-finding-page {
+  color: var(--client-accent-dark);
+}
+
+.client-findings-group h3 span {
+  background: #eaf7fd;
+  color: var(--client-accent-dark);
+}
+
+.client-seo-checklist input {
+  accent-color: var(--client-turquoise);
+}
+
+.client-login-form button,
+.client-welcome__continue {
+  background: var(--client-accent);
+}
+
+.client-login-form button:hover:not(:disabled),
+.client-welcome__continue:hover {
+  background: var(--client-accent-dark);
+}
+
+.client-login-form input:focus,
+.client-form-input:focus {
+  border-color: var(--client-accent);
+  outline: 3px solid rgba(4, 169, 245, 0.15);
+}
+
+.client-spinup-button {
+  background: var(--client-accent);
+  box-shadow: 0 8px 20px rgba(4, 169, 245, 0.2);
+}
+
+.client-spinup-button:hover {
+  background: var(--client-accent-dark);
+}
+
+.client-progress-track > span {
+  background: linear-gradient(90deg, var(--client-accent), var(--client-turquoise));
+}
+
+.client-secondary-button,
+.client-addon-card button {
+  color: var(--client-accent-dark);
+}
+
+.client-secondary-button:hover,
+.client-addon-card button:hover:not(:disabled) {
+  border-color: #bfe9f8;
+  background: #eaf7fd;
+}
+
+.client-workspace-nav a:hover {
+  background: #eaf7fd;
+  color: var(--client-accent-dark);
+}
+
+@media (max-width: 1023px) {
+  .client-app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-portal-sidebar {
+    display: none;
+  }
+
+  .client-portal-content {
+    grid-column: 1;
+  }
+
+  .client-portal-header {
+    gap: 0.75rem;
+    padding: 0 1rem;
+  }
+
+  .client-portal-header__context {
+    display: none;
+  }
+
+  .client-portal-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--client-ink);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .client-portal-mobile-brand .client-portal-brand__mark {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .client-mobile-menu {
+    position: relative;
+    display: block;
+  }
+
+  .client-mobile-menu > summary {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--client-line);
+    border-radius: 8px;
+    color: var(--client-ink);
+    cursor: pointer;
+    font-size: 0.68rem;
+    font-weight: 800;
+    list-style: none;
+  }
+
+  .client-mobile-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .client-mobile-menu > summary::after {
+    content: "▾";
+    margin-left: 0.45rem;
+    color: var(--client-muted);
+  }
+
+  .client-mobile-menu .client-portal-nav {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 40;
+    width: 220px;
+    padding: 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: var(--client-sidebar);
+    box-shadow: 0 16px 35px rgba(35, 48, 69, 0.24);
+  }
+
+  .client-mobile-menu .client-portal-nav__label {
+    color: rgba(235, 241, 255, 0.48);
+  }
+
+  .client-mobile-menu .client-portal-nav__link {
+    color: rgba(245, 248, 252, 0.78);
+  }
+
+  .client-mobile-menu .client-portal-nav__link.is-active {
+    color: #fff;
+  }
+}
+
+@media (max-width: 560px) {
+  .client-portal-header {
+    min-height: 60px;
+  }
+
+  .client-portal-account {
+    gap: 0.35rem;
+  }
+
+  .client-portal-account__avatar {
+    display: none;
+  }
+
+  .client-portal-account__email {
+    max-width: 29vw;
+    font-size: 0.62rem;
+  }
+
+  .client-portal-account button {
+    min-height: 32px;
+    padding: 0.3rem 0.48rem;
+    font-size: 0.62rem;
+  }
+
+  .client-portal-mobile-brand {
+    font-size: 0.7rem;
   }
 }
