@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T12:08:18.281Z",
+  "updated_at": "2026-12-24T10:16:05.050Z",
   "sites": [
     {
       "offPage": {
@@ -9,6 +9,7 @@
       "id": "site_the_green_room",
       "slug": "the-green-room",
       "clientName": "The Green Room Wynwood LLC",
+      "isDemo": true,
       "status": "published",
       "themeId": "grove-editorial",
       "domains": [
@@ -752,13 +753,14 @@
       },
       "notes": "Demo multi-tenant site. Replace the domain, photography and copy before launch.",
       "createdAt": "2026-12-11T13:58:45.667Z",
-      "updatedAt": "2026-12-15T12:08:18.279Z",
+      "updatedAt": "2026-12-24T10:15:18.081Z",
       "publishedAt": "2026-12-11T13:58:45.667Z"
     },
     {
       "id": "site_palma_coffee",
       "slug": "palma-coffee",
       "clientName": "Palma Coffee Roasters LLC",
+      "isDemo": true,
       "status": "published",
       "themeId": "paper-and-ink",
       "domains": [
@@ -1417,13 +1419,14 @@
       },
       "notes": "Demo multi-tenant site generated from the sample location database.",
       "createdAt": "2026-12-11T13:58:45.667Z",
-      "updatedAt": "2026-12-11T13:58:45.667Z",
+      "updatedAt": "2026-12-24T10:15:40.615Z",
       "publishedAt": "2026-12-11T13:58:45.667Z"
     },
     {
       "id": "site_casa_naranja",
       "slug": "casa-naranja",
       "clientName": "Casa Naranja Hospitality LLC",
+      "isDemo": true,
       "status": "published",
       "themeId": "coastal-studio",
       "domains": [
@@ -2143,7 +2146,7 @@
       },
       "notes": "Demo multi-tenant site generated from the sample location database.",
       "createdAt": "2026-12-11T13:58:45.667Z",
-      "updatedAt": "2026-12-11T13:58:45.667Z",
+      "updatedAt": "2026-12-24T10:16:05.048Z",
       "publishedAt": "2026-12-11T13:58:45.667Z"
     }
   ]

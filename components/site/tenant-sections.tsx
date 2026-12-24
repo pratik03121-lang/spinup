@@ -663,7 +663,7 @@ export function SiteSections({
       <p>{page.seo.answer}</p>
       {page.seo.sourceUrl && <a href={page.seo.sourceUrl}>{page.seo.sourceTitle || "Source"} ↗</a>}
     </section>}
-    <SiteForms key={page.slug} settings={site.forms ?? defaultForms} slug={site.slug} page={page.slug} preview={site.status !== "published"} />
+    <SiteForms key={page.slug} settings={site.forms ?? defaultForms} slug={site.slug} page={page.slug} preview={site.status !== "published" || site.isDemo} />
   </>;
 }
 
