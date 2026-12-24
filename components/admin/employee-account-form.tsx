@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createEmployeeAction, toggleEmployeeAction } from "@/app/admin/employee-actions";
+import { createEmployeeAction, resetEmployeePasswordAction, toggleEmployeeAction } from "@/app/admin/employee-actions";
 import type { ActionState } from "@/app/admin/actions";
 import type { EmployeeAccount } from "@/lib/employee/types";
 
@@ -92,5 +92,39 @@ export function EmployeeAccessForm({
       </button>
       <EmployeeFormStatus state={state} />
     </form>
+  );
+}
+
+export function EmployeeResetPasswordForm({
+  employee,
+}: {
+  employee: Pick<EmployeeAccount, "id" | "email">;
+}) {
+  const [state, action, pending] = useActionState(resetEmployeePasswordAction, initial);
+  return (
+    <details>
+      <summary className="admin-text-link" style={{ cursor: "pointer" }}>
+        Reset password
+      </summary>
+      <form action={action} className="admin-row-actions" style={{ marginTop: "0.5rem", flexWrap: "wrap" }}>
+        <input type="hidden" name="employeeId" value={employee.id} />
+        <input
+          className="admin-input"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={128}
+          required
+          aria-label={`New password for ${employee.email}`}
+          placeholder="New password (12+ chars)"
+          style={{ maxWidth: "220px" }}
+        />
+        <button type="submit" className="admin-button admin-button--small" disabled={pending}>
+          {pending ? "Saving…" : "Update"}
+        </button>
+        <EmployeeFormStatus state={state} />
+      </form>
+    </details>
   );
 }

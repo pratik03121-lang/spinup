@@ -14,9 +14,9 @@ const initial: ActionState = { ok: false };
 
 export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; initialTheme?: string }) {
   const preset = themes.find(t => t.id === initialTheme) ?? themes.find(t => t.industry === "restaurant") ?? themes[0];
-  const [industry, setIndustry] = useState<Industry>(preset.industry ?? "restaurant");
+  const [industry, setIndustry] = useState<Industry>(preset?.industry ?? "restaurant");
   const [kind, setKind] = useState<BusinessKind>(industries[industry].type);
-  const [design, setDesign] = useState(preset.id);
+  const [design, setDesign] = useState(preset?.id ?? "");
   const profile = industries[industry];
   const [state, action] = useActionState(createSiteAction, initial);
   const [clientName, setClientName] = useState("");
@@ -47,6 +47,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
             <input
               className="admin-input"
               name="clientName"
+              minLength={2}
               required
               value={clientName}
               onChange={(event) => {
@@ -68,8 +69,9 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               value={slug}
               onChange={(event) => {
                 setSlugEdited(true);
-                setSlug(slugify(event.target.value));
+                setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-"));
               }}
+              onBlur={(event) => setSlug(slugify(event.target.value))}
             />
           </AdminField>
           <AdminField label="Design theme">
@@ -109,7 +111,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
             <input className="admin-input" name="region" />
           </AdminField>
           <AdminField label="ZIP / postal code">
-            <input className="admin-input" name="postalCode" />
+            <input className="admin-input" name="postalCode" minLength={2} />
           </AdminField>
           <AdminField label="Country">
             <input className="admin-input" name="country" defaultValue="United States" />
@@ -131,7 +133,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
         </div>
         <div className="admin-form__grid">
           <AdminField label="Phone">
-            <input className="admin-input" name="phone" placeholder="+1 305 555 0100" />
+            <input className="admin-input" name="phone" minLength={3} placeholder="+1 305 555 0100" />
           </AdminField>
           <AdminField label="Email">
             <input className="admin-input" name="email" type="email" placeholder="hello@venue.com" />

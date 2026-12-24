@@ -8,6 +8,8 @@ export const employeeAccountSchema = z.object({
   passwordHash: z.string().regex(/^scrypt\$1\$[\da-f]{32}\$[\da-f]{128}$/i),
   isActive: z.boolean(),
   sessionVersion: z.string().uuid(),
+  resetTokenHash: z.string().regex(/^[\da-f]{64}$/i).nullable().optional(),
+  resetExpiresAt: z.string().regex(isoTimestamp).nullable().optional(),
   createdAt: z.string().regex(isoTimestamp),
   updatedAt: z.string().regex(isoTimestamp),
 });

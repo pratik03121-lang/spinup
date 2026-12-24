@@ -36,6 +36,15 @@ function smtpConfiguration() {
   };
 }
 
+export function isSmtpConfigured(): boolean {
+  try {
+    smtpConfiguration();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function sendClientWelcomeEmail({
   email,
   siteName,
@@ -67,6 +76,40 @@ export async function sendClientWelcomeEmail({
       ``,
       `This account provides read-only access to the SEO report for ${siteName}.`,
       `If you did not expect this message, please contact the site administrator.`,
+    ].join("\n"),
+  });
+}
+
+export async function sendEmployeePasswordResetEmail({
+  email,
+  resetUrl,
+}: {
+  email: string;
+  resetUrl: string;
+}): Promise<void> {
+  const config = smtpConfiguration();
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: config.requireTLS,
+    tls: config.tls,
+    auth: config.auth,
+  });
+
+  await transporter.sendMail({
+    from: config.from,
+    to: email,
+    subject: `Reset your ${SITE_NAME} employee password`,
+    text: [
+      `Hello,`,
+      ``,
+      `We received a request to reset your employee workspace password.`,
+      ``,
+      `Reset your password: ${resetUrl}`,
+      ``,
+      `This link expires in 1 hour and can only be used once.`,
+      `If you did not request this, you can safely ignore this email.`,
     ].join("\n"),
   });
 }

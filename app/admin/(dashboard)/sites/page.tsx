@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { SiteDemoListButton } from "@/components/admin/site-demo-toggle";
 import { deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
 import { getThemeOrFallback, readSites, siteBaseUrl } from "@/lib/sites/store";
 import type { Theme } from "@/lib/sites/types";
@@ -61,6 +62,7 @@ export default async function AdminSitesPage({
           <h2>All sites</h2>
           <p>
             {sites.length} total · {sites.filter((site) => site.status === "published").length} published ·{" "}
+            {sites.filter((site) => site.isDemo && site.status !== "archived").length} employee demos ·{" "}
             {sites.filter((site) => site.domains.length > 0).length} with domains
           </p>
         </div>
@@ -114,6 +116,7 @@ export default async function AdminSitesPage({
                       <Link href={`/sites/${site.slug}`} className="admin-text-link">
                         Preview
                       </Link>
+                      <SiteDemoListButton siteId={site.id} isDemo={site.isDemo} status={site.status} />
                       <form action={duplicateSiteAction} style={{ display: "inline" }}>
                         <input type="hidden" name="siteId" value={site.id} />
                         <button type="submit" className="admin-text-link" style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit" }}>

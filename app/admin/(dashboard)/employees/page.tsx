@@ -1,4 +1,4 @@
-import { EmployeeAccountForm, EmployeeAccessForm } from "@/components/admin/employee-account-form";
+import { EmployeeAccountForm, EmployeeAccessForm, EmployeeResetPasswordForm } from "@/components/admin/employee-account-form";
 import { readClientAccounts } from "@/lib/client/store";
 import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import { employeeSessionConfigured } from "@/lib/employee/auth";
@@ -86,6 +86,9 @@ export default async function AdminEmployeesPage() {
                     <td className="admin-table__actions" data-label="Actions">
                       <EmployeeAccessForm
                         employee={{ id: employee.id, email: employee.email, isActive: employee.isActive }}
+                      />
+                      <EmployeeResetPasswordForm
+                        employee={{ id: employee.id, email: employee.email }}
                       />
                     </td>
                   </tr>

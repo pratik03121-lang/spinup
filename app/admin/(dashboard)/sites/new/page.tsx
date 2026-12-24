@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "New site" };
 
 export default async function NewSitePage({ searchParams }: { searchParams: Promise<{ theme?: string }> }) {
-  const themes = await readThemes();
+  const [themes, params] = await Promise.all([readThemes(), searchParams]);
+  const initialTheme = params.theme;
 
   return (
     <div className="admin-page">
@@ -26,7 +27,7 @@ export default async function NewSitePage({ searchParams }: { searchParams: Prom
         </div>
       </header>
 
-      <SiteCreateForm themes={themes} initialTheme={(await searchParams).theme} />
+      <SiteCreateForm key={initialTheme ?? "default"} themes={themes} initialTheme={initialTheme} />
     </div>
   );
 }

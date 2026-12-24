@@ -10,18 +10,27 @@ export function ChangePasswordForm({
   variant,
 }: {
   action: PasswordChangeAction;
-  variant: "admin" | "client";
+  variant: "admin" | "client" | "employee";
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const admin = variant === "admin";
-  const prefix = admin ? "admin" : "client";
-  const inputClass = admin ? "admin-input" : "client-form-input";
-  const labelClass = admin ? "admin-label" : "client-form-label";
+  const employee = variant === "employee";
+  const prefix = variant;
+  const inputClass = admin ? "admin-input" : employee ? "employee-input" : "client-form-input";
+  const labelClass = admin ? "admin-label" : employee ? "" : "client-form-label";
+  const minLength = employee ? 12 : 10;
+  const maxLength = employee ? 128 : 200;
 
   return (
     <form
       action={formAction}
-      className={admin ? "admin-login-form" : "client-launch-form client-password-form"}
+      className={
+        admin
+          ? "admin-login-form"
+          : employee
+            ? "employee-form"
+            : "client-launch-form client-password-form"
+      }
     >
       <label className={labelClass} htmlFor={`${prefix}-current-password`}>
         Current password
@@ -43,8 +52,8 @@ export function ChangePasswordForm({
         name="password"
         type="password"
         autoComplete="new-password"
-        minLength={10}
-        maxLength={200}
+        minLength={minLength}
+        maxLength={maxLength}
         required
         className={inputClass}
       />
@@ -57,8 +66,8 @@ export function ChangePasswordForm({
         name="confirmPassword"
         type="password"
         autoComplete="new-password"
-        minLength={10}
-        maxLength={200}
+        minLength={minLength}
+        maxLength={maxLength}
         required
         className={inputClass}
       />
@@ -68,7 +77,9 @@ export function ChangePasswordForm({
           className={
             admin
               ? `admin-alert admin-alert--${state.ok ? "success" : "error"}`
-              : `client-form-status is-${state.ok ? "success" : "error"}`
+              : employee
+                ? `employee-status is-${state.ok ? "success" : "error"}`
+                : `client-form-status is-${state.ok ? "success" : "error"}`
           }
           role={state.ok ? "status" : "alert"}
         >
@@ -78,13 +89,19 @@ export function ChangePasswordForm({
 
       <button
         type="submit"
-        className={admin ? "admin-button admin-button--primary" : "client-welcome__continue"}
+        className={
+          admin
+            ? "admin-button admin-button--primary"
+            : employee
+              ? "employee-button employee-button--primary"
+              : "client-welcome__continue"
+        }
         disabled={pending}
       >
         {pending ? "Updating password…" : "Change password"}
       </button>
-      <p className={admin ? "admin-field__hint" : "client-password-form__hint"}>
-        Use a password with at least 10 characters.
+      <p className={admin ? "admin-field__hint" : employee ? "employee-form__hint" : "client-password-form__hint"}>
+        Use a password with at least {minLength} characters.
       </p>
     </form>
   );

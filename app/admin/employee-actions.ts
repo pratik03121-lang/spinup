@@ -81,3 +81,32 @@ export async function toggleEmployeeAction(
     return { ok: false, message: error instanceof Error ? error.message : "Employee access could not be changed." };
   }
 }
+
+export async function resetEmployeePasswordAction(
+  _previous: ActionState,
+  data: FormData,
+): Promise<ActionState> {
+  await assertAdmin();
+  const id = String(data.get("employeeId") ?? "");
+  const password = String(data.get("password") ?? "");
+  if (password.length < 12 || password.length > 128) {
+    return { ok: false, message: "New passwords must be between 12 and 128 characters." };
+  }
+
+  try {
+    const employee = await getEmployeeAccount(id);
+    if (!employee) return { ok: false, message: "Employee account not found." };
+    const passwordHash = await hashPassword(password);
+    await updateEmployeeAccount(id, (current) => ({
+      ...current,
+      passwordHash,
+      sessionVersion: randomUUID(),
+      resetTokenHash: null,
+      resetExpiresAt: null,
+    }));
+    revalidatePath("/admin/employees");
+    return { ok: true, message: `Password updated for ${employee.email}. Existing sessions have been signed out.` };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Password could not be reset." };
+  }
+}

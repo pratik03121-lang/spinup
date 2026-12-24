@@ -8,6 +8,7 @@ const links = [
   { href: "/employee/demos", label: "Demo sites" },
   { href: "/employee/clients", label: "My clients" },
   { href: "/employee/seo-audit", label: "SEO audit" },
+  { href: "/employee/settings", label: "Settings" },
 ];
 
 export function EmployeeNav() {

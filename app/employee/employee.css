@@ -172,6 +172,58 @@
   margin-top: 0.45rem;
 }
 
+.employee-login-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--employee-line);
+  color: var(--employee-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.employee-text-link {
+  color: var(--employee-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.employee-text-link:hover {
+  text-decoration: underline;
+}
+
+.employee-password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.employee-password-field .employee-input {
+  padding-right: 4.2rem;
+}
+
+.employee-password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--employee-accent);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.employee-password-toggle:hover {
+  background: #edf2ff;
+}
+
 .employee-button:disabled {
   opacity: 0.65;
   cursor: wait;

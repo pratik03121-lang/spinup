@@ -69,6 +69,17 @@ export type ActionState = {
 };
 
 function fail(error: unknown): ActionState {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as NodeJS.ErrnoException).code)
+      : "";
+  if (code === "EROFS" || code === "EACCES" || code === "EPERM") {
+    return {
+      ok: false,
+      message:
+        "Cannot save changes because data/ is read-only or not writable on this server. Edit sites locally or use persistent writable storage.",
+    };
+  }
   return {
     ok: false,
     message: error instanceof Error ? error.message : "Something went wrong.",
@@ -221,7 +232,7 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
   try {
     await assertAdmin();
     const clientName = field(formData, "clientName");
-    if (clientName.length < 2) return { ok: false, message: "Add the client or venue name." };
+    if (clientName.length < 2) return { ok: false, message: "Add the client or venue name (at least 2 characters)." };
 
     const sites = await readSites();
     const themes = await readThemes();
@@ -234,14 +245,45 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
       return { ok: false, message: "Choose a valid plan." };
     }
     const plan = plans[requestedPlan as PlanKey];
-    if (field(formData, "domain") && !plan.customDomains) {
+    const rawDomain = field(formData, "domain");
+    if (rawDomain && !plan.customDomains) {
       return { ok: false, message: `${plan.name} does not include a custom domain. Leave the domain blank or choose Growth/Pro.` };
+    }
+    const domain = rawDomain ? normaliseDomain(rawDomain) : null;
+    if (domain) {
+      const validDomain =
+        /^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(domain);
+      if (!validDomain) {
+        return { ok: false, message: "Enter a valid domain hostname such as venue.com (no spaces or paths)." };
+      }
+      const conflict = sites.find((entry) =>
+        entry.domains.some((existing) => normaliseDomain(existing) === domain),
+      );
+      if (conflict) {
+        return { ok: false, message: `That domain is already mapped to ${conflict.clientName}.` };
+      }
+    }
+
+    const phone = field(formData, "phone");
+    if (phone && phone.length < 3) {
+      return { ok: false, message: "Enter a valid phone number (at least 3 characters) or leave it blank." };
+    }
+
+    const postalCode = field(formData, "postalCode");
+    if (postalCode && postalCode.length < 2) {
+      return { ok: false, message: "Enter a valid ZIP / postal code (at least 2 characters) or leave it blank." };
+    }
+
+    const rawSlug = field(formData, "slug") || clientName;
+    const cleanedSlug = slugify(rawSlug);
+    if (!cleanedSlug) {
+      return { ok: false, message: "Enter a valid preview slug using letters, numbers and hyphens." };
     }
 
     const site = createBlankSite({
       clientName,
       name: field(formData, "name") || clientName,
-      slug: field(formData, "slug") || clientName,
+      slug: cleanedSlug,
       themeId,
       plan: plan.key,
       category: field(formData, "category"),
@@ -251,16 +293,18 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
       neighbourhood: field(formData, "neighbourhood"),
       street: field(formData, "street"),
       region: field(formData, "region"),
-      postalCode: field(formData, "postalCode"),
+      postalCode,
       country: field(formData, "country"),
-      phone: field(formData, "phone"),
+      phone,
       email: field(formData, "email"),
-      domain: field(formData, "domain") || null,
+      domain,
       existingSlugs: sites.map((entry) => entry.slug),
     });
 
     await upsertSite(site);
     revalidatePath("/admin/sites");
+    revalidatePath("/admin");
+    revalidatePath("/admin/themes");
     destination = `/admin/sites/${site.id}`;
   } catch (error) {
     return fail(error);

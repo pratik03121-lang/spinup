@@ -118,9 +118,13 @@ async function backup(file: string) {
 
 async function writeJsonAtomic(file: string, data: unknown) {
   await backup(file);
-  const temp = `${file}.tmp`;
-  await fs.writeFile(temp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
-  await fs.rename(temp, file);
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+    await fs.rename(temp, file);
+  } finally {
+    await fs.rm(temp, { force: true });
+  }
 }
 
 export async function writeSites(sites: Site[]): Promise<void> {

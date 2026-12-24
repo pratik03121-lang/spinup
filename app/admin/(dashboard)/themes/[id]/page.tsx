@@ -30,6 +30,9 @@ export default async function ThemeEditorPage({ params }: { params: Promise<{ id
           <p className="admin-subtitle">{theme.description}</p>
         </div>
         <div className="admin-actions">
+          <Link href={`/admin/sites/new?theme=${encodeURIComponent(theme.id)}`} className="admin-button admin-button--primary">
+            Use design
+          </Link>
           <form action={duplicateThemeAction}>
             <input type="hidden" name="themeId" value={theme.id} />
             <button type="submit" className="admin-button">

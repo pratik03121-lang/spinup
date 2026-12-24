@@ -23,6 +23,7 @@ export async function setSiteDemoAction(
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath("/admin/sites");
     revalidatePath("/employee/demos");
+    revalidatePath("/employee");
     return {
       ok: true,
       message: isDemo ? "This site is now in the employee demo catalog." : "This site was removed from the demo catalog.",

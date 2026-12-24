@@ -4,6 +4,8 @@ export type EmployeeAccount = {
   passwordHash: string;
   isActive: boolean;
   sessionVersion: string;
+  resetTokenHash?: string | null;
+  resetExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -36,3 +36,29 @@ export function SiteDemoToggle({ siteId, isDemo }: { siteId: string; isDemo: boo
     </section>
   );
 }
+
+export function SiteDemoListButton({ siteId, isDemo, status }: { siteId: string; isDemo: boolean; status: string }) {
+  const [state, action, pending] = useActionState(setSiteDemoAction, initial);
+  const archived = status === "archived";
+  return (
+    <form action={action} style={{ display: "inline" }}>
+      <input type="hidden" name="siteId" value={siteId} />
+      <button
+        type="submit"
+        name="isDemo"
+        value={isDemo ? "false" : "true"}
+        className="admin-text-link"
+        disabled={pending || (archived && !isDemo)}
+        title={archived && !isDemo ? "Unarchive site before listing it as an employee demo" : undefined}
+        style={{ background: "none", border: 0, cursor: pending || (archived && !isDemo) ? "not-allowed" : "pointer", padding: 0, font: "inherit" }}
+      >
+        {pending ? "Saving…" : isDemo ? "Disable demo" : "Enable demo"}
+      </button>
+      {state.message && !state.ok && (
+        <span className="admin-field__hint" role="alert" style={{ display: "block", color: "#a33a2c" }}>
+          {state.message}
+        </span>
+      )}
+    </form>
+  );
+}
