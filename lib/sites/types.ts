@@ -7,9 +7,16 @@ import type {
   SpecialHour,
   TemporaryClosure,
 } from "@/lib/types";
-import type { PlanKey } from "./plans";
+import type { PaymentGatewayKey, PlanKey, ThemeTier } from "./plans";
 
-export type { PlanKey };
+export type { PaymentGatewayKey, PlanKey, ThemeTier };
+
+export type SiteStoreConfig = {
+  enabled: boolean;
+  currency: string;
+  gateways: PaymentGatewayKey[];
+  checkoutNote?: string;
+};
 
 export type SiteStatus = "draft" | "published" | "archived";
 
@@ -122,6 +129,7 @@ export type ThemeTokens = {
 
 export type Theme = {
   industry?: import("./industry").Industry;
+  tier?: ThemeTier;
   id: string;
   name: string;
   description: string;
@@ -269,6 +277,8 @@ export type SiteSeo = {
 
 export type Site = {
   plan?: PlanKey;
+  themeLocked?: boolean;
+  store?: SiteStoreConfig;
   cta?: SiteCta;
   offPage?: OffPageData;
   forms?: import("./forms").FormSettings;

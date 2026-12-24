@@ -4,6 +4,9 @@ const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
 export const employeeAccountSchema = z.object({
   id: z.string().regex(/^employee_[\da-f-]{36}$/i),
+  firstName: z.string().trim().max(80).default(""),
+  lastName: z.string().trim().max(80).default(""),
+  phone: z.string().trim().max(30).default(""),
   email: z.string().trim().email().max(254),
   passwordHash: z.string().regex(/^scrypt\$1\$[\da-f]{32}\$[\da-f]{128}$/i),
   isActive: z.boolean(),

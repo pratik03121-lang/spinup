@@ -1,6 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import {
+  databaseSetup,
+  hasClientDatabase,
+  inboxStore,
+  needsClientDatabase,
+  sitesStore,
+  themesStore,
+} from "@/lib/client/postgres";
+import {
   sitesDatabaseSchema,
   themeSchema,
   themesDatabaseSchema,
@@ -45,6 +53,7 @@ function formatIssues(issues: { path: PropertyKey[]; message: string }[]) {
 }
 
 export async function readThemes(): Promise<Theme[]> {
+  if (hasClientDatabase) return themesStore.list();
   const raw = await readJson(THEMES_FILE);
   const parsed = themesDatabaseSchema.safeParse(raw);
   if (!parsed.success) {
@@ -54,6 +63,7 @@ export async function readThemes(): Promise<Theme[]> {
 }
 
 export async function readSites(): Promise<Site[]> {
+  if (hasClientDatabase) return sitesStore.list();
   const raw = await readJson(SITES_FILE);
   const parsed = sitesDatabaseSchema.safeParse(raw);
   if (!parsed.success) {
@@ -128,6 +138,8 @@ async function writeJsonAtomic(file: string, data: unknown) {
 }
 
 export async function writeSites(sites: Site[]): Promise<void> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return sitesStore.replaceAll(sites);
   await exclusive(async () => {
     const parsed = sitesDatabaseSchema.safeParse({
       updated_at: new Date().toISOString(),
@@ -141,6 +153,8 @@ export async function writeSites(sites: Site[]): Promise<void> {
 }
 
 export async function writeThemes(themes: Theme[]): Promise<void> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return themesStore.replaceAll(themes);
   await exclusive(async () => {
     const parsed = themesDatabaseSchema.safeParse({
       updated_at: new Date().toISOString(),
@@ -154,6 +168,8 @@ export async function writeThemes(themes: Theme[]): Promise<void> {
 }
 
 export async function upsertSite(site: Site): Promise<Site> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return sitesStore.upsert(site);
   const parsed = siteSchema.safeParse(site);
   if (!parsed.success) {
     throw new Error(formatIssues(parsed.error.issues));
@@ -173,6 +189,8 @@ export async function updateSite(
   id: string,
   mutate: (site: Site) => Site,
 ): Promise<Site> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return sitesStore.update(id, mutate);
   const sites = await readSites();
   const index = sites.findIndex((site) => site.id === id);
   if (index === -1) throw new Error("Site not found.");
@@ -187,6 +205,8 @@ export async function updateSite(
 }
 
 export async function deleteSite(id: string): Promise<void> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return sitesStore.remove(id);
   const sites = await readSites();
   const next = sites.filter((site) => site.id !== id);
   if (next.length === sites.length) throw new Error("Site not found.");
@@ -200,6 +220,7 @@ function inboxPath(id: string) {
 }
 
 export async function readInbox(id: string): Promise<Lead[]> {
+  if (hasClientDatabase) return inboxStore.read(id);
   try { return await readJson(inboxPath(id)) as Lead[]; }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
@@ -208,6 +229,8 @@ export async function readInbox(id: string): Promise<Lead[]> {
 }
 
 export function changeInbox(id: string, edit: (entries: Lead[]) => Lead[]) {
+  if (needsClientDatabase) return Promise.reject(new Error(databaseSetup));
+  if (hasClientDatabase) return inboxStore.change(id, edit);
   return exclusive(async () => {
     const entries = await readInbox(id);
     const next = edit(entries);
@@ -224,6 +247,8 @@ export function changeInbox(id: string, edit: (entries: Lead[]) => Lead[]) {
 }
 
 export async function upsertTheme(theme: Theme): Promise<Theme> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return themesStore.upsert(theme);
   const parsed = themeSchema.safeParse(theme);
   if (!parsed.success) {
     throw new Error(formatIssues(parsed.error.issues));
@@ -240,6 +265,8 @@ export async function upsertTheme(theme: Theme): Promise<Theme> {
 }
 
 export async function deleteTheme(id: string): Promise<void> {
+  if (needsClientDatabase) throw new Error(databaseSetup);
+  if (hasClientDatabase) return themesStore.remove(id);
   const themes = await readThemes();
   const theme = themes.find((entry) => entry.id === id);
   if (!theme) throw new Error("Theme not found.");

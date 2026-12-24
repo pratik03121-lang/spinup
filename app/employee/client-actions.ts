@@ -13,7 +13,9 @@ import type { ClientAccount } from "@/lib/client/types";
 import { sendClientWelcomeEmail } from "@/lib/client/email";
 import { requireEmployee } from "@/lib/employee/auth";
 import type { EmployeeActionState } from "@/lib/employee/types";
-import { getSite } from "@/lib/sites/store";
+import { planKeys, plans, themeTierOf } from "@/lib/sites/plans";
+import type { PlanKey } from "@/lib/sites/types";
+import { getSite, getTheme, updateSite } from "@/lib/sites/store";
 
 function validEmail(value: string): boolean {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -44,6 +46,23 @@ export async function createEmployeeClientAction(
       return { ok: false, message: "This site is already assigned. Ask the Master Admin to prepare an unassigned site." };
     }
 
+    const requestedPlan = (String(data.get("plan") ?? "").trim() || site.plan || "starter") as PlanKey;
+    if (!planKeys.includes(requestedPlan)) {
+      return { ok: false, message: "Choose a valid package plan." };
+    }
+    const plan = plans[requestedPlan];
+    const requestedThemeId = String(data.get("themeId") ?? "").trim() || site.themeId;
+    const selectedTheme = await getTheme(requestedThemeId);
+    if (!selectedTheme) {
+      return { ok: false, message: "Choose a valid theme for this client." };
+    }
+    if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
+      return {
+        ok: false,
+        message: `"${selectedTheme.name}" is a ${themeTierOf(selectedTheme)} theme. Select a ${plan.tier} theme for ${plan.name}.`,
+      };
+    }
+
     const manual = data.get("delivery") === "manual";
     const now = new Date().toISOString();
     const account: ClientAccount = {
@@ -52,6 +71,8 @@ export async function createEmployeeClientAction(
       passwordHash: await hashPassword(password),
       siteId: site.id,
       employeeId: employee.id,
+      selectedPlan: plan.key,
+      selectedThemeId: selectedTheme.id,
       isActive: manual,
       sessionVersion: randomUUID(),
       credentialsSentAt: null,
@@ -66,6 +87,24 @@ export async function createEmployeeClientAction(
       updatedAt: now,
     };
     const saved = await createEmployeeClientAccount(account);
+    await updateSite(site.id, (current) => ({
+      ...current,
+      plan: plan.key,
+      themeId: selectedTheme.id,
+      themeLocked: true,
+      ...(plan.onlineStore && !current.store
+        ? {
+            store: {
+              enabled: true,
+              currency: "USD",
+              gateways: ["stripe", "paypal"],
+              checkoutNote: "Configure live payment gateway keys before accepting orders.",
+            },
+          }
+        : {}),
+    }));
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath(`/sites/${site.slug}`, "layout");
 
     if (!manual) {
       try {
@@ -90,8 +129,8 @@ export async function createEmployeeClientAction(
     return {
       ok: true,
       message: manual
-        ? `Client login created for ${site.business.name}. Share the password privately.`
-        : `Client login created for ${site.business.name}. Login details were emailed to ${saved.email}.`,
+        ? `Client login created for ${site.business.name} with finalized theme "${selectedTheme.name}" (${plan.name}). Share the password privately.`
+        : `Client login created for ${site.business.name} with finalized theme "${selectedTheme.name}" (${plan.name}). Login details were emailed to ${saved.email}.`,
     };
   } catch (error) {
     return {

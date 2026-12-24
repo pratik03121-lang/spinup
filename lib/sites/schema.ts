@@ -3,7 +3,7 @@ import { formsSchema } from "./forms";
 import { componentColors, sizes, palette } from "./design";
 import { industryKeys, kindKeys, type Industry, type BusinessKind } from "./industry";
 import { motions, ranges, type EffectKey } from "./effects";
-import { planKeys } from "./plans";
+import { paymentGatewayKeys, planKeys, themeTierKeys } from "./plans";
 import { offPageStatuses, offPageTypes } from "./types";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -199,6 +199,7 @@ export const themeTokensSchema = z.object({
 
 export const themeSchema = z.object({
   industry: z.enum(industryKeys as [Industry, ...Industry[]]).optional(),
+  tier: z.enum(themeTierKeys).optional(),
   id: z.string().min(1),
   name: z.string().min(2).max(60),
   description: z.string().min(10).max(200),
@@ -333,10 +334,19 @@ export const siteBusinessSchema = z.object({
   acceptsReservations: z.boolean(),
 });
 
+export const siteStoreSchema = z.object({
+  enabled: z.boolean().default(true),
+  currency: z.string().trim().min(3).max(3).default("USD"),
+  gateways: z.array(z.enum(paymentGatewayKeys)).default([]),
+  checkoutNote: z.string().trim().max(300).optional(),
+});
+
 export const siteSchema = z
   .object({
     logo: optionalImage,
     plan: z.enum(planKeys).optional(),
+    themeLocked: z.boolean().optional(),
+    store: siteStoreSchema.optional(),
     cta: siteCtaSchema.optional(),
     offPage: offPageSchema.optional(),
     forms: formsSchema.optional(),

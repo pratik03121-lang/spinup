@@ -6,7 +6,7 @@ import { createSiteAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, SubmitButton } from "@/components/admin/fields";
 import type { Theme } from "@/lib/sites/types";
 import { slugify } from "@/lib/sites/factory";
-import { planKeys, plans } from "@/lib/sites/plans";
+import { planKeys, plans, themesForPlan, themeTierOf } from "@/lib/sites/plans";
 import type { PlanKey } from "@/lib/sites/types";
 import { industries, industryKeys, businessKinds, kindKeys, type Industry, type BusinessKind } from "@/lib/sites/industry";
 
@@ -14,15 +14,22 @@ const initial: ActionState = { ok: false };
 
 export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; initialTheme?: string }) {
   const preset = themes.find(t => t.id === initialTheme) ?? themes.find(t => t.industry === "restaurant") ?? themes[0];
+  const initialPlan: PlanKey =
+    preset && themeTierOf(preset) === "3.0"
+      ? "pro"
+      : preset && themeTierOf(preset) === "2.0"
+        ? "growth"
+        : "starter";
   const [industry, setIndustry] = useState<Industry>(preset?.industry ?? "restaurant");
   const [kind, setKind] = useState<BusinessKind>(industries[industry].type);
-  const [design, setDesign] = useState(preset?.id ?? "");
+  const [plan, setPlan] = useState<PlanKey>(initialPlan);
+  const availableThemes = themesForPlan(themes, plan);
+  const [design, setDesign] = useState(preset?.id ?? availableThemes[0]?.id ?? "");
   const profile = industries[industry];
   const [state, action] = useActionState(createSiteAction, initial);
   const [clientName, setClientName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-  const [plan, setPlan] = useState<PlanKey>("starter");
   const limits = plans[plan];
 
   return (
@@ -74,11 +81,17 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               onBlur={(event) => setSlug(slugify(event.target.value))}
             />
           </AdminField>
-          <AdminField label="Design theme">
-            <select className="admin-input" name="themeId" value={design} onChange={e => setDesign(e.target.value)}>
-              {[true, false].map(match => <optgroup key={String(match)} label={match ? "Recommended" : "Other designs"}>
-                {themes.filter(t => (t.industry === industry) === match).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </optgroup>)}
+          <AdminField label="Design theme" hint={`Showing ${availableThemes.length} theme${availableThemes.length === 1 ? "" : "s"} for ${limits.name}.`}>
+            <select className="admin-input" name="themeId" value={design} onChange={e => setDesign(e.target.value)} required>
+              {[true, false].map(match => {
+                const group = availableThemes.filter(t => (t.industry === industry) === match);
+                if (!group.length) return null;
+                return (
+                  <optgroup key={String(match)} label={match ? "Recommended" : "Other matching designs"}>
+                    {group.map(t => <option key={t.id} value={t.id}>{t.name} ({themeTierOf(t)})</option>)}
+                  </optgroup>
+                );
+              })}
             </select>
           </AdminField>
           <AdminField label="Category">
@@ -138,8 +151,24 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
           <AdminField label="Email">
             <input className="admin-input" name="email" type="email" placeholder="hello@venue.com" />
           </AdminField>
-          <AdminField label="Client plan" hint={`${limits.maxPages >= 1000 ? "Unlimited" : limits.maxPages} pages · ${limits.customDomains ? "custom domain" : "preview URL only"}`}>
-            <select className="admin-input" name="plan" value={plan} onChange={event => setPlan(event.target.value as PlanKey)}>
+          <AdminField
+            label="Client package / plan"
+            hint={`${limits.maxPages >= 1000 ? "Unlimited" : limits.maxPages} pages · ${limits.onlineStore ? "online store + payments" : limits.showcasePages ? "service/product showcase" : "basic local site"}`}
+          >
+            <select
+              className="admin-input"
+              name="plan"
+              value={plan}
+              onChange={(event) => {
+                const nextPlan = event.target.value as PlanKey;
+                setPlan(nextPlan);
+                const matching = themesForPlan(themes, nextPlan);
+                if (!matching.some((t) => t.id === design)) {
+                  const preferred = matching.find((t) => t.industry === industry) ?? matching[0];
+                  setDesign(preferred?.id ?? "");
+                }
+              }}
+            >
               {planKeys.map(key => <option key={key} value={key}>{plans[key].name}</option>)}
             </select>
           </AdminField>

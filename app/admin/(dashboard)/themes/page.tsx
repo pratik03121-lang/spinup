@@ -5,6 +5,7 @@ import { readSites, readThemes } from "@/lib/sites/store";
 import { fontStack } from "@/lib/sites/theme";
 import type { Theme } from "@/lib/sites/types";
 import { industries, industryKeys } from "@/lib/sites/industry";
+import { themeTierKeys, themeTierMeta, themeTierOf } from "@/lib/sites/plans";
 import { sampleFor } from "@/lib/sites/theme-sample";
 import Image from "next/image";
 
@@ -47,7 +48,12 @@ function ThemeCard({ theme, usage }: { theme: Theme; usage: number }) {
         </small>
       </Link>
       <div className="admin-theme-card__body">
-        <h2>{theme.name}</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+          <h2>{theme.name}</h2>
+          <span className={`admin-pill admin-pill--${themeTierOf(theme) === "3.0" ? "published" : themeTierOf(theme) === "2.0" ? "draft" : "archived"}`}>
+            {themeTierMeta[themeTierOf(theme)].label}
+          </span>
+        </div>
         <p>{t.layout} · {t.heroStyle} · {t.effects?.motion ?? "none"}</p>
         <p>{theme.description}</p>
         <div className="admin-theme-card__swatches" aria-hidden="true">
@@ -93,13 +99,22 @@ function ThemeCard({ theme, usage }: { theme: Theme; usage: number }) {
   );
 }
 
-export default async function AdminThemesPage({ searchParams }: { searchParams: Promise<{ industry?: string }> }) {
-  const { industry } = await searchParams;
+export default async function AdminThemesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ industry?: string; tier?: string }>;
+}) {
+  const { industry, tier } = await searchParams;
   const [themes, sites] = await Promise.all([readThemes(), readSites()]);
   const usage = new Map<string, number>();
   for (const site of sites) {
     usage.set(site.themeId, (usage.get(site.themeId) ?? 0) + 1);
   }
+  const activeTier = themeTierKeys.includes(tier as (typeof themeTierKeys)[number]) ? tier : undefined;
+  const filtered = themes
+    .filter((t) => !activeTier || themeTierOf(t) === activeTier)
+    .filter((t) => !industry || t.industry === industry)
+    .sort((a, b) => Number(!!b.industry) - Number(!!a.industry));
 
   return (
     <div className="admin-page">
@@ -108,8 +123,7 @@ export default async function AdminThemesPage({ searchParams }: { searchParams: 
           <p className="admin-eyebrow">Design system</p>
           <h1 className="admin-title">Themes</h1>
           <p className="admin-subtitle">
-            Edit any theme to update all sites using it. Duplicate a theme first
-            to customise it for just one client.
+            Browse themes by package: 1.0 Basic (4 pages), 2.0 Showcase (8–10 pages), and 3.0 Online Store (with payment gateways).
           </p>
         </div>
         <div className="admin-actions">
@@ -119,12 +133,35 @@ export default async function AdminThemesPage({ searchParams }: { searchParams: 
         </div>
       </header>
 
+      <nav className="admin-tabs" aria-label="Filter themes by package tier">
+        <Link className={`admin-tab${!activeTier ? " is-active" : ""}`} href={industry ? `/admin/themes?industry=${industry}` : "/admin/themes"}>
+          All packages ({themes.length})
+        </Link>
+        {themeTierKeys.map((key) => {
+          const count = themes.filter((t) => themeTierOf(t) === key).length;
+          const href = industry ? `/admin/themes?tier=${key}&industry=${industry}` : `/admin/themes?tier=${key}`;
+          return (
+            <Link key={key} className={`admin-tab${activeTier === key ? " is-active" : ""}`} href={href}>
+              {themeTierMeta[key].label} ({count})
+            </Link>
+          );
+        })}
+      </nav>
       <nav className="admin-tabs" aria-label="Filter themes by industry">
-        <Link className={`admin-tab${!industry ? " is-active" : ""}`} href="/admin/themes">All ({themes.length})</Link>
-        {industryKeys.map(key => <Link key={key} className={`admin-tab${industry === key ? " is-active" : ""}`} href={`/admin/themes?industry=${key}`}>{industries[key].name}</Link>)}
+        <Link className={`admin-tab${!industry ? " is-active" : ""}`} href={activeTier ? `/admin/themes?tier=${activeTier}` : "/admin/themes"}>
+          All industries
+        </Link>
+        {industryKeys.map((key) => {
+          const href = activeTier ? `/admin/themes?tier=${activeTier}&industry=${key}` : `/admin/themes?industry=${key}`;
+          return (
+            <Link key={key} className={`admin-tab${industry === key ? " is-active" : ""}`} href={href}>
+              {industries[key].name}
+            </Link>
+          );
+        })}
       </nav>
       <div className="admin-theme-grid">
-        {themes.filter(t => !industry || t.industry === industry).sort((a,b) => Number(!!b.industry) - Number(!!a.industry)).map((theme) => (
+        {filtered.map((theme) => (
           <ThemeCard key={theme.id} theme={theme} usage={usage.get(theme.id) ?? 0} />
         ))}
       </div>

@@ -39,7 +39,7 @@ import {
 } from "@/lib/sites/schema";
 import { parseBacklinkCsv } from "@/lib/sites/backlink-csv";
 import { fetchHoneybBacklinks } from "@/lib/sites/honeyb-backlinks";
-import { planFor, planKeys, plans } from "@/lib/sites/plans";
+import { paymentGatewayKeys, planFor, planKeys, plans, themeTierKeys, themeTierOf, type PaymentGatewayKey, type ThemeTier } from "@/lib/sites/plans";
 import { offPageStatuses, type OffPageStatus } from "@/lib/sites/types";
 import {
   deleteSite,
@@ -236,15 +236,22 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
 
     const sites = await readSites();
     const themes = await readThemes();
-    const themeId = field(formData, "themeId") || themes[0]?.id;
-    if (!themeId || !themes.some((theme) => theme.id === themeId)) {
-      return { ok: false, message: "Choose a valid theme." };
-    }
     const requestedPlan = field(formData, "plan") || "starter";
     if (!planKeys.includes(requestedPlan as PlanKey)) {
       return { ok: false, message: "Choose a valid plan." };
     }
     const plan = plans[requestedPlan as PlanKey];
+    const themeId = field(formData, "themeId") || themes[0]?.id;
+    const selectedTheme = themes.find((theme) => theme.id === themeId);
+    if (!selectedTheme) {
+      return { ok: false, message: "Choose a valid theme." };
+    }
+    if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
+      return {
+        ok: false,
+        message: `"${selectedTheme.name}" belongs to plan ${themeTierOf(selectedTheme)}. Select a ${plan.tier} theme for ${plan.name}.`,
+      };
+    }
     const rawDomain = field(formData, "domain");
     if (rawDomain && !plan.customDomains) {
       return { ok: false, message: `${plan.name} does not include a custom domain. Leave the domain blank or choose Growth/Pro.` };
@@ -360,6 +367,38 @@ export async function saveSiteSettingsAction(
       return { ok: false, message: "Choose a valid plan." };
     }
     const plan = plans[requestedPlan as PlanKey];
+    const selectedTheme = themes.find((theme) => theme.id === themeId);
+    if (themeId !== site.themeId && site.themeLocked && !formData.has("unlockTheme")) {
+      return {
+        ok: false,
+        message: "This site's theme is finalized for the client. Check \"Allow changing finalized theme\" to override it.",
+      };
+    }
+    if (
+      selectedTheme &&
+      themeId !== site.themeId &&
+      plan.tier !== "custom" &&
+      themeTierOf(selectedTheme) !== plan.tier
+    ) {
+      return {
+        ok: false,
+        message: `"${selectedTheme.name}" belongs to plan ${themeTierOf(selectedTheme)}. Choose a ${plan.tier} theme for ${plan.name}.`,
+      };
+    }
+    const gateways = formData
+      .getAll("storeGateways")
+      .map((value) => String(value))
+      .filter((value): value is PaymentGatewayKey =>
+        paymentGatewayKeys.includes(value as PaymentGatewayKey),
+      );
+    const store = plan.onlineStore
+      ? {
+          enabled: formData.has("storeEnabled"),
+          currency: (field(formData, "storeCurrency") || "USD").toUpperCase().slice(0, 3),
+          gateways,
+          checkoutNote: field(formData, "storeCheckoutNote"),
+        }
+      : site.store;
     const currentDomains = new Set(site.domains.map(normaliseDomain));
     const newDomains = domains.filter((domain) => !currentDomains.has(domain));
     if (newDomains.length > 0 && !plan.customDomains) {
@@ -391,6 +430,8 @@ export async function saveSiteSettingsAction(
       status,
       plan: plan.key,
       themeId,
+      themeLocked: formData.has("unlockTheme") ? false : site.themeLocked,
+      store,
       domains,
       cta: cta.data,
       logo: field(formData, "logo"),
@@ -928,7 +969,11 @@ export async function createThemeAction(_prev: ActionState, formData: FormData):
 
     const presetId = field(formData, "presetId");
     const preset = presetId ? await getTheme(presetId) : undefined;
-    const theme = createBlankTheme(name, description, preset);
+    const requestedTier = field(formData, "tier") || "1.0";
+    if (!themeTierKeys.includes(requestedTier as ThemeTier)) {
+      return { ok: false, message: "Choose a valid theme package tier." };
+    }
+    const theme = createBlankTheme(name, description, preset, requestedTier as ThemeTier);
     theme.id = await uniqueThemeId(name);
     await upsertTheme(theme);
     revalidatePath("/admin/themes");

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { resolveCta } from "@/lib/sites/cta";
 import type { ClientAccount } from "@/lib/client/types";
 import type { Site, Theme } from "@/lib/sites/types";
-import { planFor } from "@/lib/sites/plans";
+import { paymentGatewayLabels, planFor } from "@/lib/sites/plans";
 import { ClientAddonRequests } from "./client-addon-requests";
 
 type LaunchStatus = Pick<
@@ -84,6 +84,7 @@ function Timeline({ account }: { account: LaunchStatus }) {
 
 function ThemePreview({ site, theme }: { site: Site; theme: Theme }) {
   const tokens = theme.tokens;
+  const plan = planFor(site);
   const style = {
     background: tokens.darkBackground,
     color: tokens.darkInk,
@@ -91,10 +92,10 @@ function ThemePreview({ site, theme }: { site: Site; theme: Theme }) {
   } satisfies CSSProperties;
 
   return (
-    <section className="client-selected-theme" aria-label="Admin-selected design">
-      <p className="client-eyebrow">Selected design</p>
+    <section className="client-selected-theme" aria-label="Finalized design">
+      <p className="client-eyebrow">{site.themeLocked ? "Finalized design" : "Selected design"}</p>
       <div className="client-selected-theme__preview" style={style}>
-        <small>{theme.name}</small>
+        <small>{theme.name} · {plan.name}</small>
         <strong>{site.business.name}</strong>
         <span>{site.business.tagline}</span>
         <i style={{ background: tokens.accent, color: tokens.accentContrast }}>
@@ -106,14 +107,21 @@ function ThemePreview({ site, theme }: { site: Site; theme: Theme }) {
           <span key={`${color}-${index}`} style={{ background: color }} />
         ))}
       </div>
-      <span className="client-selected-theme__name">{theme.name} theme</span>
+      <span className="client-selected-theme__name">
+        {theme.name} theme{site.themeLocked ? " (Finalized)" : ""}
+      </span>
     </section>
   );
 }
 
 function SeoFeatureChecklist({ site }: { site: Site }) {
   const plan = planFor(site);
+  const gateways = (site.store?.gateways ?? [])
+    .map((key) => paymentGatewayLabels[key])
+    .join(", ");
   const features = [
+    { label: plan.showcasePages ? "8–10 page showcase" : "4-page local site", included: true },
+    { label: plan.onlineStore ? `Online store & payments${gateways ? ` (${gateways})` : ""}` : "Online store & payments", included: plan.onlineStore },
     { label: "On-page SEO", included: true },
     { label: "Local SEO", included: true },
     { label: "Technical SEO", included: true },
@@ -202,7 +210,7 @@ export function ClientPortalDashboard({
         </span>
       </header>
       <div className="client-workspace">
-        <main className="client-workspace__main">
+        <div className="client-workspace__main">
           {(account.launchStage !== "live" || account.launchCompletedAt) && <Timeline account={account} />}
           <div id="design-preview">{children}</div>
           <CtaPreview site={site} theme={theme} />
@@ -212,7 +220,7 @@ export function ClientPortalDashboard({
             <p>Send a request to your administrator. They will confirm availability and next steps; no payment is taken here.</p>
             <ClientAddonRequests requests={account.addonRequests} />
           </section>
-        </main>
+        </div>
         <aside className="client-workspace__sidebar">
           <Link href="/client/spinup" className="client-spinup-button">
             <span>SPINUP</span>

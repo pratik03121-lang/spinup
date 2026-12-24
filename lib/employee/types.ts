@@ -1,5 +1,8 @@
 export type EmployeeAccount = {
   id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
   email: string;
   passwordHash: string;
   isActive: boolean;

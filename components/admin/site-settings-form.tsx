@@ -4,7 +4,14 @@ import { useActionState, useState } from "react";
 import { saveSiteSettingsAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, ImageSelect, SubmitButton } from "@/components/admin/fields";
 import { resolveCta } from "@/lib/sites/cta";
-import { planKeys, plans } from "@/lib/sites/plans";
+import {
+  paymentGatewayKeys,
+  paymentGatewayLabels,
+  planKeys,
+  plans,
+  themesForPlan,
+  themeTierOf,
+} from "@/lib/sites/plans";
 import type { MediaItem } from "@/lib/sites/store";
 import type { PlanKey, Site, Theme } from "@/lib/sites/types";
 import { defaultLabels } from "@/lib/sites/labels";
@@ -26,7 +33,15 @@ export function SiteSettingsForm({
   const [ogImage, setOgImage] = useState(site.seo.ogImage);
   const [logo, setLogo] = useState(site.logo ?? "");
   const [plan, setPlan] = useState<PlanKey>(site.plan ?? "custom");
+  const [selectedThemeId, setSelectedThemeId] = useState(site.themeId);
   const limits = plans[plan];
+  const matchingThemes = themesForPlan(themes, plan);
+  const themeOptions = matchingThemes.some((theme) => theme.id === selectedThemeId)
+    ? matchingThemes
+    : [
+        ...themes.filter((theme) => theme.id === selectedThemeId),
+        ...matchingThemes,
+      ];
   const cta = resolveCta(site);
 
   return (
@@ -60,21 +75,29 @@ export function SiteSettingsForm({
               <option value="archived">Archived</option>
             </select>
           </AdminField>
-          <AdminField label="Theme">
+          <AdminField
+            label="Theme"
+            hint={site.themeLocked ? "Finalized for this client. Check the box below to change it." : `Themes matching ${limits.name}.`}
+          >
             <select
-              key={`theme-${site.updatedAt}`}
               className="admin-input"
               name="themeId"
-              defaultValue={site.themeId}
+              value={selectedThemeId}
+              onChange={(event) => setSelectedThemeId(event.target.value)}
             >
-              {themes.map((theme) => (
+              {themeOptions.map((theme) => (
                 <option key={theme.id} value={theme.id}>
-                  {theme.name}{theme.builtIn ? " (built-in)" : ""}
+                  {theme.name} ({themeTierOf(theme)}){theme.builtIn ? " · built-in" : ""}
                 </option>
               ))}
             </select>
           </AdminField>
         </div>
+        {site.themeLocked && (
+          <label className="admin-check" style={{ marginTop: "0.75rem" }}>
+            <input type="checkbox" name="unlockTheme" /> Allow changing the finalized theme assigned to this client
+          </label>
+        )}
       </section>
 
       <section className="admin-form__section">
@@ -107,7 +130,19 @@ export function SiteSettingsForm({
           <p>The plan is displayed to the client and enforced when adding pages, domains, theme copies and reports.</p>
         </div>
         <AdminField label="Client plan">
-          <select className="admin-input" name="plan" value={plan} onChange={(event) => setPlan(event.target.value as PlanKey)}>
+          <select
+            className="admin-input"
+            name="plan"
+            value={plan}
+            onChange={(event) => {
+              const nextPlan = event.target.value as PlanKey;
+              setPlan(nextPlan);
+              const nextThemes = themesForPlan(themes, nextPlan);
+              if (!site.themeLocked && nextThemes.length > 0 && !nextThemes.some((t) => t.id === selectedThemeId)) {
+                setSelectedThemeId(nextThemes[0].id);
+              }
+            }}
+          >
             {planKeys.map((key) => <option key={key} value={key}>{plans[key].name}</option>)}
           </select>
         </AdminField>
@@ -115,11 +150,54 @@ export function SiteSettingsForm({
         <ul className="admin-plan-list">
           <li>{limits.maxPages >= 1000 ? "Unlimited pages" : `Up to ${limits.maxPages} pages`}</li>
           <li>{limits.customDomains ? "Custom domain included" : "Preview URL only — no custom domain"}</li>
+          <li>{limits.showcasePages ? "Multi-page service & product showcase" : "Basic 4-page local presence"}</li>
+          <li>{limits.onlineStore ? "Online store & payment gateways enabled" : "No online checkout"}</li>
           <li>{limits.aiSeo ? "AI-assisted SEO drafts" : "Local SEO drafts only"}</li>
           <li>{limits.geoAnswers ? "GEO answer blocks" : "GEO answers locked"}</li>
           <li>{limits.themeCustomization ? "Independent theme customization" : "Shared theme only"}</li>
           <li>{limits.offPageReport ? "SEO report + off-page tracker" : "Basic on-page report only"}</li>
         </ul>
+        {limits.onlineStore && (
+          <div style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--admin-line, #e2e8f1)" }}>
+            <h3 style={{ fontSize: "0.95rem", margin: "0 0 0.5rem" }}>Online store &amp; payment gateways (3.0)</h3>
+            <label className="admin-check">
+              <input type="checkbox" name="storeEnabled" defaultChecked={site.store?.enabled ?? true} /> Enable online store features on this site
+            </label>
+            <div className="admin-form__grid" style={{ marginTop: "0.6rem" }}>
+              <AdminField label="Currency">
+                <input
+                  className="admin-input"
+                  name="storeCurrency"
+                  maxLength={3}
+                  defaultValue={site.store?.currency ?? "USD"}
+                  placeholder="USD"
+                />
+              </AdminField>
+              <AdminField label="Checkout note" wide>
+                <input
+                  className="admin-input"
+                  name="storeCheckoutNote"
+                  maxLength={300}
+                  defaultValue={site.store?.checkoutNote ?? ""}
+                  placeholder="Configure live payment gateway keys before accepting orders."
+                />
+              </AdminField>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.9rem", marginTop: "0.6rem" }}>
+              {paymentGatewayKeys.map((gateway) => (
+                <label className="admin-check" key={gateway}>
+                  <input
+                    type="checkbox"
+                    name="storeGateways"
+                    value={gateway}
+                    defaultChecked={(site.store?.gateways ?? ["stripe", "paypal"]).includes(gateway)}
+                  />
+                  {paymentGatewayLabels[gateway]}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="admin-hint">
           Lowering a plan never deletes existing pages or domains, but it blocks adding new content beyond the limit.
           {plan === "starter" && site.pages.length > plans.starter.maxPages ? ` This site currently has ${site.pages.length} pages; remove pages or keep a higher plan.` : ""}

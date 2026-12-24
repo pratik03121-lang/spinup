@@ -116,8 +116,23 @@ export async function updateEmployeeAccount(
       updatedAt: new Date().toISOString(),
     });
     if (!updated.success) throw new Error(`Invalid employee account:\n${formatIssues(updated.error.issues)}`);
+    const duplicate = database.employees.find(
+      (entry) => entry.id !== id && entry.email.toLowerCase() === updated.data.email.toLowerCase(),
+    );
+    if (duplicate) throw new Error("An employee account already uses this email address.");
     database.employees[index] = updated.data;
     await writeDatabase(database);
     return updated.data;
+  });
+}
+
+export async function deleteEmployeeAccount(id: string): Promise<void> {
+  if (hasClientDatabase || needsClientDatabase) return postgresAccounts.remove(id);
+  await exclusive(async () => {
+    const database = await readDatabase();
+    const next = database.employees.filter((employee) => employee.id !== id);
+    if (next.length === database.employees.length) throw new Error("Employee account not found.");
+    database.employees = next;
+    await writeDatabase(database);
   });
 }

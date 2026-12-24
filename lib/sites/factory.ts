@@ -1,4 +1,4 @@
-import type { Site, SiteBusiness, SitePage, SiteSection, Theme } from "@/lib/sites/types";
+import type { Site, SiteBusiness, SitePage, SiteSection, Theme, ThemeTier } from "@/lib/sites/types";
 import type { PlanKey } from "./plans";
 import { industryFor, type BusinessKind } from "./industry";
 
@@ -164,7 +164,8 @@ export function createBlankSite(input: CreateSiteInput): Site {
     acceptsReservations: false,
   };
 
-  const pages = buildDefaultPages(name, business);
+  const plan = input.plan ?? "starter";
+  const pages = buildDefaultPages(name, business, plan);
   const seoTitle = `${name} | ${category} in ${neighbourhood}, ${city}`.slice(0, 80);
   const seoDescription = shortDescription.slice(0, 180);
 
@@ -174,7 +175,18 @@ export function createBlankSite(input: CreateSiteInput): Site {
     clientName: input.clientName.trim(),
     isDemo: false,
     status: "draft",
-    plan: input.plan ?? "starter",
+    plan,
+    themeLocked: false,
+    ...(plan === "pro"
+      ? {
+          store: {
+            enabled: true,
+            currency: "USD",
+            gateways: ["stripe", "paypal"],
+            checkoutNote: "Configure live payment gateway keys before accepting orders.",
+          },
+        }
+      : {}),
     themeId: input.themeId,
     labels: { reservations: profile.food ? "Inquiries" : "Contact", signature: profile.food ? "Signature" : "Featured",
       emptyMenu: `Contact us for information about our ${profile.catalog.toLowerCase()}.` },
@@ -206,7 +218,7 @@ export function createBlankSite(input: CreateSiteInput): Site {
   };
 }
 
-function buildDefaultPages(name: string, business: SiteBusiness): SitePage[] {
+function buildDefaultPages(name: string, business: SiteBusiness, plan: PlanKey = "starter"): SitePage[] {
   const profile = industryFor(business.schemaType);
   const where = `${business.address.neighbourhood}, ${business.address.city}`;
   const homeDescription = business.shortDescription.slice(0, 180);
@@ -225,7 +237,7 @@ function buildDefaultPages(name: string, business: SiteBusiness): SitePage[] {
     bar: [catalog, gallery, story], cafe: [gallery, story, catalog],
   };
 
-  return [
+  const basePages: SitePage[] = [
     {
       id: "page_home",
       title: "Home",
@@ -281,7 +293,114 @@ function buildDefaultPages(name: string, business: SiteBusiness): SitePage[] {
         location, hours, contact, faq,
       ],
     },
-  ].map((page) => ({ ...page, seoDescription: page.seoDescription || homeDescription })) as SitePage[];
+  ];
+
+  if (plan === "growth") {
+    basePages.push(
+      {
+        id: "page_showcase",
+        title: "Showcase",
+        slug: "showcase",
+        seoTitle: `${name} Showcase | ${where}`.slice(0, 80),
+        seoDescription: `Browse featured services and products showcased by ${name} in ${where}. Contact us for details and pricing.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("showcase-hero", "hero", { title: `${name} Showcase`, ...action }),
+          catalog, gallery,
+        ],
+      },
+      {
+        id: "page_gallery",
+        title: "Gallery",
+        slug: "gallery",
+        seoTitle: `${name} Gallery | ${where}`.slice(0, 80),
+        seoDescription: `View photography of our products, services and space at ${name} in ${where}.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("gallery-hero", "hero", { title: `${name} Gallery`, ...action }),
+          gallery,
+        ],
+      },
+      {
+        id: "page_reviews",
+        title: "Reviews",
+        slug: "reviews",
+        seoTitle: `${name} Reviews | ${where}`.slice(0, 80),
+        seoDescription: `Read verified customer reviews and feedback for ${name} in ${where}.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("reviews-hero", "hero", { title: "Customer reviews", ...action }),
+          reviews,
+        ],
+      },
+      {
+        id: "page_faq",
+        title: "FAQ",
+        slug: "faq",
+        seoTitle: `${name} FAQ | ${where}`.slice(0, 80),
+        seoDescription: `Find answers to common questions about services, products and visits at ${name} in ${where}.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("faq-hero", "hero", { title: "Frequently asked questions", ...action }),
+          faq, contact,
+        ],
+      },
+    );
+  } else if (plan === "pro") {
+    basePages.push(
+      {
+        id: "page_shop",
+        title: "Shop",
+        slug: "shop",
+        seoTitle: `Shop ${name} | Online Store`.slice(0, 80),
+        seoDescription: `Shop products online from ${name} in ${where}. Secure checkout with supported payment gateways.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("shop-hero", "hero", { title: `Shop ${name}`, primaryHref: "@catalog", secondaryHref: "@contact" }),
+          catalog,
+        ],
+      },
+      {
+        id: "page_collections",
+        title: "Collections",
+        slug: "collections",
+        seoTitle: `${name} Collections | Online Store`.slice(0, 80),
+        seoDescription: `Explore curated product collections available in the ${name} online store.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("collections-hero", "hero", { title: "Collections", ...action }),
+          gallery, catalog,
+        ],
+      },
+      {
+        id: "page_shipping",
+        title: "Shipping & Returns",
+        slug: "shipping-returns",
+        seoTitle: `${name} Shipping & Returns`.slice(0, 80),
+        seoDescription: `Shipping rates, delivery timelines, payment options and return policy for ${name}.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("shipping-hero", "hero", { title: "Shipping & Returns", ...action }),
+          section("shipping-text", "text", { title: "Delivery & returns policy", layout: "centered" }),
+          faq,
+        ],
+      },
+      {
+        id: "page_contact",
+        title: "Contact",
+        slug: "contact",
+        seoTitle: `Contact ${name} | ${where}`.slice(0, 80),
+        seoDescription: `Contact ${name} for order support, product inquiries and store assistance.`.slice(0, 180),
+        showInNav: true,
+        sections: [
+          section("contact-hero", "hero", { title: `Contact ${name}`, ...action }),
+          contact, location,
+        ],
+      },
+    );
+  }
+
+  return basePages.map((page) => ({ ...page, seoDescription: page.seoDescription || homeDescription })) as SitePage[];
 }
 
 export function createPageDraft(title: string, slug: string, business: SiteBusiness): SitePage {
@@ -307,13 +426,19 @@ export function createPageDraft(title: string, slug: string, business: SiteBusin
   };
 }
 
-export function createBlankTheme(name: string, description: string, source?: Theme): Theme {
+export function createBlankTheme(
+  name: string,
+  description: string,
+  source?: Theme,
+  tier?: ThemeTier,
+): Theme {
   const stamp = nowIso();
   return {
     id: uniqueSlug(name, []),
     name,
     description,
     industry: source?.industry,
+    tier: tier ?? source?.tier ?? "1.0",
     tokens: source
       ? structuredClone(source.tokens)
       : {

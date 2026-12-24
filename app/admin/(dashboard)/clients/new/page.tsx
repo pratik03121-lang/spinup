@@ -1,7 +1,7 @@
 import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import Link from "next/link";
 import { CreateClientAccountForm } from "@/components/admin/client-account-form";
-import { readSites } from "@/lib/sites/store";
+import { readSites, readThemes } from "@/lib/sites/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Add client" };
@@ -11,8 +11,7 @@ export default async function NewClientPage({
 }: {
   searchParams: Promise<{ site?: string | string[] }>;
 }) {
-  const sites = await readSites();
-  const query = await searchParams;
+  const [sites, themes, query] = await Promise.all([readSites(), readThemes(), searchParams]);
   const requestedSiteId = Array.isArray(query.site) ? query.site[0] : query.site;
   const initialSiteId = sites.some((site) => site.id === requestedSiteId) ? requestedSiteId : undefined;
   return (
@@ -27,7 +26,7 @@ export default async function NewClientPage({
           <p className="admin-eyebrow">Client access</p>
           <h1 className="admin-title">Add a client</h1>
           <p className="admin-subtitle">
-            Assign a website and choose how to share the login details.
+            Assign a website, choose the client package (1.0 / 2.0 / 3.0) and finalize its theme.
           </p>
         </div>
       </header>
@@ -42,7 +41,7 @@ export default async function NewClientPage({
           </Link>
         </section>
       ) : (
-        <CreateClientAccountForm sites={sites} initialSiteId={initialSiteId} />
+        <CreateClientAccountForm sites={sites} themes={themes} initialSiteId={initialSiteId} />
       )}
     </div>
   );

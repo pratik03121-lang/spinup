@@ -1,21 +1,50 @@
 import "server-only";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import postgres from "postgres";
 import { employeeAccountSchema } from "@/lib/employee/schema";
 import type { EmployeeAccount } from "@/lib/employee/types";
+import type { Lead } from "@/lib/sites/forms";
+import {
+  siteSchema,
+  sitesDatabaseSchema,
+  themeSchema,
+  themesDatabaseSchema,
+} from "@/lib/sites/schema";
+import type { Site, Theme } from "@/lib/sites/types";
 import { clientAccountSchema } from "./schema";
 import type { ClientAccount } from "./types";
 
 const url = process.env.DATABASE_URL?.trim() || process.env.POSTGRES_URL?.trim();
 export const hasClientDatabase = Boolean(url);
 export const needsClientDatabase = !url && process.env.VERCEL === "1";
-export const databaseSetup = "Connect PostgreSQL to this Vercel project, set DATABASE_URL or POSTGRES_URL and redeploy to enable client and employee accounts.";
+export const databaseSetup = "Connect PostgreSQL to this Vercel project, set DATABASE_URL or POSTGRES_URL and redeploy to enable saving sites, themes, client and employee accounts.";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const SITES_SEED_FILE = path.join(DATA_DIR, "sites.json");
+const THEMES_SEED_FILE = path.join(DATA_DIR, "themes.json");
 
 let pool: ReturnType<typeof postgres> | undefined;
 let initialized: Promise<void> | undefined;
 
+function formatIssues(issues: { path: PropertyKey[]; message: string }[]) {
+  return issues
+    .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
+    .join("\n");
+}
+
+async function readSeedJson(file: string): Promise<unknown | null> {
+  try {
+    return JSON.parse(await fs.readFile(file, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 async function initialize(sql: ReturnType<typeof postgres>) {
   await sql.begin(async tx => {
-    // Serialize schema creation across simultaneous serverless cold starts.
+    // Serialize schema creation and one-time seeding across simultaneous serverless cold starts.
     await tx`select pg_advisory_xact_lock(190041, 718)`;
     await tx`create schema if not exists spinup_private`;
     await tx`create table if not exists spinup_private.clients (
@@ -27,6 +56,73 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     await tx`create unique index if not exists clients_employee_site_unique
       on spinup_private.clients ((account->>'siteId'))
       where account->>'employeeId' is not null`;
+    await tx`create table if not exists spinup_private.sites (
+      id text primary key, slug text unique not null, site jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.themes (
+      id text primary key, theme jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.inbox (
+      site_id text primary key, entries jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.meta (
+      key text primary key, value text not null
+    )`;
+
+    const [themesSeeded] = await tx`select value from spinup_private.meta where key = 'themes_seeded'`;
+    const rawThemes = await readSeedJson(THEMES_SEED_FILE);
+    if (rawThemes) {
+      const parsedThemes = themesDatabaseSchema.safeParse(rawThemes);
+      if (parsedThemes.success) {
+        if (!themesSeeded) {
+          const [existing] = await tx`select count(*)::int as count from spinup_private.themes`;
+          if ((existing?.count ?? 0) === 0) {
+            for (const theme of parsedThemes.data.themes) {
+              await tx`insert into spinup_private.themes (id, theme)
+                values (${theme.id}, ${JSON.stringify(theme)}::text::jsonb)
+                on conflict (id) do nothing`;
+            }
+          }
+          await tx`insert into spinup_private.meta (key, value)
+            values ('themes_seeded', '1')
+            on conflict (key) do nothing`;
+        } else {
+          // Ensure newly shipped 2.0 / 3.0 built-in themes appear in already-seeded databases.
+          for (const theme of parsedThemes.data.themes) {
+            if (theme.builtIn && (theme.tier === "2.0" || theme.tier === "3.0")) {
+              await tx`insert into spinup_private.themes (id, theme)
+                values (${theme.id}, ${JSON.stringify(theme)}::text::jsonb)
+                on conflict (id) do nothing`;
+            }
+          }
+        }
+      }
+    } else if (!themesSeeded) {
+      await tx`insert into spinup_private.meta (key, value)
+        values ('themes_seeded', '1')
+        on conflict (key) do nothing`;
+    }
+
+    const [sitesSeeded] = await tx`select value from spinup_private.meta where key = 'sites_seeded'`;
+    if (!sitesSeeded) {
+      const [existing] = await tx`select count(*)::int as count from spinup_private.sites`;
+      if ((existing?.count ?? 0) === 0) {
+        const raw = await readSeedJson(SITES_SEED_FILE);
+        if (raw) {
+          const parsed = sitesDatabaseSchema.safeParse(raw);
+          if (parsed.success) {
+            for (const site of parsed.data.sites) {
+              await tx`insert into spinup_private.sites (id, slug, site)
+                values (${site.id}, ${site.slug}, ${JSON.stringify(site)}::text::jsonb)
+                on conflict (id) do nothing`;
+            }
+          }
+        }
+      }
+      await tx`insert into spinup_private.meta (key, value)
+        values ('sites_seeded', '1')
+        on conflict (key) do nothing`;
+    }
   });
 }
 
@@ -46,10 +142,16 @@ async function query<T>(run: (sql: ReturnType<typeof postgres>) => Promise<T>): 
   } catch (error) {
     if (error instanceof StoreConflict) throw error;
     if (error instanceof postgres.PostgresError && error.code === "23505") {
+      if (error.constraint_name?.includes("slug")) {
+        throw new Error("A site already uses this slug.");
+      }
+      if (error.constraint_name?.includes("employees")) {
+        throw new Error("An employee account already uses this email address.");
+      }
       throw new Error("A client account already uses this email address.");
     }
     // Database diagnostics can include connection details or entire account records.
-    throw new Error("Client database unavailable. Check the PostgreSQL connection and permissions.");
+    throw new Error("Database unavailable. Check the PostgreSQL connection and permissions.");
   }
 }
 
@@ -134,9 +236,194 @@ export const employeeAccounts = {
       try { next = mutate(current); }
       catch (error) { throw new StoreConflict(error instanceof Error ? error.message : "Employee update failed."); }
       const data = employeeAccountSchema.parse({ ...next, id, updatedAt: new Date().toISOString() });
-      await tx`update spinup_private.employees set email = ${data.email.toLowerCase()},
-        account = ${JSON.stringify(data)}::text::jsonb where id = ${id}`;
+      try {
+        await tx`update spinup_private.employees set email = ${data.email.toLowerCase()},
+          account = ${JSON.stringify(data)}::text::jsonb where id = ${id}`;
+      } catch (error) {
+        if (error instanceof postgres.PostgresError && error.code === "23505") {
+          throw new StoreConflict("An employee account already uses this email address.");
+        }
+        throw error;
+      }
       return data;
+    })
+  ),
+  remove: (id: string) => query(async sql => {
+    const deleted = await sql`delete from spinup_private.employees where id = ${id}`;
+    if (!deleted.count) throw new StoreConflict("Employee account not found.");
+  }),
+};
+
+export const sitesStore = {
+  list: () => query(async sql => {
+    const rows = await sql`select site from spinup_private.sites order by site->>'createdAt', id`;
+    return rows.map(row => siteSchema.parse(row.site));
+  }),
+  replaceAll: (sites: Site[]) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 719)`;
+      const parsed = sitesDatabaseSchema.safeParse({
+        updated_at: new Date().toISOString(),
+        sites,
+      });
+      if (!parsed.success) {
+        throw new StoreConflict(`Refusing to save invalid sites:\n${formatIssues(parsed.error.issues)}`);
+      }
+      await tx`delete from spinup_private.sites`;
+      for (const site of parsed.data.sites) {
+        await tx`insert into spinup_private.sites (id, slug, site)
+          values (${site.id}, ${site.slug}, ${JSON.stringify(site)}::text::jsonb)`;
+      }
+      await tx`insert into spinup_private.meta (key, value)
+        values ('sites_seeded', '1')
+        on conflict (key) do nothing`;
+    })
+  ),
+  upsert: (site: Site) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 719)`;
+      const parsed = siteSchema.safeParse(site);
+      if (!parsed.success) throw new StoreConflict(formatIssues(parsed.error.issues));
+      const rows = await tx`select site from spinup_private.sites order by site->>'createdAt', id`;
+      const all = rows.map(row => siteSchema.parse(row.site));
+      const index = all.findIndex(entry => entry.id === parsed.data.id);
+      if (all.some(entry => entry.id !== parsed.data.id && entry.slug === parsed.data.slug)) {
+        throw new StoreConflict(`Another site already uses the slug "${parsed.data.slug}".`);
+      }
+      if (index === -1) all.push(parsed.data);
+      else all[index] = parsed.data;
+      const dbParsed = sitesDatabaseSchema.safeParse({
+        updated_at: new Date().toISOString(),
+        sites: all,
+      });
+      if (!dbParsed.success) {
+        throw new StoreConflict(formatIssues(dbParsed.error.issues));
+      }
+      await tx`insert into spinup_private.sites (id, slug, site)
+        values (${parsed.data.id}, ${parsed.data.slug}, ${JSON.stringify(parsed.data)}::text::jsonb)
+        on conflict (id) do update set slug = excluded.slug, site = excluded.site`;
+      return parsed.data;
+    })
+  ),
+  update: (id: string, mutate: (site: Site) => Site) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 719)`;
+      const rows = await tx`select site from spinup_private.sites order by site->>'createdAt', id`;
+      const all = rows.map(row => siteSchema.parse(row.site));
+      const index = all.findIndex(entry => entry.id === id);
+      if (index === -1) throw new StoreConflict("Site not found.");
+      let mutated: Site;
+      try {
+        mutated = { ...mutate(structuredClone(all[index])), updatedAt: new Date().toISOString() };
+      } catch (error) {
+        throw new StoreConflict(error instanceof Error ? error.message : "Site update failed.");
+      }
+      const parsed = siteSchema.safeParse(mutated);
+      if (!parsed.success) throw new StoreConflict(formatIssues(parsed.error.issues));
+      if (all.some(entry => entry.id !== id && entry.slug === parsed.data.slug)) {
+        throw new StoreConflict(`Another site already uses the slug "${parsed.data.slug}".`);
+      }
+      all[index] = parsed.data;
+      const dbParsed = sitesDatabaseSchema.safeParse({
+        updated_at: new Date().toISOString(),
+        sites: all,
+      });
+      if (!dbParsed.success) {
+        throw new StoreConflict(formatIssues(dbParsed.error.issues));
+      }
+      await tx`update spinup_private.sites set slug = ${parsed.data.slug},
+        site = ${JSON.stringify(parsed.data)}::text::jsonb where id = ${id}`;
+      return parsed.data;
+    })
+  ),
+  remove: (id: string) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 719)`;
+      const deleted = await tx`delete from spinup_private.sites where id = ${id}`;
+      if (!deleted.count) throw new StoreConflict("Site not found.");
+      await tx`delete from spinup_private.inbox where site_id = ${id}`;
+    })
+  ),
+};
+
+export const themesStore = {
+  list: () => query(async sql => {
+    const rows = await sql`select theme from spinup_private.themes order by theme->>'createdAt', id`;
+    return rows.map(row => themeSchema.parse(row.theme));
+  }),
+  replaceAll: (themes: Theme[]) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 720)`;
+      const parsed = themesDatabaseSchema.safeParse({
+        updated_at: new Date().toISOString(),
+        themes,
+      });
+      if (!parsed.success) {
+        throw new StoreConflict(`Refusing to save invalid themes:\n${formatIssues(parsed.error.issues)}`);
+      }
+      await tx`delete from spinup_private.themes`;
+      for (const theme of parsed.data.themes) {
+        await tx`insert into spinup_private.themes (id, theme)
+          values (${theme.id}, ${JSON.stringify(theme)}::text::jsonb)`;
+      }
+      await tx`insert into spinup_private.meta (key, value)
+        values ('themes_seeded', '1')
+        on conflict (key) do nothing`;
+    })
+  ),
+  upsert: (theme: Theme) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 720)`;
+      const parsed = themeSchema.safeParse(theme);
+      if (!parsed.success) throw new StoreConflict(formatIssues(parsed.error.issues));
+      await tx`insert into spinup_private.themes (id, theme)
+        values (${parsed.data.id}, ${JSON.stringify(parsed.data)}::text::jsonb)
+        on conflict (id) do update set theme = excluded.theme`;
+      return parsed.data;
+    })
+  ),
+  remove: (id: string) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 720)`;
+      const [row] = await tx`select theme from spinup_private.themes where id = ${id}`;
+      if (!row) throw new StoreConflict("Theme not found.");
+      const theme = themeSchema.parse(row.theme);
+      if (theme.builtIn) throw new StoreConflict("Built-in themes cannot be deleted.");
+      const used = await tx`select site->>'clientName' as name from spinup_private.sites where site->>'themeId' = ${id}`;
+      if (used.length > 0) {
+        throw new StoreConflict(
+          `Theme is still used by ${used.map(entry => String(entry.name)).join(", ")}.`,
+        );
+      }
+      await tx`delete from spinup_private.themes where id = ${id}`;
+    })
+  ),
+};
+
+export const inboxStore = {
+  read: (siteId: string) => query(async sql => {
+    const [row] = await sql`select entries from spinup_private.inbox where site_id = ${siteId}`;
+    return row ? (row.entries as Lead[]) : [];
+  }),
+  change: (siteId: string, edit: (entries: Lead[]) => Lead[]) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${`inbox:${siteId}`}, 0))`;
+      const [row] = await tx`select entries from spinup_private.inbox where site_id = ${siteId} for update`;
+      const entries = row ? (row.entries as Lead[]) : [];
+      let next: Lead[];
+      try {
+        next = edit(entries);
+      } catch (error) {
+        throw new StoreConflict(error instanceof Error ? error.message : "Inbox update failed.");
+      }
+      if (next === entries) return;
+      if (!next.length) {
+        await tx`delete from spinup_private.inbox where site_id = ${siteId}`;
+        return;
+      }
+      await tx`insert into spinup_private.inbox (site_id, entries)
+        values (${siteId}, ${JSON.stringify(next)}::text::jsonb)
+        on conflict (site_id) do update set entries = excluded.entries`;
     })
   ),
 };

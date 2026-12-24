@@ -4,6 +4,8 @@ export type ClientAccount = {
   passwordHash: string;
   siteId: string;
   employeeId: string | null;
+  selectedPlan?: "starter" | "growth" | "pro" | "custom" | null;
+  selectedThemeId?: string | null;
   isActive: boolean;
   sessionVersion: string;
   credentialsSentAt: string | null;

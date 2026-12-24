@@ -15,7 +15,9 @@ import {
 } from "@/lib/client/store";
 import type { ClientAccount } from "@/lib/client/types";
 import { SITE_URL } from "@/lib/site";
-import { getSite, updateSite } from "@/lib/sites/store";
+import { planKeys, plans, themeTierOf } from "@/lib/sites/plans";
+import type { PlanKey } from "@/lib/sites/types";
+import { getSite, getTheme, updateSite } from "@/lib/sites/store";
 import type { ActionState } from "./actions";
 
 function field(data: FormData, name: string): string {
@@ -66,6 +68,23 @@ export async function createClientAction(
       return { ok: false, message: "Client passwords must be between 12 and 128 characters." };
     }
 
+    const requestedPlan = (field(data, "plan") || site.plan || "starter") as PlanKey;
+    if (!planKeys.includes(requestedPlan)) {
+      return { ok: false, message: "Choose a valid package plan." };
+    }
+    const plan = plans[requestedPlan];
+    const requestedThemeId = field(data, "themeId") || site.themeId;
+    const selectedTheme = await getTheme(requestedThemeId);
+    if (!selectedTheme) {
+      return { ok: false, message: "Choose a valid theme for this client." };
+    }
+    if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
+      return {
+        ok: false,
+        message: `"${selectedTheme.name}" is a ${themeTierOf(selectedTheme)} theme. Select a ${plan.tier} theme for ${plan.name}.`,
+      };
+    }
+
     const manual = data.get("delivery") === "manual";
     const hash = await hashPassword(password);
     const now = new Date().toISOString();
@@ -75,6 +94,8 @@ export async function createClientAction(
       passwordHash: hash,
       siteId: site.id,
       employeeId: null,
+      selectedPlan: plan.key,
+      selectedThemeId: selectedTheme.id,
       isActive: manual,
       sessionVersion: randomUUID(),
       credentialsSentAt: null,
@@ -89,9 +110,27 @@ export async function createClientAction(
       updatedAt: now,
     };
     const saved = await createClientAccount(account);
+    await updateSite(site.id, (current) => ({
+      ...current,
+      plan: plan.key,
+      themeId: selectedTheme.id,
+      themeLocked: true,
+      ...(plan.onlineStore && !current.store
+        ? {
+            store: {
+              enabled: true,
+              currency: "USD",
+              gateways: ["stripe", "paypal"],
+              checkoutNote: "Configure live payment gateway keys before accepting orders.",
+            },
+          }
+        : {}),
+    }));
+    revalidatePath(`/admin/sites/${site.id}`);
+    revalidatePath(`/sites/${site.slug}`, "layout");
     if (manual) {
       invalidateAdminClientPages(saved.id);
-      return { ok: true, message: "Client login active. Share the email and password privately. Sign in at /client/login on this domain. No email was sent." };
+      return { ok: true, message: `Client login active for ${site.business.name}. Theme "${selectedTheme.name}" (${plan.name}) is now finalized for this client. Share the email and password privately.` };
     }
 
     try {

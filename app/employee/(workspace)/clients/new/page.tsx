@@ -3,17 +3,29 @@ import { CreateEmployeeClientForm } from "@/components/employee/create-client-fo
 import { clientSessionConfigured } from "@/lib/client/auth";
 import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import { readClientAccounts } from "@/lib/client/store";
-import { readSites } from "@/lib/sites/store";
+import { readSites, readThemes } from "@/lib/sites/store";
+import { themeTierOf } from "@/lib/sites/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Create client" };
 
 export default async function NewEmployeeClientPage() {
-  const [sites, clients] = await Promise.all([readSites(), readClientAccounts()]);
+  const [sites, themes, clients] = await Promise.all([readSites(), readThemes(), readClientAccounts()]);
   const assignedSiteIds = new Set(clients.map((client) => client.siteId));
   const availableSites = sites
     .filter((site) => !site.isDemo && site.status !== "archived" && !assignedSiteIds.has(site.id))
-    .map((site) => ({ id: site.id, businessName: site.business.name, status: site.status }));
+    .map((site) => ({
+      id: site.id,
+      businessName: site.business.name,
+      status: site.status,
+      plan: site.plan ?? "starter",
+      themeId: site.themeId,
+    }));
+  const themeOptions = themes.map((theme) => ({
+    id: theme.id,
+    name: theme.name,
+    tier: themeTierOf(theme),
+  }));
 
   return (
     <div className="employee-page">
@@ -26,7 +38,7 @@ export default async function NewEmployeeClientPage() {
         <div>
           <p className="employee-eyebrow">Client access</p>
           <h1>Create a client</h1>
-          <p>Create a login under your employee account and assign a site prepared by the Master Admin.</p>
+          <p>Assign a prepared site, pick the package (1.0 / 2.0 / 3.0), and finalize the theme for this client.</p>
         </div>
       </header>
       {needsClientDatabase ? (
@@ -47,10 +59,10 @@ export default async function NewEmployeeClientPage() {
           <div className="employee-panel__head">
             <div>
               <h2>Client login details</h2>
-              <p>Use a unique email address and share passwords privately.</p>
+              <p>The package and theme you choose will be finalized and locked for this client.</p>
             </div>
           </div>
-          <CreateEmployeeClientForm sites={availableSites} />
+          <CreateEmployeeClientForm sites={availableSites} themes={themeOptions} />
         </section>
       )}
     </div>

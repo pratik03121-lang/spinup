@@ -10,7 +10,7 @@ export default async function EmployeeDashboardPage() {
   const employee = await requireEmployee();
   const [clients, sites] = await Promise.all([readClientAccounts(), readSites()]);
   const ownClients = clients.filter((client) => client.employeeId === employee.id);
-  const demoCount = sites.filter((site) => site.isDemo && site.status !== "archived").length;
+  const demoCount = sites.filter((site) => site.status !== "archived").length;
   const activeClients = ownClients.filter((client) => client.isActive).length;
 
   return (

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createThemeAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, SubmitButton } from "@/components/admin/fields";
+import { themeTierKeys, themeTierMeta } from "@/lib/sites/plans";
 import type { Theme } from "@/lib/sites/types";
 
 const initial: ActionState = { ok: false };
@@ -23,6 +24,15 @@ export function ThemeCreateForm({ themes }: { themes: Theme[] }) {
         <div className="admin-form__grid">
           <AdminField label="Theme name">
             <input className="admin-input" name="name" required minLength={2} maxLength={60} />
+          </AdminField>
+          <AdminField label="Package tier" hint="Controls which plans show this theme.">
+            <select className="admin-input" name="tier" defaultValue="1.0">
+              {themeTierKeys.map((tier) => (
+                <option key={tier} value={tier}>
+                  {themeTierMeta[tier].label}
+                </option>
+              ))}
+            </select>
           </AdminField>
           <AdminField label="Start from">
             <select className="admin-input" name="presetId" defaultValue="">

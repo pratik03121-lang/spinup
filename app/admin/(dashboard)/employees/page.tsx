@@ -1,4 +1,10 @@
-import { EmployeeAccountForm, EmployeeAccessForm, EmployeeResetPasswordForm } from "@/components/admin/employee-account-form";
+import {
+  EmployeeAccessForm,
+  EmployeeAccountForm,
+  EmployeeDeleteForm,
+  EmployeeEditForm,
+  EmployeeResetPasswordForm,
+} from "@/components/admin/employee-account-form";
 import { readClientAccounts } from "@/lib/client/store";
 import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import { employeeSessionConfigured } from "@/lib/employee/auth";
@@ -63,6 +69,7 @@ export default async function AdminEmployeesPage() {
               <thead>
                 <tr>
                   <th scope="col">Employee</th>
+                  <th scope="col">Phone</th>
                   <th scope="col">Clients</th>
                   <th scope="col">Access</th>
                   <th scope="col">Created</th>
@@ -70,29 +77,45 @@ export default async function AdminEmployeesPage() {
                 </tr>
               </thead>
               <tbody>
-                {employees.map((employee) => (
+                {employees.map((employee) => {
+                  const fullName = [employee.firstName, employee.lastName].filter(Boolean).join(" ").trim();
+                  return (
                   <tr key={employee.id}>
                     <td data-label="Employee">
-                      <strong className="admin-table__strong">{employee.email}</strong>
-                      <span className="admin-table__sub">Employee login</span>
+                      <strong className="admin-table__strong">{fullName || employee.email}</strong>
+                      <span className="admin-table__sub">{employee.email}</span>
                     </td>
+                    <td data-label="Phone">{employee.phone || <span className="admin-muted">—</span>}</td>
                     <td data-label="Clients">{clientsByEmployee.get(employee.id) ?? 0}</td>
                     <td data-label="Access">
                       <span className={`admin-pill admin-pill--${employee.isActive ? "published" : "archived"}`}>
-                        {employee.isActive ? "Active" : "Disabled"}
+                        {employee.isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
                     <td data-label="Created">{formatDate(employee.createdAt)}</td>
                     <td className="admin-table__actions" data-label="Actions">
+                      <EmployeeEditForm
+                        employee={{
+                          id: employee.id,
+                          firstName: employee.firstName,
+                          lastName: employee.lastName,
+                          phone: employee.phone,
+                          email: employee.email,
+                        }}
+                      />
                       <EmployeeAccessForm
                         employee={{ id: employee.id, email: employee.email, isActive: employee.isActive }}
                       />
                       <EmployeeResetPasswordForm
                         employee={{ id: employee.id, email: employee.email }}
                       />
+                      <EmployeeDeleteForm
+                        employee={{ id: employee.id, email: employee.email }}
+                      />
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

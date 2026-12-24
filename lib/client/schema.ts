@@ -28,6 +28,8 @@ export const clientAccountSchema = z.object({
   passwordHash: z.string().regex(/^scrypt\$1\$[\da-f]{32}\$[\da-f]{128}$/i),
   siteId: z.string().min(1).max(160),
   employeeId: z.string().regex(/^employee_[\da-f-]{36}$/i).nullable().optional(),
+  selectedPlan: z.enum(["starter", "growth", "pro", "custom"]).nullable().optional(),
+  selectedThemeId: z.string().max(120).nullable().optional(),
   isActive: z.boolean(),
   sessionVersion: z.string().uuid(),
   credentialsSentAt: z.string().regex(isoTimestamp).nullable(),

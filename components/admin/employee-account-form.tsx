@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { createEmployeeAction, resetEmployeePasswordAction, toggleEmployeeAction } from "@/app/admin/employee-actions";
+import {
+  createEmployeeAction,
+  deleteEmployeeAction,
+  resetEmployeePasswordAction,
+  toggleEmployeeAction,
+  updateEmployeeAction,
+} from "@/app/admin/employee-actions";
 import type { ActionState } from "@/app/admin/actions";
 import type { EmployeeAccount } from "@/lib/employee/types";
 
@@ -31,8 +37,47 @@ export function EmployeeAccountForm() {
           </div>
         </div>
         <div className="admin-form__grid">
-          <label className="admin-field admin-field--wide">
-            <span className="admin-label">Employee email</span>
+          <label className="admin-field">
+            <span className="admin-label">First name</span>
+            <input
+              className="admin-input"
+              name="firstName"
+              type="text"
+              autoComplete="given-name"
+              minLength={2}
+              maxLength={80}
+              required
+              placeholder="First name"
+            />
+          </label>
+          <label className="admin-field">
+            <span className="admin-label">Last name</span>
+            <input
+              className="admin-input"
+              name="lastName"
+              type="text"
+              autoComplete="family-name"
+              minLength={2}
+              maxLength={80}
+              required
+              placeholder="Last name"
+            />
+          </label>
+          <label className="admin-field">
+            <span className="admin-label">Phone number</span>
+            <input
+              className="admin-input"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              minLength={7}
+              maxLength={30}
+              required
+              placeholder="+1 555 010 2030"
+            />
+          </label>
+          <label className="admin-field">
+            <span className="admin-label">Email ID</span>
             <input
               className="admin-input"
               name="email"
@@ -69,6 +114,73 @@ export function EmployeeAccountForm() {
   );
 }
 
+export function EmployeeEditForm({
+  employee,
+}: {
+  employee: Pick<EmployeeAccount, "id" | "firstName" | "lastName" | "phone" | "email">;
+}) {
+  const [state, action, pending] = useActionState(updateEmployeeAction, initial);
+  return (
+    <details>
+      <summary className="admin-text-link" style={{ cursor: "pointer" }}>
+        Edit
+      </summary>
+      <form action={action} className="admin-form" style={{ marginTop: "0.6rem", minWidth: "240px" }}>
+        <input type="hidden" name="employeeId" value={employee.id} />
+        <div className="admin-form__grid">
+          <input
+            className="admin-input"
+            name="firstName"
+            defaultValue={employee.firstName}
+            minLength={2}
+            maxLength={80}
+            required
+            aria-label={`First name for ${employee.email}`}
+            placeholder="First name"
+          />
+          <input
+            className="admin-input"
+            name="lastName"
+            defaultValue={employee.lastName}
+            minLength={2}
+            maxLength={80}
+            required
+            aria-label={`Last name for ${employee.email}`}
+            placeholder="Last name"
+          />
+          <input
+            className="admin-input"
+            name="phone"
+            type="tel"
+            defaultValue={employee.phone}
+            minLength={7}
+            maxLength={30}
+            required
+            aria-label={`Phone for ${employee.email}`}
+            placeholder="Phone number"
+          />
+          <input
+            className="admin-input"
+            name="email"
+            type="email"
+            defaultValue={employee.email}
+            maxLength={254}
+            required
+            aria-label={`Email for ${employee.email}`}
+            placeholder="Email ID"
+          />
+        </div>
+        <div className="admin-row-actions" style={{ marginTop: "0.45rem", flexWrap: "wrap" }}>
+          <button type="submit" className="admin-button admin-button--small admin-button--primary" disabled={pending}>
+            {pending ? "Saving…" : "Save"}
+          </button>
+          <EmployeeFormStatus state={state} />
+        </div>
+      </form>
+    </details>
+  );
+}
+
 export function EmployeeAccessForm({
   employee,
 }: {
@@ -80,7 +192,7 @@ export function EmployeeAccessForm({
     <form
       action={action}
       onSubmit={(event) => {
-        if (intent === "disable" && !window.confirm(`Disable employee access for ${employee.email}?`)) {
+        if (intent === "disable" && !window.confirm(`Deactivate employee access for ${employee.email}?`)) {
           event.preventDefault();
         }
       }}
@@ -88,7 +200,36 @@ export function EmployeeAccessForm({
       <input type="hidden" name="employeeId" value={employee.id} />
       <input type="hidden" name="intent" value={intent} />
       <button type="submit" className="admin-text-link" disabled={pending}>
-        {pending ? "Saving…" : employee.isActive ? "Disable" : "Enable"}
+        {pending ? "Saving…" : employee.isActive ? "Deactivate" : "Activate"}
+      </button>
+      <EmployeeFormStatus state={state} />
+    </form>
+  );
+}
+
+export function EmployeeDeleteForm({
+  employee,
+}: {
+  employee: Pick<EmployeeAccount, "id" | "email">;
+}) {
+  const [state, action, pending] = useActionState(deleteEmployeeAction, initial);
+  return (
+    <form
+      action={action}
+      onSubmit={(event) => {
+        if (!window.confirm(`Delete employee account ${employee.email}? This cannot be undone.`)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="employeeId" value={employee.id} />
+      <button
+        type="submit"
+        className="admin-text-link"
+        disabled={pending}
+        style={{ color: "#a33a2c" }}
+      >
+        {pending ? "Deleting…" : "Delete"}
       </button>
       <EmployeeFormStatus state={state} />
     </form>
