@@ -27,6 +27,7 @@ export const clientAccountSchema = z.object({
   email: z.string().trim().email().max(254),
   passwordHash: z.string().regex(/^scrypt\$1\$[\da-f]{32}\$[\da-f]{128}$/i),
   siteId: z.string().min(1).max(160),
+  employeeId: z.string().regex(/^employee_[\da-f-]{36}$/i).nullable().optional(),
   isActive: z.boolean(),
   sessionVersion: z.string().uuid(),
   credentialsSentAt: z.string().regex(isoTimestamp).nullable(),
@@ -47,9 +48,11 @@ export const clientAccountSchema = z.object({
   launchCompletedAt,
   launchSubmission,
   addonRequests,
+  employeeId,
   ...account
 }) => ({
   ...account,
+  employeeId: employeeId ?? null,
   welcomeCompletedAt: welcomeCompletedAt === undefined ? account.createdAt : welcomeCompletedAt,
   launchStage: launchStage ?? "live",
   launchSubmittedAt: launchSubmittedAt ?? null,

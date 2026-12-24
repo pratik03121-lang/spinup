@@ -346,6 +346,7 @@ export const siteSchema = z
     id: z.string().min(1),
     slug: z.string().regex(slugPattern).max(60),
     clientName: z.string().min(1),
+    isDemo: z.boolean().default(false),
     status: z.enum(["draft", "published", "archived"]),
     themeId: z.string().min(1),
     domains: z.array(

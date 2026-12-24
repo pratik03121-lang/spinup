@@ -13,6 +13,7 @@ const groups = [
     links: [
       { href: "/admin/sites", label: "Sites" },
       { href: "/admin/clients", label: "Clients" },
+      { href: "/admin/employees", label: "Employees" },
     ],
   },
   {

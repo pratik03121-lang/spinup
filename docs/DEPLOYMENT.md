@@ -22,9 +22,11 @@ The production build must have the final canonical origin available as `NEXT_PUB
 - [ ] `NEXT_PUBLIC_DEMO_MODE=false` only if every record is real.
 - [ ] `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` and `ADMIN_RECOVERY_CODE` are set to long, unique values.
 - [ ] `CLIENT_SESSION_SECRET` is set to a separate long, unique value if client report logins are enabled.
+- [ ] `EMPLOYEE_SESSION_SECRET` is set to a separate long, unique value if employee logins are enabled.
 - [ ] SMTP settings are configured and tested before creating client accounts that need email delivery.
 - [ ] The admin host is HTTPS-only and `data/` (or external storage) is persistent and backed up.
 - [ ] `data/clients.json` is private, persistent and backed up securely; it contains client email addresses and password hashes.
+- [ ] `data/employees.json` is private, persistent and backed up securely when employee accounts use local JSON storage.
 - [ ] Every published client site has the intended hostname in **Admin → Site → Settings**.
 - [ ] Each site has the correct plan; Starter sites intentionally have no custom domain, GEO answers or off-page tracker.
 - [ ] The required CTA band is enabled and its primary link works.
@@ -55,6 +57,7 @@ Set these in the hosting provider's dashboard for **Production**, **Preview** an
 | `ADMIN_SESSION_SECRET` | long random string | yes for admin |
 | `ADMIN_RECOVERY_CODE` | long random string | yes for admin password reset |
 | `CLIENT_SESSION_SECRET` | separate long random string | yes for client logins |
+| `EMPLOYEE_SESSION_SECRET` | separate long random string | yes for employee logins |
 | `SMTP_HOST` | `smtp.example.com` | yes to email client credentials |
 | `SMTP_PORT` | `587` | yes to email client credentials |
 | `SMTP_SECURE` | `false` on 587; `true` on 465 | recommended |
@@ -381,7 +384,7 @@ Database-only rollback: restore a `data/.backups/*.json` file to `data/locations
 
 ## Client accounts on Vercel
 
-Connect a PostgreSQL database to the project in Vercel Storage. Use a dedicated production database and a separate one for previews. Supply the pooled connection string as a server-only DATABASE_URL (preferred) or POSTGRES_URL. Set CLIENT_SESSION_SECRET to an independent random secret and redeploy. The database role needs permission to create the spinup_private schema and its clients table on first use. Keep this schema private. Use the database provider's backup facilities.
+Connect a PostgreSQL database to the project in Vercel Storage. Use a dedicated production database and a separate one for previews. Supply the pooled connection string as a server-only DATABASE_URL (preferred) or POSTGRES_URL. Set CLIENT_SESSION_SECRET and, when employees are enabled, EMPLOYEE_SESSION_SECRET to independent random secrets and redeploy. The database role needs permission to create the spinup_private schema and its clients and employees tables on first use. Keep this schema private. Use the database provider's backup facilities.
 
 The new client form supports manual activation without SMTP. Select manual delivery and share credentials privately. Email delivery requires SMTP_HOST, SMTP_PORT, SMTP_FROM, credentials where required, and the actual public NEXT_PUBLIC_SITE_URL. Failed delivery leaves the account pending.
 

@@ -3,6 +3,7 @@ export type ClientAccount = {
   email: string;
   passwordHash: string;
   siteId: string;
+  employeeId: string | null;
   isActive: boolean;
   sessionVersion: string;
   credentialsSentAt: string | null;

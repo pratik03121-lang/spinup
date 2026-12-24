@@ -172,6 +172,7 @@ export function createBlankSite(input: CreateSiteInput): Site {
     id: newId("site"),
     slug,
     clientName: input.clientName.trim(),
+    isDemo: false,
     status: "draft",
     plan: input.plan ?? "starter",
     themeId: input.themeId,

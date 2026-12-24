@@ -843,6 +843,7 @@ export async function duplicateSiteAction(formData: FormData): Promise<void> {
     id: newId("site"),
     slug,
     clientName: `${site.clientName} (copy)`,
+    isDemo: false,
     status: "draft",
     domains: [],
     publishedAt: null,

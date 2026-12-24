@@ -2,11 +2,12 @@
 
 The master admin panel is a private, password-protected area at `/admin`. It lets an operator create client sites, edit every page and section, design themes, upload imagery, map domains and publish — without touching source code.
 
-All content is stored in two JSON documents:
+When PostgreSQL is not configured, site, theme and account data is stored in these JSON documents:
 
 - `data/sites.json` — client sites, pages, sections, business facts and domain mappings
 - `data/themes.json` — design themes (tokens and layout character)
 - `data/clients.json` — private client login records and password hashes (excluded from Git)
+- `data/employees.json` — private employee login records and password hashes (excluded from Git)
 
 Writes are validated with Zod, serialised through an in-process queue and backed up to `data/.backups/` before each change.
 
@@ -21,6 +22,7 @@ Writes are validated with Zod, serialised through an in-process queue and backed
 | `ADMIN_PASSWORD` | Password required at `/admin/login` | `spinup-admin` in development, **disabled in production** |
 | `ADMIN_SESSION_SECRET` | HMAC key used to sign the session cookie | Derived from the active password |
 | `ADMIN_RECOVERY_CODE` | Server-held code that unlocks `/admin/forgot` | `spinup-recover` in development, **disabled in production** |
+| `EMPLOYEE_SESSION_SECRET` | Independent HMAC key for employee sessions | Development fallback, **required in production** |
 
 Set a long, unique `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` and `ADMIN_RECOVERY_CODE` in every deployed environment. With `NODE_ENV=production` and no `ADMIN_PASSWORD`, login is refused and the panel is effectively locked.
 
@@ -67,7 +69,7 @@ With no variables set, the development fallback password is `spinup-admin` and t
 - recent edits and page counts;
 - shortcuts to sites, themes and media.
 
-The sidebar links to **Dashboard**, **Sites**, **Themes**, **Media** and the public platform.
+The sidebar links to **Dashboard**, **Sites**, **Clients**, **Employees**, **Themes**, **Media** and the public platform.
 
 ## Client logins and design previews
 
@@ -82,11 +84,18 @@ Login emails require SMTP configuration. If delivery fails, the account remains 
 | Variable | Purpose |
 | --- | --- |
 | `CLIENT_SESSION_SECRET` | Secret used to sign client sessions; required for client logins in production |
+| `EMPLOYEE_SESSION_SECRET` | Separate secret used to sign employee sessions; required for employee logins in production |
 | `SMTP_HOST` | SMTP server hostname |
 | `SMTP_PORT` | SMTP submission port (typically 587 with STARTTLS or 465 with TLS) |
 | `SMTP_SECURE` | Set to `true` for implicit TLS (port 465); port 587 uses required STARTTLS by default |
 | `SMTP_USER` / `SMTP_PASSWORD` | SMTP authentication; set both or leave both blank when the server allows this app to relay mail |
 | `SMTP_FROM` | Verified sender address, e.g. `SPINUP Reports <reports@example.com>` |
+
+## Employee sales workspace
+
+Only a signed-in Master Admin can create or disable employee accounts from **Admin → Employees**. Configure `EMPLOYEE_SESSION_SECRET` in production before creating employees. Employee accounts are stored in the shared PostgreSQL database when configured, otherwise in private `data/employees.json` with backups under `data/.backups/`.
+
+Master Admin selects which sites appear in the read-only employee demo catalog from each site's editor. Employees can show those curated sites, run SEO audits on public URLs, and create client logins assigned to unassigned non-demo sites prepared by Master Admin. Employee-created clients are scoped to their creator; employees cannot see another employee's clients, edit sites, or create employee accounts. Master Admin can see client ownership from the Clients table.
 
 ---
 

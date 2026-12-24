@@ -8,6 +8,7 @@ import { SiteSeo } from "@/components/admin/page-seo";
 import { SeoReportView } from "@/components/admin/seo-report";
 import { SiteInbox } from "@/components/admin/site-inbox";
 import { ClientLaunchPanel } from "@/components/admin/client-launch-panel";
+import { SiteDemoToggle } from "@/components/admin/site-demo-toggle";
 import { clientsForSite } from "@/lib/client/store";
 import { defaultForms } from "@/lib/sites/forms";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -170,6 +171,7 @@ export default async function SiteEditorPage({
       )}
 
       <ClientLaunchPanel accounts={clientAccounts} siteStatus={site.status} />
+      <SiteDemoToggle siteId={site.id} isDemo={site.isDemo} />
 
       {tab === "settings" && (
         <SiteSettingsForm site={site} themes={themes} media={media} />

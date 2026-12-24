@@ -74,6 +74,7 @@ export async function createClientAction(
       email,
       passwordHash: hash,
       siteId: site.id,
+      employeeId: null,
       isActive: manual,
       sessionVersion: randomUUID(),
       credentialsSentAt: null,

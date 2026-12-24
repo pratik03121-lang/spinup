@@ -18,6 +18,7 @@ export default async function AdminClientDetailsPage({ params }: { params: Promi
     id: account.id,
     email: account.email,
     siteId: account.siteId,
+    employeeId: account.employeeId,
     isActive: account.isActive,
     credentialsSentAt: account.credentialsSentAt,
     welcomeCompletedAt: account.welcomeCompletedAt,

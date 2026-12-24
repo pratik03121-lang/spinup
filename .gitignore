@@ -19,6 +19,7 @@ next-env.d.ts
 /data/.backups/
 /data/inbox/
 /data/clients.json
+/data/employees.json
 
 # Admin password hash written by the "Forgot password" reset flow.
 /data/admin-auth.json

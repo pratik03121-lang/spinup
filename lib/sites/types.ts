@@ -279,6 +279,7 @@ export type Site = {
   id: string;
   slug: string;
   clientName: string;
+  isDemo: boolean;
   status: SiteStatus;
   themeId: string;
   domains: string[];

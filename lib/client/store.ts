@@ -104,6 +104,25 @@ export async function createClientAccount(account: ClientAccount): Promise<Clien
   });
 }
 
+export async function createEmployeeClientAccount(account: ClientAccount): Promise<ClientAccount> {
+  if (hasClientDatabase || needsClientDatabase) return accounts.createForEmployee(account);
+  return exclusive(async () => {
+    const parsed = clientAccountSchema.safeParse(account);
+    if (!parsed.success) throw new Error(`Invalid client account:\n${formatIssues(parsed.error.issues)}`);
+    if (!parsed.data.employeeId) throw new Error("Employee ownership is required.");
+    const database = await readDatabase();
+    if (database.clients.some((entry) => entry.siteId === parsed.data.siteId)) {
+      throw new Error("This site is already assigned. Ask the Master Admin to prepare an unassigned site.");
+    }
+    if (database.clients.some((entry) => entry.email.toLowerCase() === parsed.data.email.toLowerCase())) {
+      throw new Error("A client account already uses this email address.");
+    }
+    database.clients.push(parsed.data);
+    await writeDatabase(database);
+    return parsed.data;
+  });
+}
+
 export async function updateClientAccount(
   id: string,
   mutate: (account: ClientAccount) => ClientAccount,

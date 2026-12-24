@@ -2,6 +2,7 @@
 
 import { isClientAuthenticated } from "@/lib/client/auth";
 import { isAdminAuthenticated } from "@/lib/admin/auth";
+import { isEmployeeAuthenticated } from "@/lib/employee/auth";
 import { scanBatch, ScanError } from "@/lib/audit/scan";
 import type { Task } from "@/lib/audit/report";
 import { readSites, sitePreviewPath } from "@/lib/sites/store";
@@ -12,7 +13,11 @@ import { z } from "zod";
 const batch = z.array(z.object({url:z.string().trim().min(1).max(1024),sitemap:z.boolean().optional()})).min(1).max(5);
 
 export async function scanWebsite(input: Task[], first: boolean) {
-  if (!(await isAdminAuthenticated()) && !(await isClientAuthenticated())) {
+  if (
+    !(await isAdminAuthenticated()) &&
+    !(await isClientAuthenticated()) &&
+    !(await isEmployeeAuthenticated())
+  ) {
     return { error: "Your session has expired. Sign in again to scan a website." };
   }
   const parsed = batch.safeParse(input);

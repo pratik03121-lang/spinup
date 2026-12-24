@@ -1,0 +1,21 @@
+export type EmployeeAccount = {
+  id: string;
+  email: string;
+  passwordHash: string;
+  isActive: boolean;
+  sessionVersion: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EmployeeAccountsDatabase = {
+  updated_at: string;
+  employees: EmployeeAccount[];
+};
+
+export type EmployeeSession = Pick<EmployeeAccount, "id" | "email">;
+
+export type EmployeeActionState = {
+  ok: boolean;
+  message?: string;
+};

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { readClientAccounts } from "@/lib/client/store";
+import { readEmployeeAccounts } from "@/lib/employee/store";
 import { readSites, readThemes } from "@/lib/sites/store";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +15,15 @@ function formatDate(value: string) {
 }
 
 export default async function AdminClientsPage() {
-  const [accounts, sites, themes] = await Promise.all([
+  const [accounts, sites, themes, employees] = await Promise.all([
     readClientAccounts(),
     readSites(),
     readThemes(),
+    readEmployeeAccounts(),
   ]);
   const sitesById = new Map(sites.map((site) => [site.id, site]));
   const themesById = new Map(themes.map((theme) => [theme.id, theme]));
+  const employeesById = new Map(employees.map((employee) => [employee.id, employee.email]));
 
   return (
     <div className="admin-page">
@@ -53,6 +56,7 @@ export default async function AdminClientsPage() {
                 <tr>
                   <th scope="col">Client / username</th>
                   <th scope="col">Assigned site</th>
+                  <th scope="col">Owner</th>
                   <th scope="col">Design</th>
                   <th scope="col">Access</th>
                   <th scope="col">Created</th>
@@ -79,6 +83,11 @@ export default async function AdminClientsPage() {
                       <td data-label="Assigned site">
                         {site ? site.business.name : <span className="admin-muted">Site unavailable</span>}
                         {site && <span className="admin-table__sub">{site.clientName}</span>}
+                      </td>
+                      <td data-label="Owner">
+                        {account.employeeId
+                          ? employeesById.get(account.employeeId) ?? "Employee unavailable"
+                          : "Master Admin"}
                       </td>
                       <td data-label="Design">{theme?.name ?? "Theme unavailable"}</td>
                       <td data-label="Access">

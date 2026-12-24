@@ -8,6 +8,7 @@ const RESERVED_PREFIXES = [
   "/samples",
   "/uploads",
   "/admin",
+  "/employee",
   "/api",
   "/sites",
   "/locations",

@@ -91,6 +91,7 @@ export default async function AdminSitesPage({
                     <td>{theme?.name ?? "Missing theme"}</td>
                     <td>
                       <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
+                      {site.isDemo && <span className="admin-pill admin-pill--published">Employee demo</span>}
                     </td>
                     <td>
                       {site.domains[0] ? (

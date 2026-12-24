@@ -85,6 +85,7 @@ All variables are optional for local development; sensible fallbacks apply.
 | `ADMIN_PASSWORD` | Password for `/admin`. Required in production. | `spinup-admin` in development; disabled in production |
 | `ADMIN_SESSION_SECRET` | HMAC key for the 12-hour admin session cookie | derived from the active password |
 | `ADMIN_RECOVERY_CODE` | Recovery code for `/admin/forgot` password reset | `spinup-recover` in development; disabled in production |
+| `EMPLOYEE_SESSION_SECRET` | Independent HMAC key for employee sessions | development fallback; required in production |
 
 `NEXT_PUBLIC_*` values are embedded in the client bundle. Never put secrets in them.
 
