@@ -18,8 +18,8 @@ export default function ClientSettingsPage() {
         </div>
       </header>
 
-      <section className="client-account-settings-panel client-portal-settings__panel">
-        <div className="client-portal-settings__panel-head">
+      <section className="client-account-settings-panel">
+        <div className="client-account-settings-panel__head">
           <div>
             <h2>Change password</h2>
             <p>Verify your current password before choosing a new one.</p>
