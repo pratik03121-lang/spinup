@@ -40,15 +40,21 @@ export default async function ClientPortalLayout({ children }: { children: React
             <summary>Menu</summary>
             <ClientPortalNav />
           </details>
-          <div className="client-portal-account">
-            <span className="client-portal-account__avatar" aria-hidden="true">
-              {account.email.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="client-portal-account__email">{account.email}</span>
-            <form action={logoutClientAction}>
-              <button type="submit">Sign out</button>
-            </form>
-          </div>
+          <details className="client-portal-account">
+            <summary className="client-portal-account__summary">
+              <span className="client-portal-account__avatar" aria-hidden="true">
+                {account.email.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="client-portal-account__email">{account.email}</span>
+            </summary>
+            <div className="client-portal-account__menu">
+              <Link href="/client/profile">My profile</Link>
+              <Link href="/client/settings">Settings</Link>
+              <form action={logoutClientAction}>
+                <button type="submit">Sign out</button>
+              </form>
+            </div>
+          </details>
         </header>
         <main className="client-portal-main" id="main" tabIndex={-1}>
           {children}
