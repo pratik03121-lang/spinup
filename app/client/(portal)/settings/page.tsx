@@ -1,5 +1,3 @@
-"use client";
-
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { changeClientPasswordAction } from "@/app/client/actions";
 
