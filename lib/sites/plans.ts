@@ -1,4 +1,5 @@
 export const planKeys = ["starter", "growth", "pro", "custom"] as const;
+export const themeTierKeys = ["1.0", "2.0", "3.0"] as const;
 export const themeTechnologies = ["nextjs", "wordpress-acf"] as const;
 export type ThemeTechnology = (typeof themeTechnologies)[number];
 export const paymentGatewayKeys = ["stripe", "paypal", "square", "razorpay"] as const;
