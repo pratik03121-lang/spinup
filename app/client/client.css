@@ -2128,3 +2128,58 @@
   line-height: 1.5;
 }
 
+/* ===== Client Settings Page Responsive =================================== */
+
+@media (max-width: 1023px) {
+  .client-portal-settings {
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  .client-portal-settings__head {
+    margin-bottom: 1.25rem;
+  }
+  .client-portal-settings__title {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+  .client-portal-settings__subtitle {
+    font-size: 0.82rem;
+  }
+  .client-account-settings-panel {
+    max-width: 100%;
+    padding: 1rem;
+  }
+  .client-account-settings-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .client-portal-settings {
+    padding-inline: 0.85rem;
+  }
+  .client-portal-settings__head {
+    margin-bottom: 1rem;
+  }
+  .client-eyebrow {
+    font-size: 0.6rem;
+  }
+  .client-portal-settings__title {
+    font-size: clamp(1.3rem, 8vw, 1.7rem);
+  }
+  .client-portal-settings__subtitle {
+    font-size: 0.76rem;
+  }
+  .client-account-settings-panel {
+    padding: 0.85rem;
+    border-radius: var(--radius-sm);
+  }
+  .client-account-settings-panel__head h2 {
+    font-size: 1rem;
+  }
+  .client-account-settings-panel__head p {
+    font-size: 0.72rem;
+  }
+}
+

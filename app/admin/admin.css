@@ -3762,3 +3762,61 @@
     display: none;
   }
 }
+
+/* ===== Settings Page Responsive ========================================== */
+
+@media (max-width: 1023px) {
+  .admin-page {
+    gap: 1rem;
+  }
+  .admin-page__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .admin-eyebrow {
+    font-size: 0.62rem;
+  }
+  .admin-title {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+  .admin-subtitle {
+    font-size: 0.82rem;
+  }
+  .admin-settings-panel {
+    max-width: 100%;
+    padding: 1rem;
+  }
+  .admin-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-page {
+    gap: 0.9rem;
+  }
+  .admin-page__head {
+    gap: 0.4rem;
+  }
+  .admin-eyebrow {
+    font-size: 0.6rem;
+  }
+  .admin-title {
+    font-size: clamp(1.3rem, 8vw, 1.7rem);
+  }
+  .admin-subtitle {
+    font-size: 0.76rem;
+  }
+  .admin-settings-panel {
+    padding: 0.85rem;
+  }
+  .admin-panel__head h2 {
+    font-size: 1rem;
+  }
+  .admin-panel__head p {
+    font-size: 0.72rem;
+  }
+}

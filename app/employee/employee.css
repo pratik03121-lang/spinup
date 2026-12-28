@@ -883,3 +883,55 @@
     text-align: left;
   }
 }
+
+/* ===== Employee Settings Page Responsive ================================= */
+
+@media (max-width: 1023px) {
+  .employee-page {
+    gap: 1rem;
+  }
+  .employee-page__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .employee-eyebrow {
+    font-size: 0.62rem;
+  }
+  .employee-page__head h1 {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+  .employee-panel--narrow {
+    max-width: 100%;
+    padding: 1rem;
+  }
+  .employee-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .employee-page {
+    gap: 0.9rem;
+  }
+  .employee-page__head {
+    gap: 0.4rem;
+  }
+  .employee-eyebrow {
+    font-size: 0.6rem;
+  }
+  .employee-page__head h1 {
+    font-size: clamp(1.3rem, 8vw, 1.7rem);
+  }
+  .employee-panel--narrow {
+    padding: 0.85rem;
+  }
+  .employee-panel__head h2 {
+    font-size: 1rem;
+  }
+  .employee-panel__head p {
+    font-size: 0.72rem;
+  }
+}
