@@ -43,6 +43,7 @@
   min-height: 100vh;
   place-items: center;
   padding: 1.25rem;
+  background: var(--canvas);
 }
 
 .employee-login-card {
