@@ -7,7 +7,7 @@ import type {
   SpecialHour,
   TemporaryClosure,
 } from "@/lib/types";
-import type { PaymentGatewayKey, PlanKey, ThemeTier } from "./plans";
+import type { PaymentGatewayKey, PlanKey, ThemeTier, ThemeTechnology } from "./plans";
 
 export type { PaymentGatewayKey, PlanKey, ThemeTier };
 
@@ -130,6 +130,7 @@ export type ThemeTokens = {
 export type Theme = {
   industry?: import("./industry").Industry;
   tier?: ThemeTier;
+  technology?: ThemeTechnology;
   id: string;
   name: string;
   description: string;

@@ -1,5 +1,6 @@
 export const planKeys = ["starter", "growth", "pro", "custom"] as const;
-export const themeTierKeys = ["1.0", "2.0", "3.0"] as const;
+export const themeTechnologies = ["nextjs", "wordpress-acf"] as const;
+export type ThemeTechnology = (typeof themeTechnologies)[number];
 export const paymentGatewayKeys = ["stripe", "paypal", "square", "razorpay"] as const;
 
 export type PlanKey = (typeof planKeys)[number];
@@ -123,10 +124,12 @@ export function themeTierOf(theme: { tier?: ThemeTier }): ThemeTier {
   return theme.tier ?? "1.0";
 }
 
-export function themesForPlan<T extends { tier?: ThemeTier }>(themes: T[], plan: PlanKey): T[] {
+export function themesForPlan<T extends { tier?: ThemeTier; technology?: ThemeTechnology }>(themes: T[], plan: PlanKey, technology?: ThemeTechnology): T[] {
   const tier = plans[plan]?.tier ?? "custom";
-  if (tier === "custom") return themes;
-  return themes.filter((theme) => themeTierOf(theme) === tier);
+  if (tier === "custom") return technology ? themes.filter((t) => !t.technology || t.technology === technology) : themes;
+  const byTier = themes.filter((theme) => themeTierOf(theme) === tier);
+  if (!technology || tier === "1.0") return byTier;
+  return byTier.filter((theme) => !theme.technology || theme.technology === technology);
 }
 
 export function isPageLimitReached(site: { plan?: PlanKey; pages: unknown[] }): boolean {
