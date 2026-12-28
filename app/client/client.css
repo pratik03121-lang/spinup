@@ -2269,3 +2269,10 @@
     font-size: 0.7rem;
   }
 }
+
+.client-portal-account { position: relative; }
+.client-portal-account__summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.65rem; }
+.client-portal-account__summary::-webkit-details-marker { display: none; }
+.client-portal-account__menu { position: absolute; right: 0; top: calc(100% + 0.5rem); background: #fff; border: 1px solid var(--client-line, #e5e7eb); border-radius: 8px; padding: 0.5rem; display: grid; gap: 0.25rem; min-width: 160px; z-index: 10; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.client-portal-account__menu a, .client-portal-account__menu button { text-align: left; background: transparent; border: none; padding: 0.4rem 0.6rem; border-radius: 6px; color: inherit; text-decoration: none; font: inherit; cursor: pointer; }
+.client-portal-account__menu a:hover, .client-portal-account__menu button:hover { background: #f3f4f6; }
