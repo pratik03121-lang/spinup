@@ -6,7 +6,7 @@
 .client-app {
   --ink: #0f172a;
   --ink-soft: #334155;
-  --muted: #64748b;
+  --muted: #475569;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --surface: #ffffff;
@@ -182,8 +182,8 @@
   width: 260px;
   flex-direction: column;
   padding: 1.5rem 1rem 1.1rem;
-  background: var(--ink);
-  color: #f8fafc;
+  background: #0f172a;
+  color: #ffffff;
 }
 
 .client-portal-sidebar .client-portal-brand {
@@ -244,7 +244,7 @@
 }
 
 .client-portal-sidebar .client-portal-brand small {
-  color: rgba(235, 241, 255, 0.58);
+  color: #94a3b8;
 }
 
 .client-portal-content {
@@ -276,7 +276,7 @@
   padding: 0.65rem 0.8rem;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: rgba(241, 245, 249, 0.75);
+  color: #e2e8f0;
   font-size: 0.8rem;
   font-weight: 600;
   text-decoration: none;
@@ -285,12 +285,12 @@
 
 .client-portal-nav__link:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  color: #ffffff;
 }
 
 .client-portal-nav__link.is-active {
   background: rgba(14, 165, 233, 0.15);
-  color: #fff;
+  color: #ffffff;
   box-shadow: inset 3px 0 var(--primary);
 }
 
@@ -305,12 +305,13 @@
 }
 
 .client-portal-sidebar__help strong {
-  color: #fff;
+  color: #ffffff;
   font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .client-portal-sidebar__help span {
-  color: rgba(235, 241, 255, 0.58);
+  color: #cbd5e1;
   font-size: 0.64rem;
   line-height: 1.5;
 }
@@ -328,7 +329,7 @@
   min-height: 72px;
   padding: 0.7rem clamp(1rem, 4vw, 3rem);
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.97);
+  background: #ffffff;
   color: var(--ink);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
   backdrop-filter: blur(12px);
@@ -338,8 +339,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--muted);
+  color: #475569;
   font-size: 0.7rem;
+  font-weight: 600;
 }
 
 .client-portal-header__context strong {
@@ -379,7 +381,7 @@
 }
 
 .client-portal-account > span {
-  color: var(--muted);
+  color: #475569;
 }
 
 .client-portal-account__avatar {
@@ -399,8 +401,9 @@
 .client-portal-account__email {
   max-width: 260px;
   overflow: hidden;
-  color: var(--muted);
+  color: #475569;
   font-size: 0.73rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1874,13 +1877,13 @@
     box-shadow: var(--shadow-lg);
   }
   .client-mobile-menu .client-portal-nav__label {
-    color: rgba(203, 213, 225, 0.55);
+    color: #94a3b8;
   }
   .client-mobile-menu .client-portal-nav__link {
-    color: rgba(241, 245, 249, 0.78);
+    color: #e2e8f0;
   }
   .client-mobile-menu .client-portal-nav__link.is-active {
-    color: #fff;
+    color: #ffffff;
   }
 }
 
