@@ -1,32 +1,28 @@
-"use client";
-
-import { useActionState } from "react";
+import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { changeEmployeePasswordAction } from "@/app/employee/actions";
-import type { EmployeeActionState } from "@/lib/employee/types";
 
-const initial: EmployeeActionState = { ok: false, message: "" };
+export const metadata = { title: "Account settings" };
 
 export default function EmployeeSettingsPage() {
-  const [state, action, pending] = useActionState(changeEmployeePasswordAction, initial);
   return (
-    <>
-      <h1>Settings</h1>
-      <form action={action} style={{ maxWidth: 420, display: "grid", gap: 12 }}>
-        <label>
-          Current password
-          <input name="currentPassword" type="password" required />
-        </label>
-        <label>
-          New password
-          <input name="password" type="password" required />
-        </label>
-        <label>
-          Confirm new password
-          <input name="confirmPassword" type="password" required />
-        </label>
-        <button type="submit" disabled={pending}>{pending ? "Saving…" : "Change password"}</button>
-        {state.message && <p role="status">{state.message}</p>}
-      </form>
-    </>
+    <div className="employee-page">
+      <header className="employee-page__head">
+        <div>
+          <p className="employee-eyebrow">Account</p>
+          <h1>Settings</h1>
+          <p>Manage the password used to access your employee workspace.</p>
+        </div>
+      </header>
+
+      <section className="employee-panel employee-panel--narrow">
+        <div className="employee-panel__head">
+          <div>
+            <h2>Change password</h2>
+            <p>Verify your current password before choosing a new one.</p>
+          </div>
+        </div>
+        <ChangePasswordForm action={changeEmployeePasswordAction} variant="employee" />
+      </section>
+    </div>
   );
 }
