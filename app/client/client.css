@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPINUP — Client portal
-   Clean, attractive design system: slate/cyan palette, refined spacing.
+   Clean, minimal, professional design system.
    ========================================================================== */
 
 .client-app {
@@ -15,16 +15,14 @@
   --primary: #0ea5e9;
   --primary-hover: #0369a1;
   --primary-soft: #eff6ff;
-  --accent: #14b8a6;
   --success: #15803d;
   --warning: #d97706;
   --danger: #dc2626;
-  --radius: 14px;
+  --radius: 12px;
   --radius-sm: 8px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
   --shadow: 0 20px 25px -5px rgb(0 0 0 / 0.06), 0 8px 10px -6px rgb(0 0 0 / 0.04);
-  --shadow-lg: 0 25px 50px -12px rgb(0 0 0 / 0.10);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 100vh;
@@ -45,64 +43,62 @@
   display: grid;
   min-height: 100vh;
   place-items: center;
-  padding: 1rem;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.08), transparent 50%),
-    var(--canvas);
+  padding: 1.5rem;
+  background: var(--canvas);
 }
 
 .client-login-card {
-  width: min(100%, 440px);
-  padding: clamp(1.75rem, 6vw, 2.75rem);
+  width: min(100%, 420px);
+  padding: clamp(2rem, 6vw, 3rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .client-eyebrow {
   margin: 0 0 0.5rem;
   color: var(--primary);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .client-login-card h1 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.75rem;
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.8rem, 5vw, 2.25rem);
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
   font-weight: 500;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
 .client-login-intro {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.75rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.6;
 }
 
 .client-login-form {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.5rem;
 }
 
 .client-login-form label {
-  margin-top: 0.4rem;
+  margin-top: 0.35rem;
   color: var(--ink);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 
 .client-login-form input {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
@@ -115,13 +111,13 @@
 
 .client-login-form input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.12);
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1);
   outline: none;
 }
 
 .client-login-form button {
-  min-height: 48px;
-  margin-top: 0.8rem;
+  min-height: 46px;
+  margin-top: 1rem;
   padding: 0 1.25rem;
   border: 0;
   border-radius: var(--radius-sm);
@@ -132,14 +128,13 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 10px 15px -3px rgb(14 165 233 / 0.25);
-  transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+  box-shadow: 0 10px 15px -3px rgb(14 165 233 / 0.2);
+  transition: background 0.2s ease, transform 0.1s ease;
 }
 
 .client-login-form button:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 14px 20px -4px rgb(14 165 233 / 0.3);
 }
 
 .client-login-form button:active:not(:disabled) {
@@ -156,7 +151,7 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0 0 1rem;
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.9rem;
   border: 1px solid #fecaca;
   border-radius: var(--radius-sm);
   background: #fef2f2;
@@ -168,11 +163,12 @@
 }
 
 .client-login-note {
-  margin: 1.25rem 0 0;
+  margin: 1.5rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.74rem;
+  text-align: center;
 }
 
 /* ===== Portal Shell ====================================================== */
@@ -184,7 +180,7 @@
 .client-app-shell {
   display: grid;
   min-height: 100vh;
-  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
 }
 
 .client-portal-sidebar {
@@ -192,7 +188,7 @@
   inset: 0 auto 0 0;
   z-index: 40;
   display: flex;
-  width: 272px;
+  width: 264px;
   flex-direction: column;
   padding: 1.5rem 1rem 1.25rem;
   background: var(--ink);
@@ -200,8 +196,8 @@
 }
 
 .client-portal-sidebar .client-portal-brand {
-  gap: 0.75rem;
-  padding: 0 0.5rem 1.5rem;
+  gap: 0.7rem;
+  padding: 0 0.5rem 1.75rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -215,26 +211,26 @@
 
 .client-portal-brand__mark {
   display: grid;
-  width: 2.625rem;
-  height: 2.625rem;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--radius-sm);
   background: var(--primary);
   color: #ffffff;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 900;
   letter-spacing: -0.04em;
 }
 
 .client-portal-brand__identity {
   display: grid;
-  gap: 0.08rem;
+  gap: 0.05rem;
 }
 
 .client-portal-brand__identity > span {
   font-family: var(--font-sans), sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #ffffff;
@@ -243,8 +239,8 @@
 .client-portal-brand small {
   margin: 0;
   color: #94a3b8;
-  font-size: 0.58rem;
-  letter-spacing: 0.12em;
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -255,15 +251,15 @@
 
 .client-portal-nav {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.12rem;
   padding-top: 1.5rem;
 }
 
 .client-portal-nav__label {
   margin: 0 0 0.2rem;
-  padding: 0.22rem 0.75rem;
+  padding: 0.2rem 0.75rem;
   color: #94a3b8;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -273,15 +269,15 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
-  padding: 0.65rem 0.85rem;
+  min-height: 42px;
+  padding: 0.6rem 0.8rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: #cbd5e1;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .client-portal-nav__link:hover {
@@ -291,17 +287,16 @@
 }
 
 .client-portal-nav__link.is-active {
-  background: rgba(14, 165, 233, 0.12);
+  background: rgba(14, 165, 233, 0.1);
   color: #ffffff;
-  border-color: rgba(14, 165, 233, 0.3);
-  box-shadow: inset 3px 0 var(--primary);
+  border-color: rgba(14, 165, 233, 0.2);
 }
 
 .client-portal-sidebar__help {
   display: grid;
   gap: 0.28rem;
   margin-top: auto;
-  padding: 0.95rem 0.8rem;
+  padding: 0.9rem 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.02);
@@ -309,13 +304,13 @@
 
 .client-portal-sidebar__help strong {
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
 }
 
 .client-portal-sidebar__help span {
   color: #94a3b8;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   line-height: 1.5;
 }
 
@@ -329,13 +324,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 64px;
-  padding: 0.6rem clamp(1rem, 4vw, 3rem);
+  min-height: 60px;
+  padding: 0.5rem clamp(1rem, 4vw, 3rem);
   border-bottom: 1px solid var(--line);
   background: #ffffff;
   color: var(--ink);
   box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(12px);
 }
 
 .client-portal-header__context {
@@ -378,14 +372,13 @@
 .client-portal-account {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   font-size: 0.78rem;
   position: relative;
 }
 
 .client-portal-account > span {
-  color: #000000;
-  font-weight: 600;
+  display: none;
 }
 
 .client-portal-account__avatar {
@@ -402,28 +395,18 @@
   font-weight: 800;
 }
 
-.client-portal-account__email {
-  max-width: 190px;
-  overflow: hidden;
-  color: #000000;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .client-portal-account button {
-  min-height: 34px;
-  padding: 0.4rem 0.75rem;
+  min-height: 32px;
+  padding: 0.4rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: #000000;
   font: inherit;
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .client-portal-account button:hover {
@@ -440,10 +423,10 @@
   border-radius: var(--radius);
   padding: 0.6rem;
   display: grid;
-  gap: 0.15rem;
+  gap: 0.12rem;
   min-width: 170px;
   z-index: 50;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow);
 }
 
 .client-portal-account__menu a,
@@ -481,11 +464,11 @@
 .client-welcome {
   width: min(100%, 720px);
   margin: clamp(1rem, 8vh, 5rem) auto;
-  padding: clamp(1.5rem, 5vw, 3rem);
+  padding: clamp(1.75rem, 6vw, 3rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
 }
 
 .client-welcome h1 {
@@ -514,7 +497,7 @@
 }
 
 .client-welcome__continue {
-  min-height: 48px;
+  min-height: 46px;
   margin-top: 0.75rem;
   padding: 0 1.25rem;
   border: 0;
@@ -555,7 +538,7 @@
 
 .client-workspace__sidebar {
   position: sticky;
-  top: 88px;
+  top: 76px;
   display: grid;
   gap: 0.9rem;
 }
@@ -622,7 +605,7 @@
 
 .client-spinup-button {
   display: flex;
-  min-height: 72px;
+  min-height: 68px;
   flex-direction: column;
   justify-content: center;
   gap: 0.25rem;
@@ -632,7 +615,7 @@
   background: var(--ink);
   color: #ffffff;
   text-decoration: none;
-  box-shadow: 0 10px 20px -4px rgb(15 23 42 / 0.15);
+  box-shadow: 0 10px 20px -4px rgb(15 23 42 / 0.12);
   transition: background 0.2s ease, transform 0.1s ease;
 }
 
@@ -642,21 +625,21 @@
 }
 
 .client-spinup-button > span {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 800;
   letter-spacing: 0.14em;
 }
 
 .client-spinup-button small {
   color: rgba(241, 245, 249, 0.8);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
 }
 
 /* Nav */
 
 .client-workspace-nav {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.12rem;
   padding: 0.65rem;
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -667,9 +650,9 @@
 .client-workspace-nav__label {
   grid-column: 1 / -1;
   margin: 0 0 0.1rem;
-  padding: 0.22rem 0.75rem;
+  padding: 0.2rem 0.75rem;
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -682,10 +665,10 @@
   padding: 0 0.8rem;
   border-radius: var(--radius-sm);
   color: var(--ink);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .client-workspace-nav a:hover {
@@ -701,7 +684,7 @@
 .client-seo-checklist h2 {
   margin: 0 0 0.75rem;
   font-family: var(--font-display), Georgia, serif;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -768,7 +751,7 @@
 
 .client-selected-theme__preview {
   display: flex;
-  min-height: 140px;
+  min-height: 130px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
@@ -887,7 +870,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--primary), var(--accent));
+  background: linear-gradient(90deg, var(--primary), #14b8a6);
   transition: width 0.25s ease;
 }
 
@@ -950,7 +933,7 @@
 .client-cta-preview > strong {
   color: var(--ink);
   font-family: var(--font-display), Georgia, serif;
-  font-size: 1.12rem;
+  font-size: 1.1rem;
   font-weight: 500;
 }
 
@@ -968,7 +951,7 @@
 
 .client-theme-button {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   padding: 0.4rem 0.75rem;
@@ -976,10 +959,10 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: #000000;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .client-theme-button:hover {
@@ -1026,7 +1009,7 @@
 .client-addon-card h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
 }
 
@@ -1039,9 +1022,9 @@
 
 .client-addon-card button,
 .client-secondary-button {
-  min-height: 36px;
+  min-height: 34px;
   flex: none;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.7rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1050,7 +1033,7 @@
   font-size: 0.7rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .client-addon-card button:hover:not(:disabled),
@@ -1068,7 +1051,7 @@
   display: inline-flex;
   margin-top: 0.4rem;
   color: var(--primary);
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   font-weight: 800;
 }
 
@@ -1079,7 +1062,7 @@
 .client-addon-message {
   margin-top: 0.3rem !important;
   color: var(--success) !important;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
 }
 
 .client-addon-message.is-error {
@@ -1135,7 +1118,7 @@
 
 .client-launch-section {
   min-width: 0;
-  padding: 1.15rem;
+  padding: 1.1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1146,7 +1129,7 @@
   padding: 0 0.4rem;
   color: var(--ink);
   font-family: var(--font-display), Georgia, serif;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 500;
 }
 
@@ -1154,14 +1137,14 @@
   margin-right: 0.45rem;
   color: var(--primary);
   font-family: var(--font-sans), sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 
 .client-launch-section__type {
   margin: 0 0 0.8rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   text-transform: capitalize;
 }
 
@@ -1211,7 +1194,7 @@
   display: block;
   max-width: 100%;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
 }
 
 .client-upload-preview {
@@ -1258,7 +1241,7 @@
   display: block;
   margin-top: 0.45rem;
   color: var(--success);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
 }
 
 .client-upload-message.is-error {
@@ -1274,7 +1257,7 @@
 .client-form-status {
   padding: 0.75rem 0.9rem;
   border-radius: var(--radius-sm);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .client-form-status.is-success {
@@ -1306,7 +1289,7 @@
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display), Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -1463,7 +1446,7 @@
 .client-data-availability h2 {
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 500;
 }
 
@@ -1521,10 +1504,10 @@
 .client-metric-card {
   display: flex;
   min-width: 0;
-  min-height: 112px;
+  min-height: 100px;
   flex-direction: column;
   gap: 0.28rem;
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -1551,7 +1534,7 @@
   margin-left: 0.15rem;
   color: var(--muted);
   font-family: var(--font-sans), Arial, sans-serif;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .client-metric-card > small {
@@ -1702,7 +1685,7 @@
   gap: 0.5rem;
   margin: 0 0 0.55rem;
   color: var(--ink);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -1714,7 +1697,7 @@
   border-radius: var(--radius-full);
   background: var(--primary-soft);
   color: var(--primary-hover);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
 }
 
@@ -1727,7 +1710,7 @@
 }
 
 .client-findings-group li {
-  padding: 0.75rem 0.85rem;
+  padding: 0.7rem 0.85rem;
   border: 1px solid #f1f5f9;
   border-radius: var(--radius-sm);
   background: #fafafa;
@@ -1749,7 +1732,7 @@
   display: inline-flex;
   padding: 0.12rem 0.48rem;
   border-radius: var(--radius-full);
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -1780,13 +1763,13 @@
 .client-findings-group li p {
   margin: 0.35rem 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .client-report-empty {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .client-coverage {
@@ -1807,12 +1790,12 @@
 
 .client-coverage strong {
   color: var(--ink);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
 }
 
 .client-coverage span {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
 }
 
 /* ===== Responsive ======================================================== */
@@ -1872,7 +1855,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: var(--ink);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow);
   }
   .client-mobile-menu .client-portal-nav__label {
     color: #94a3b8;
@@ -1929,21 +1912,21 @@
 
 @media (max-width: 560px) {
   .client-login-page {
-    padding: 0.5rem;
+    padding: 1rem;
     place-items: start;
     align-content: center;
   }
   .client-login-card {
     width: 100%;
     border-radius: 16px;
-    padding: 1.25rem 1rem;
+    padding: 1.5rem 1.25rem;
   }
   .client-login-card h1 {
     font-size: clamp(1.5rem, 10vw, 2rem);
   }
   .client-login-intro {
     font-size: 0.82rem;
-    margin: 0.5rem 0 1rem;
+    margin: 0.5rem 0 1.25rem;
   }
   .client-login-form input {
     min-height: 42px;
@@ -1951,11 +1934,11 @@
   }
   .client-login-form button {
     min-height: 44px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
   }
 
   .client-portal-header {
-    min-height: 60px;
+    min-height: 56px;
     align-items: center;
     padding: 0.5rem 1rem;
     gap: 0.5rem;
@@ -1969,12 +1952,11 @@
     display: none;
   }
   .client-portal-account__email {
-    max-width: 29vw;
-    font-size: 0.62rem;
+    display: none;
   }
   .client-portal-account button {
-    min-height: 32px;
-    padding: 0.3rem 0.48rem;
+    min-height: 30px;
+    padding: 0.3rem 0.45rem;
     font-size: 0.62rem;
   }
   .client-portal-main {
@@ -2011,7 +1993,7 @@
     gap: 0.55rem;
   }
   .client-metric-card {
-    min-height: 100px;
+    min-height: 96px;
     padding: 0.75rem;
   }
   .client-report-breakdown {
@@ -2027,7 +2009,7 @@
     padding: 0.5rem 0.65rem;
   }
   .client-selected-theme__preview {
-    min-height: 128px;
+    min-height: 120px;
   }
   .client-launch-timeline {
     grid-template-columns: 1fr;
