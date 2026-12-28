@@ -401,9 +401,9 @@
 .client-portal-account__email {
   max-width: 260px;
   overflow: hidden;
-  color: #475569;
+  color: #000000;
   font-size: 0.73rem;
-  font-weight: 600;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -949,7 +949,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   background: var(--surface);
-  color: var(--ink);
+  color: #000000;
   font-size: 0.68rem;
   font-weight: 800;
   cursor: pointer;
