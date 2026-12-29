@@ -3,7 +3,8 @@ import { formsSchema } from "./forms";
 import { componentColors, sizes, palette } from "./design";
 import { industryKeys, kindKeys, type Industry, type BusinessKind } from "./industry";
 import { motions, ranges, type EffectKey } from "./effects";
-import { paymentGatewayKeys, planKeys, themeTierKeys } from "./plans";
+import { deploymentSchema } from "./deployment";
+import { themeTechnologies, paymentGatewayKeys, planKeys, themeTierKeys } from "./plans";
 import { offPageStatuses, offPageTypes } from "./types";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -199,6 +200,11 @@ export const themeTokensSchema = z.object({
 
 export const themeSchema = z.object({
   industry: z.enum(industryKeys as [Industry, ...Industry[]]).optional(),
+  technology: z.enum(themeTechnologies).optional(),
+  active: z.boolean().optional(),
+  version: z.string().max(40).optional(),
+  thumbnail: z.string().regex(/^\/(images|samples|uploads)\/[\w.-]+$/).optional(),
+  exportEnabled: z.boolean().optional(),
   tier: z.enum(themeTierKeys).optional(),
   id: z.string().min(1),
   name: z.string().min(2).max(60),
@@ -223,6 +229,7 @@ export const sectionTypeSchema = z.enum([
 ]);
 
 export const sectionSchema = z.object({
+  hidden: z.boolean().optional(),
   palette: z.partialRecord(z.enum(Object.keys(palette) as (keyof typeof palette)[]), z.string().regex(hexPattern)).optional(),
   effects: effectsSchema.optional(),
   heroStyle: z.enum(["full", "split", "minimal"]).optional(),
@@ -344,6 +351,9 @@ export const siteStoreSchema = z.object({
 export const siteSchema = z
   .object({
     logo: optionalImage,
+    technology: z.enum(themeTechnologies).optional(),
+    deployment: deploymentSchema.optional(),
+    exports: z.array(z.object({ date: z.string(), kind: z.string(), revision: z.string() })).optional(),
     plan: z.enum(planKeys).optional(),
     themeLocked: z.boolean().optional(),
     store: siteStoreSchema.optional(),

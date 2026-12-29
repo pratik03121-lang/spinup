@@ -438,6 +438,8 @@ export function createBlankTheme(
     name,
     description,
     industry: source?.industry,
+    technology: source?.technology ?? "nextjs",
+    exportEnabled: source?.exportEnabled,
     tier: tier ?? source?.tier ?? "1.0",
     tokens: source
       ? structuredClone(source.tokens)

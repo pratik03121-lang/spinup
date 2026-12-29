@@ -3179,3 +3179,20 @@ ol {
     border-color: #ccc !important;
   }
 }
+
+.design-picker { grid-column: 1/-1; display:grid; gap:1rem; min-width:0 }
+.design-picker fieldset { padding:0; border:0; min-width:0 }
+.design-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:.8rem; margin-top:.7rem }
+.design-options label,.design-picker aside { display:grid; gap:.55rem; border:1px solid #88958f70; border-radius:14px; padding:1rem; cursor:pointer }
+.design-options label:is(:hover,:focus-within,:has(:checked)) { border-color:#248269; box-shadow:inset 0 0 0 1px #248269 }
+.design-options label:has(:checked) { background:#38997812 }
+.design-picker input[type=radio],.design-picker input[type=checkbox] { width:1rem; height:1rem; accent-color:#248269 }
+.design-picker select { width:100%; padding:.75rem; border-radius:.5rem }
+.design-picker a { text-decoration:underline }
+
+.design-options strong { display:flex; gap:.5rem; align-items:center }
+.design-options article { display:grid; gap:.5rem; padding:.75rem; border-radius:1rem; border:1px solid #808f8860 }
+.design-options article[data-selected=true] { border-color:#228069; box-shadow:0 0 0 1px #228069 }
+.design-options article img { width:100%; aspect-ratio:2; object-fit:cover; border-radius:.6rem }
+.design-options article button { background:#173b33; color:white; border-radius:.5rem; padding:.55rem; cursor:pointer }
+.design-picker small { line-height:1.55 }

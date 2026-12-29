@@ -191,17 +191,20 @@ export async function updateSite(
 ): Promise<Site> {
   if (needsClientDatabase) throw new Error(databaseSetup);
   if (hasClientDatabase) return sitesStore.update(id, mutate);
-  const sites = await readSites();
-  const index = sites.findIndex((site) => site.id === id);
-  if (index === -1) throw new Error("Site not found.");
-  const next = { ...mutate(structuredClone(sites[index])), updatedAt: new Date().toISOString() };
-  const parsed = siteSchema.safeParse(next);
-  if (!parsed.success) {
-    throw new Error(formatIssues(parsed.error.issues));
-  }
-  sites[index] = parsed.data;
-  await writeSites(sites);
-  return parsed.data;
+  return exclusive(async () => {
+    const sites = await readSites();
+    const index = sites.findIndex((site) => site.id === id);
+    if (index === -1) throw new Error("Site not found.");
+    const next = { ...mutate(structuredClone(sites[index])), updatedAt: new Date().toISOString() };
+    const parsed = siteSchema.safeParse(next);
+    if (!parsed.success) {
+      throw new Error(formatIssues(parsed.error.issues));
+    }
+    sites[index] = parsed.data;
+    const database = sitesDatabaseSchema.parse({updated_at:new Date().toISOString(),sites});
+    await writeJsonAtomic(SITES_FILE,database);
+    return parsed.data;
+  });
 }
 
 export async function deleteSite(id: string): Promise<void> {

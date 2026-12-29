@@ -68,7 +68,8 @@ export function ThemeForm({ theme, media }: { theme: Theme; media: MediaItem[] }
     } as CSSProperties;
   }, [tokens]);
 
-  const payload = JSON.stringify({ ...theme, industry, name, description, tokens });
+  const [classification, classify] = useState(theme);
+  const payload = JSON.stringify({ ...classification, industry, name, description, tokens });
   const layoutClass =
     tokens.layout === "classic"
       ? "admin-preview__section--classic"
@@ -89,6 +90,11 @@ export function ThemeForm({ theme, media }: { theme: Theme; media: MediaItem[] }
               <p>Every site assigned this theme updates as soon as you save.</p>
             </div>
             <div className="admin-form__grid">
+              <AdminField label="Version"><input className="admin-input" value={classification.version ?? "1.0"} onChange={e=>classify({...classification,version:e.target.value})}/></AdminField>
+              <AdminField label="Technology"><select className="admin-input" value={classification.technology ?? "nextjs"} onChange={e => classify({...classification, technology: e.target.value as Theme["technology"]})}><option value="nextjs">React + CMS</option><option value="wordpress-acf">WordPress + ACF</option></select></AdminField>
+              <AdminField label="Package"><select className="admin-input" value={classification.tier ?? "1.0"} onChange={e => classify({...classification, tier: e.target.value as Theme["tier"]})}><option>1.0</option><option>2.0</option><option>3.0</option></select></AdminField>
+              <label><input type="checkbox" checked={classification.active !== false} onChange={e => classify({...classification, active:e.target.checked})}/> Available for new sites</label>
+              <label><input type="checkbox" checked={classification.exportEnabled !== false} onChange={e => classify({...classification, exportEnabled:e.target.checked})}/> Allow source generation</label>
               <AdminField label="Theme name">
                 <input
                   className="admin-input"

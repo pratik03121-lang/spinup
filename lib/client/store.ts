@@ -157,3 +157,50 @@ export async function deleteClientAccount(id: string): Promise<void> {
     await writeDatabase(database);
   });
 }
+
+export async function finalizeAccount(account: ClientAccount, site: import("../sites/types").Site, employee: boolean) {
+  const { finalizeSite } = await import("./selection");
+  const parsed = clientAccountSchema.parse(account);
+  if (hasClientDatabase || needsClientDatabase) return accounts.finalize(parsed, site, employee);
+  const { updateSite } = await import("../sites/store");
+  return exclusive(async () => {
+    const db = await readDatabase();
+    if (db.clients.some(c => c.email.toLowerCase() === parsed.email.toLowerCase())) throw Error("Email already in use.");
+    const assigned = db.clients.some(c => c.siteId === site.id);
+    const saved = await updateSite(site.id, current => finalizeSite(current, parsed, site, employee, assigned));
+    db.clients.push(parsed);
+    try {
+      await writeDatabase(db);
+    } catch (error) {
+      await updateSite(site.id, current => current.updatedAt === saved.updatedAt ? site : current);
+      throw error;
+    }
+    return parsed;
+  });
+}
+
+export async function applyDesign(site: import("../sites/types").Site, next: import("../sites/types").Site) {
+  const {updateSite} = await import("../sites/store");
+  const save = () => updateSite(site.id,current=>{
+    if(current.updatedAt !== site.updatedAt) throw Error("Site changed. Refresh before saving.");
+    return next;
+  });
+  if (hasClientDatabase || needsClientDatabase) return save();
+  return exclusive(async()=>{
+    const db = await readDatabase();
+    const affected = db.clients.filter(c=>c.siteId===site.id);
+    const saved = await save();
+    if (!affected.length) return saved;
+    for(const account of affected) {
+      account.selectedPlan=saved.plan ?? "custom";
+      account.selectedTechnology=saved.technology ?? "nextjs";
+      account.selectedThemeId=saved.themeId;
+    }
+    try {await writeDatabase(db);}
+    catch (error) {
+      await updateSite(site.id,current=>current.updatedAt===saved.updatedAt?site:current);
+      throw error;
+    }
+    return saved;
+  });
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { DesignPicker } from "@/components/design-picker";
 import { useActionState, useState } from "react";
 import { saveSiteSettingsAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, ImageSelect, SubmitButton } from "@/components/admin/fields";
@@ -35,13 +36,6 @@ export function SiteSettingsForm({
   const [plan, setPlan] = useState<PlanKey>(site.plan ?? "custom");
   const [selectedThemeId, setSelectedThemeId] = useState(site.themeId);
   const limits = plans[plan];
-  const matchingThemes = themesForPlan(themes, plan);
-  const themeOptions = matchingThemes.some((theme) => theme.id === selectedThemeId)
-    ? matchingThemes
-    : [
-        ...themes.filter((theme) => theme.id === selectedThemeId),
-        ...matchingThemes,
-      ];
   const cta = resolveCta(site);
 
   return (
@@ -75,27 +69,11 @@ export function SiteSettingsForm({
               <option value="archived">Archived</option>
             </select>
           </AdminField>
-          <AdminField
-            label="Theme"
-            hint={site.themeLocked ? "Finalized for this client. Check the box below to change it." : `Themes matching ${limits.name}.`}
-          >
-            <select
-              className="admin-input"
-              name="themeId"
-              value={selectedThemeId}
-              onChange={(event) => setSelectedThemeId(event.target.value)}
-            >
-              {themeOptions.map((theme) => (
-                <option key={theme.id} value={theme.id}>
-                  {theme.name} ({themeTierOf(theme)}){theme.builtIn ? " · built-in" : ""}
-                </option>
-              ))}
-            </select>
-          </AdminField>
+
         </div>
-        {site.themeLocked && (
+        {(site.themeLocked || site.status === "published") && (
           <label className="admin-check" style={{ marginTop: "0.75rem" }}>
-            <input type="checkbox" name="unlockTheme" /> Allow changing the finalized theme assigned to this client
+            <input type="checkbox" name="unlockTheme" /> Approve package, technology or theme migration in draft. This clears deployment approval.
           </label>
         )}
       </section>
@@ -146,6 +124,7 @@ export function SiteSettingsForm({
             {planKeys.map((key) => <option key={key} value={key}>{plans[key].name}</option>)}
           </select>
         </AdminField>
+        <DesignPicker key={plan} themes={themes} plan={plan} value={selectedThemeId} select={setSelectedThemeId} initial={plan === (site.plan ?? "custom") ? site.technology ?? "nextjs" : undefined} />
         <p className="admin-hint">{limits.description}</p>
         <ul className="admin-plan-list">
           <li>{limits.maxPages >= 1000 ? "Unlimited pages" : `Up to ${limits.maxPages} pages`}</li>

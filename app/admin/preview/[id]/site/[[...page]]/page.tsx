@@ -1,3 +1,4 @@
+import { isEmployeeAuthenticated } from "@/lib/employee/auth";
 import { notFound } from "next/navigation";
 import { getTheme } from "@/lib/sites/store";
 import { sampleSite } from "@/lib/sites/theme-sample";
@@ -17,7 +18,7 @@ export default async function SamplePage({ params }: { params: Promise<{ id: str
   const site = sampleSite(theme);
   const pageSlug = page[0] ?? "home";
   if (!site.pages.some(p => p.slug === pageSlug)) notFound();
-  const basePath = `/admin/preview/${encodeURIComponent(id)}/site`;
+  const basePath = `/${await isEmployeeAuthenticated() ? "employee" : "admin"}/preview/${encodeURIComponent(id)}/site`;
   return <SampleLinks>
     <div className="tenant-site" style={themeStyle(theme)} data-layout={theme.tokens.layout}
       data-buttons={theme.tokens.buttonStyle} data-hero={theme.tokens.heroStyle}>

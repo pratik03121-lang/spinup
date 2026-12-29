@@ -127,7 +127,7 @@ export function buildSiteBreadcrumbJsonLd(site: Site, page: SitePage) {
 }
 
 export function buildSiteFaqJsonLd(site: Site, page: SitePage) {
-  const hasFaq = page.sections.some((section) => section.type === "faq");
+  const hasFaq = page.sections.some((section) => !section.hidden && section.type === "faq");
   if (!hasFaq || site.business.faqs.length === 0) return null;
 
   return {

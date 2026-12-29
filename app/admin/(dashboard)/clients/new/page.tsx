@@ -1,3 +1,4 @@
+import { readEmployeeAccounts } from "@/lib/employee/store";
 import { databaseSetup, needsClientDatabase } from "@/lib/client/postgres";
 import Link from "next/link";
 import { CreateClientAccountForm } from "@/components/admin/client-account-form";
@@ -41,7 +42,7 @@ export default async function NewClientPage({
           </Link>
         </section>
       ) : (
-        <CreateClientAccountForm sites={sites} themes={themes} initialSiteId={initialSiteId} />
+        <CreateClientAccountForm employees={(await readEmployeeAccounts()).filter(e => e.isActive).map(e => ({id:e.id,name:e.firstName+" "+e.lastName}))} sites={sites} themes={themes} initialSiteId={initialSiteId} />
       )}
     </div>
   );

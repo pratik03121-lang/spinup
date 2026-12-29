@@ -1,3 +1,5 @@
+import { developmentStage } from "@/lib/export/content";
+import { readClientAccounts } from "@/lib/client/store";
 import Link from "next/link";
 import { readSites, readThemes, listMedia, siteBaseUrl } from "@/lib/sites/store";
 import { getThemeOrFallback } from "@/lib/sites/store";
@@ -14,6 +16,7 @@ function formatDate(value: string): string {
 
 export default async function AdminDashboardPage() {
   const [sites, themes, media] = await Promise.all([readSites(), readThemes(), listMedia()]);
+  const clients = await readClientAccounts();
   const published = sites.filter((site) => site.status === "published").length;
   const drafts = sites.filter((site) => site.status === "draft").length;
   const mapped = sites.filter((site) => site.domains.length > 0).length;
@@ -42,6 +45,16 @@ export default async function AdminDashboardPage() {
           </Link>
         </div>
       </header>
+      <nav className="admin-actions" aria-label="Clients by technology">
+        {["nextjs","wordpress-acf"].map(tech => <Link className="admin-button" href={"/admin/sites?technology="+tech} key={tech}>{sites.filter(s => (s.technology ?? "nextjs") === tech).length} {tech} sites</Link>)}
+        {["Theme selected","Content pending","Under development","Under review","Ready for launch","Published"].map(stage=><Link className="admin-button" key={stage} href={"/admin/sites?stage="+encodeURIComponent(stage)}>
+          {stage} ({sites.filter((s,i)=>developmentStage(s,resolvedThemes[i],clients.find(c=>c.siteId===s.id)?.launchStage)===stage).length})
+        </Link>)}
+        {["starter","growth","pro"].flatMap(plan => (plan==="starter"?["nextjs"]:["nextjs","wordpress-acf"]).map(tech =>
+          <Link key={plan+tech} className="admin-button" href={"/admin/clients?plan="+plan+"&technology="+tech}>
+            {plan} · {tech} ({clients.filter(c => sites.some(s=>s.id===c.siteId && s.plan===plan && (s.technology ?? "nextjs")===tech)).length})
+          </Link>))}
+      </nav>
 
       <section className="admin-stats" aria-label="Platform statistics">
         <div className="admin-stat">

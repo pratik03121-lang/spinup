@@ -48,7 +48,7 @@ export default async function EmployeeClientsPage() {
                   return (
                     <tr key={account.id}>
                       <td data-label="Client">{account.email}</td>
-                      <td data-label="Prepared site">{site?.business.name ?? "Site unavailable"}</td>
+                      <td data-label="Prepared site">{site?.business.name ?? "Site unavailable"} · {site?.plan} · {site?.technology ?? "nextjs"} · {account.launchStage}</td>
                       <td data-label="Login status">{account.isActive ? "Active" : account.credentialsSentAt ? "Disabled" : "Pending setup"}</td>
                       <td data-label="Created">{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(account.createdAt))}</td>
                     </tr>

@@ -1,3 +1,5 @@
+import { readClientAccounts } from "@/lib/client/store";
+import { developmentStage } from "@/lib/export/content";
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { SiteDemoListButton } from "@/components/admin/site-demo-toggle";
@@ -20,15 +22,17 @@ function formatDate(value: string): string {
 export default async function AdminSitesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ technology?:string; stage?:string; error?: string | string[] }>;
 }) {
   const query = await searchParams;
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
-  const sites = await readSites();
-  const themeList = await Promise.all(sites.map((site) => getThemeOrFallback(site.themeId)));
+  const [all,accounts] = await Promise.all([readSites(),readClientAccounts()]);
+  const themeList = await Promise.all(all.map((site) => getThemeOrFallback(site.themeId)));
   const themes = new Map<string, Theme>();
   for (const theme of themeList) themes.set(theme.id, theme);
 
+  const sites=all.filter((s,i)=>(!query.technology || query.technology===(s.technology ?? "nextjs")) &&
+    (!query.stage || query.stage===developmentStage(s,themeList[i],accounts.find(c=>c.siteId===s.id)?.launchStage)));
   return (
     <div className="admin-page">
       <header className="admin-page__head">
@@ -90,7 +94,7 @@ export default async function AdminSitesPage({
                       </Link>
                       <span className="admin-table__sub">{site.clientName}</span>
                     </td>
-                    <td>{theme?.name ?? "Missing theme"}</td>
+                    <td>{theme?.name ?? "Missing theme"}<small className="admin-table__sub">{site.technology ?? "nextjs"} · {theme && developmentStage(site,theme,accounts.find(c=>c.siteId===site.id)?.launchStage)}</small></td>
                     <td>
                       <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
                       {site.isDemo && <span className="admin-pill admin-pill--published">Employee demo</span>}

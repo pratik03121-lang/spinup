@@ -9,14 +9,15 @@ import { themeTierOf } from "@/lib/sites/plans";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Create client" };
 
-export default async function NewEmployeeClientPage() {
+export default async function NewEmployeeClientPage({searchParams}:{searchParams:Promise<{site?:string}>}) {
+  const {site: requested} = await searchParams;
   const [sites, themes, clients] = await Promise.all([readSites(), readThemes(), readClientAccounts()]);
   const assignedSiteIds = new Set(clients.map((client) => client.siteId));
   const availableSites = sites
     .filter((site) => !site.isDemo && site.status !== "archived" && !assignedSiteIds.has(site.id))
     .map((site) => ({
       id: site.id,
-      businessName: site.business.name,
+      businessName: site.clientName+" · "+site.business.name,
       status: site.status,
       plan: site.plan ?? "starter",
       themeId: site.themeId,
@@ -24,6 +25,7 @@ export default async function NewEmployeeClientPage() {
   const themeOptions = themes.map((theme) => ({
     id: theme.id,
     name: theme.name,
+    technology: theme.technology, active: theme.active, industry: theme.industry, thumbnail: theme.thumbnail,
     tier: themeTierOf(theme),
   }));
 
@@ -62,7 +64,7 @@ export default async function NewEmployeeClientPage() {
               <p>The package and theme you choose will be finalized and locked for this client.</p>
             </div>
           </div>
-          <CreateEmployeeClientForm sites={availableSites} themes={themeOptions} />
+          <CreateEmployeeClientForm sites={availableSites.filter(s=>!requested || s.id===requested)} themes={themeOptions} />
         </section>
       )}
     </div>

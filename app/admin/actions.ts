@@ -5,7 +5,8 @@ import path from "node:path";
 import { defaultLabels } from "@/lib/sites/labels";
 import { formsSchema } from "@/lib/sites/forms";
 import { changeInbox } from "@/lib/sites/store";
-import { clientsForSite } from "@/lib/client/store";
+import { launchIssues } from "@/lib/export/content";
+import { applyDesign, clientsForSite } from "@/lib/client/store";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -39,7 +40,7 @@ import {
 } from "@/lib/sites/schema";
 import { parseBacklinkCsv } from "@/lib/sites/backlink-csv";
 import { fetchHoneybBacklinks } from "@/lib/sites/honeyb-backlinks";
-import { paymentGatewayKeys, planFor, planKeys, plans, themeTierKeys, themeTierOf, type PaymentGatewayKey, type ThemeTier } from "@/lib/sites/plans";
+import { compatible, technologyFor, paymentGatewayKeys, planFor, planKeys, plans, themeTierKeys, themeTierOf, type PaymentGatewayKey, type ThemeTier } from "@/lib/sites/plans";
 import { offPageStatuses, type OffPageStatus } from "@/lib/sites/types";
 import {
   deleteSite,
@@ -125,7 +126,7 @@ export async function customizeSiteTheme(data: FormData) {
   const copy = createBlankTheme(name, theme.description, theme);
   copy.id = await uniqueThemeId(name);
   await upsertTheme(copy);
-  await updateSite(site.id, current => ({ ...current, themeId: copy.id }));
+  await applyDesign(site,{...site,themeId:copy.id});
   revalidatePath(`/admin/sites/${site.id}`);
   redirect(`/admin/themes/${copy.id}`);
 }
@@ -241,11 +242,14 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
       return { ok: false, message: "Choose a valid plan." };
     }
     const plan = plans[requestedPlan as PlanKey];
-    const themeId = field(formData, "themeId") || themes[0]?.id;
+    const themeId = field(formData, "themeId");
+    if (!themeId) return {ok:false,message:"Choose a compatible design."};
     const selectedTheme = themes.find((theme) => theme.id === themeId);
     if (!selectedTheme) {
       return { ok: false, message: "Choose a valid theme." };
     }
+    const technology = technologyFor(plan.key, formData.get("technology"));
+    if (!technology || !compatible(plan.key, selectedTheme, technology)) return { ok: false, message: "Select a technology and compatible design." };
     if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
       return {
         ok: false,
@@ -308,6 +312,7 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
       existingSlugs: sites.map((entry) => entry.slug),
     });
 
+    site.technology = technology;
     await upsertSite(site);
     revalidatePath("/admin/sites");
     revalidatePath("/admin");
@@ -368,6 +373,11 @@ export async function saveSiteSettingsAction(
     }
     const plan = plans[requestedPlan as PlanKey];
     const selectedTheme = themes.find((theme) => theme.id === themeId);
+    const technology = technologyFor(plan.key, formData.get("technology"));
+    const changed = themeId !== site.themeId || technology !== (site.technology ?? "nextjs") || plan.key !== (site.plan ?? "custom");
+    if (!technology || !selectedTheme || (changed && !compatible(plan.key, selectedTheme, technology))) return { ok: false, message: "Select a compatible technology and design." };
+    if (changed && (site.themeLocked || site.status === "published") && !formData.has("unlockTheme")) return { ok: false, message: "Approve migration before changing a finalized selection." };
+    if (changed && status === "published") return { ok: false, message: "Move the site to draft before migrating." };
     if (themeId !== site.themeId && site.themeLocked && !formData.has("unlockTheme")) {
       return {
         ok: false,
@@ -430,7 +440,9 @@ export async function saveSiteSettingsAction(
       status,
       plan: plan.key,
       themeId,
-      themeLocked: formData.has("unlockTheme") ? false : site.themeLocked,
+      technology,
+      deployment: changed ? undefined : site.deployment,
+      themeLocked: site.themeLocked,
       store,
       domains,
       cta: cta.data,
@@ -451,7 +463,11 @@ export async function saveSiteSettingsAction(
       publishedAt,
     };
 
-    await updateSite(site.id, () => next);
+    if (status === "published" && site.status !== "published") {
+      const issues = launchIssues(next,selectedTheme);
+      if (issues.length) return {ok:false,message:"Review Deployment & Export before publishing. "+issues.join(" · ")};
+    }
+    await applyDesign(site,next);
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`);
     revalidatePath(`/sites/${slug}`);
@@ -925,6 +941,7 @@ export async function duplicateSiteAction(formData: FormData): Promise<void> {
   const stamp = nowIso();
   const copy: Site = {
     ...structuredClone(site),
+    deployment: undefined, exports: undefined, themeLocked: false,
     id: newId("site"),
     slug,
     clientName: `${site.clientName} (copy)`,
@@ -974,6 +991,9 @@ export async function createThemeAction(_prev: ActionState, formData: FormData):
       return { ok: false, message: "Choose a valid theme package tier." };
     }
     const theme = createBlankTheme(name, description, preset, requestedTier as ThemeTier);
+    const tech = formData.get("technology");
+    if (tech !== "nextjs" && tech !== "wordpress-acf" || requestedTier === "1.0" && tech !== "nextjs") return { ok: false, message: "Basic uses Next.js. Choose a compatible technology." };
+    theme.technology = tech;
     theme.id = await uniqueThemeId(name);
     await upsertTheme(theme);
     revalidatePath("/admin/themes");
@@ -1007,6 +1027,10 @@ export async function saveThemeAction(_prev: ActionState, formData: FormData): P
       };
     }
 
+    const design = parsed.data;
+    if (themeTierOf(design) === "1.0" && design.technology === "wordpress-acf") return { ok: false, message: "Basic uses Next.js." };
+    if ((themeTierOf(design) !== themeTierOf(theme) || (design.technology ?? "nextjs") !== (theme.technology ?? "nextjs")) &&
+        (await readSites()).some(s => s.themeId === id)) return { ok: false, message: "Duplicate an assigned design before changing its tier or technology." };
     await upsertTheme(parsed.data);
     revalidatePath(`/admin/themes/${theme.id}`);
     revalidatePath("/admin/themes");
@@ -1089,4 +1113,49 @@ export async function deleteMediaAction(formData: FormData): Promise<void> {
   }
   await fs.unlink(path.join(process.cwd(), "public", "uploads", filename)).catch(() => undefined);
   revalidatePath("/admin/media");
+}
+
+export async function addWordPressCollection() {
+  await assertAdmin();
+  const existing = await readThemes();
+  for (const tier of ["2.0","3.0"] as const) {
+    const store = tier==="3.0";
+    const theme = createBlankTheme(store ? "Harbor Goods" : "Studio Slate",
+      store ? "WordPress retail design with WooCommerce support." : "WordPress editorial pages with ACF section editing.",undefined,tier);
+    theme.id = store ? "wp-harbor-goods" : "wp-studio-slate";
+    if (existing.some(t=>t.id===theme.id)) continue;
+    theme.technology="wordpress-acf";
+    theme.industry=store?"shops":"services";
+    theme.tokens={...theme.tokens,background:store?"#fffaf2":"#f5f7fb",accent:store?"#903412":"#194b71",
+      ink:store?"#362718":"#102940",radius:store?"16px":"4px",heroStyle:store?"full":"split"};
+    await upsertTheme(theme);
+  }
+  revalidatePath("/admin/themes");
+}
+
+export async function arrangePage(data: FormData) {
+  await assertAdmin();
+  const id = field(data,"siteId");
+  await updateSite(id,site => {
+    const pages = site.pages;
+    const index = pages.findIndex(p => p.id===field(data,"pageId"));
+    const action = field(data,"operation");
+    if (index < 0 || !["copy","up","down"].includes(action)) throw Error("Page unavailable.");
+    if (action==="copy") {
+      if (pages.length >= planFor(site).maxPages) throw Error("Page limit reached.");
+      const copy = structuredClone(pages[index]);
+      copy.id = newId("page");
+      copy.slug = uniqueSlug(copy.slug.slice(0,42)+"-copy",pages.map(p=>p.slug));
+      copy.title = copy.title.slice(0,45)+" copy";
+      copy.showInNav=false;
+      copy.seo = {...copy.seo,canonical:"",noIndex:true};
+      copy.sections.forEach(s=>s.id=newId("section"));
+      pages.splice(index+1,0,copy);
+    } else {
+      const to = index+(action==="up"?-1:1);
+      if (to>=0 && to<pages.length) pages.splice(to,0,...pages.splice(index,1));
+    }
+    return site;
+  });
+  revalidatePath("/admin/sites/"+id);
 }

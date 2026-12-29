@@ -1,3 +1,6 @@
+import { developmentStage, revision } from "@/lib/export/content";
+import { requestTechnologyChange } from "../actions";
+import { technologyLabels } from "@/lib/sites/plans";
 import { notFound, redirect } from "next/navigation";
 import { ClientPortalDashboard } from "@/components/client/client-portal-dashboard";
 import { requireClient } from "@/lib/client/auth";
@@ -26,13 +29,25 @@ export default async function ClientPortalPage() {
         launchCompletedAt: account.launchCompletedAt,
         addonRequests: account.addonRequests,
       }}
-      site={site}
+      site={{...site,notes:"",deployment:undefined,exports:undefined,offPage:undefined}}
       theme={theme}
     >
       <section className="client-design-preview-panel">
         <div className="client-design-preview-panel__head">
           <p className="client-eyebrow">Admin-selected design · {theme.name} theme</p>
           <h2>{site.business.name}</h2>
+          <p>{technologyLabels[site.technology ?? "nextjs"]} {site.technology === "wordpress-acf" && "· Design simulation"}</p>
+          <p>{developmentStage(site,theme,account.launchStage)}</p>
+          <progress max={4} value={{setup:1,submitted:2,in_progress:3,live:4}[account.launchStage]} aria-label="Launch progress"/>
+          {site.deployment?.website && <a href={site.deployment.website}>Visit website</a>}
+          {site.deployment?.dashboard && site.deployment.completed.includes("CMS") && (site.technology!=="wordpress-acf" || site.deployment.completed.includes("WordPress"))
+            ? <a href={site.deployment.dashboard}>Open {site.technology === "wordpress-acf" ? "WordPress" : "CMS"} Dashboard</a>
+            : <p>Dashboard access pending</p>}
+          {site.deployment?.clientDownload && site.deployment.readyRevision === revision(site,theme) && <form action={"/client/export/"+site.id} method="post"><button name="kind" value="source">Download approved source</button></form>}
+          <form action={requestTechnologyChange}>
+            <label>Request a technology change <input name="request" required maxLength={500} defaultValue={account.technologyRequest}/></label>
+            <button>Send for review</button>
+          </form>
           <p>
             {account.launchStage === "live"
               ? "Preview your published website design. Use SPINUP to request content or image updates."

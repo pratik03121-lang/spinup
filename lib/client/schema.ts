@@ -1,3 +1,4 @@
+import { themeTechnologies } from "../sites/plans";
 import { z } from "zod";
 
 const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
@@ -29,6 +30,8 @@ export const clientAccountSchema = z.object({
   siteId: z.string().min(1).max(160),
   employeeId: z.string().regex(/^employee_[\da-f-]{36}$/i).nullable().optional(),
   selectedPlan: z.enum(["starter", "growth", "pro", "custom"]).nullable().optional(),
+  selectedTechnology: z.enum(themeTechnologies).optional(),
+  technologyRequest: z.string().max(500).optional(),
   selectedThemeId: z.string().max(120).nullable().optional(),
   isActive: z.boolean(),
   sessionVersion: z.string().uuid(),

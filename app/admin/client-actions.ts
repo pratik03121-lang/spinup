@@ -15,7 +15,10 @@ import {
 } from "@/lib/client/store";
 import type { ClientAccount } from "@/lib/client/types";
 import { SITE_URL } from "@/lib/site";
-import { planKeys, plans, themeTierOf } from "@/lib/sites/plans";
+import { getEmployeeAccount } from "@/lib/employee/store";
+import { launchIssues } from "@/lib/export/content";
+import { finalizeAccount } from "@/lib/client/store";
+import { compatible, technologyFor, planKeys, plans, themeTierOf } from "@/lib/sites/plans";
 import type { PlanKey } from "@/lib/sites/types";
 import { getSite, getTheme, updateSite } from "@/lib/sites/store";
 import type { ActionState } from "./actions";
@@ -74,9 +77,17 @@ export async function createClientAction(
     }
     const plan = plans[requestedPlan];
     const requestedThemeId = field(data, "themeId") || site.themeId;
+    if (!data.get("themeId")) return { ok:false, message:"Choose a theme for this client." };
+    if ((plan.key === "growth" || plan.key === "pro") && data.get("confirmation") !== requestedThemeId) {
+      return {ok:false,message:"Confirm the package, technology and selected design."};
+    }
     const selectedTheme = await getTheme(requestedThemeId);
     if (!selectedTheme) {
       return { ok: false, message: "Choose a valid theme for this client." };
+    }
+    const technology = technologyFor(plan.key, data.get("technology"));
+    if (!technology || !compatible(plan.key, selectedTheme, technology)) {
+      return { ok: false, message: "Select a technology and a compatible active theme." };
     }
     if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
       return {
@@ -85,6 +96,8 @@ export async function createClientAction(
       };
     }
 
+    const employeeId = field(data, "employeeId") || null;
+    if (employeeId && !(await getEmployeeAccount(employeeId))?.isActive) return {ok:false, message:"Select an active employee."};
     const manual = data.get("delivery") === "manual";
     const hash = await hashPassword(password);
     const now = new Date().toISOString();
@@ -93,7 +106,8 @@ export async function createClientAction(
       email,
       passwordHash: hash,
       siteId: site.id,
-      employeeId: null,
+      employeeId,
+      selectedTechnology: technology,
       selectedPlan: plan.key,
       selectedThemeId: selectedTheme.id,
       isActive: manual,
@@ -109,23 +123,7 @@ export async function createClientAction(
       createdAt: now,
       updatedAt: now,
     };
-    const saved = await createClientAccount(account);
-    await updateSite(site.id, (current) => ({
-      ...current,
-      plan: plan.key,
-      themeId: selectedTheme.id,
-      themeLocked: true,
-      ...(plan.onlineStore && !current.store
-        ? {
-            store: {
-              enabled: true,
-              currency: "USD",
-              gateways: ["stripe", "paypal"],
-              checkoutNote: "Configure live payment gateway keys before accepting orders.",
-            },
-          }
-        : {}),
-    }));
+    const saved = await finalizeAccount(account, site, false);
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`, "layout");
     if (manual) {
@@ -178,7 +176,7 @@ export async function updateClientAction(
     if (email === account.email) {
       await updateClientAccount(id, (current) => ({
         ...current,
-        siteId: site.id,
+        siteId: site.id, selectedPlan: site.plan, selectedTechnology: site.technology ?? "nextjs", selectedThemeId: site.themeId,
         ...(current.siteId !== site.id ? {
           launchStage: site.status === "published" ? "live" as const : "setup" as const,
           launchSubmittedAt: null,
@@ -200,7 +198,7 @@ export async function updateClientAction(
     const pending = await updateClientAccount(id, (current) => ({
       ...current,
       email,
-      siteId: site.id,
+      siteId: site.id, selectedPlan: site.plan, selectedTechnology: site.technology ?? "nextjs", selectedThemeId: site.themeId,
       ...(current.siteId !== site.id ? {
         launchStage: site.status === "published" ? "live" as const : "setup" as const,
         launchSubmittedAt: null,
@@ -369,10 +367,16 @@ export async function publishClientLaunchAction(
       account.launchSubmission.sections.map((section) => [section.sectionId, section]),
     );
     const publishedAt = new Date().toISOString();
-    const publishedSite = await updateSite(site.id, (current) => ({
+    const draft = data.has("stageDraft");
+    if (draft && site.status !== "draft") return {ok:false,message:"Only draft sites can receive staged changes."};
+    const theme = await getTheme(site.themeId);
+    if (!theme) return {ok:false,message:"Missing site theme."};
+    const publishedSite = await updateSite(site.id, (current) => {
+      if(current.updatedAt!==site.updatedAt) throw Error("The site changed. Refresh before continuing.");
+      const next: typeof current = {
       ...current,
-      status: "published",
-      publishedAt: current.publishedAt ?? publishedAt,
+      status: draft ? "draft" : "published",
+      publishedAt: draft ? current.publishedAt : current.publishedAt ?? publishedAt,
       pages: current.pages.map((page) => page.slug !== "home" ? page : {
         ...page,
         sections: page.sections.map((section) => {
@@ -408,7 +412,17 @@ export async function publishClientLaunchAction(
           };
         }),
       }),
-    }));
+      };
+      if (!draft) {
+        const issues = launchIssues(next,theme);
+        if (issues.length) throw Error("Stage edits and review Deployment & Export. "+issues.join(" · "));
+      }
+      return next;
+    });
+    if (draft) {
+      revalidatePath("/admin/sites/"+site.id);
+      return {ok:true,message:"Content staged. Review the draft before approving source."};
+    }
 
     await updateClientAccount(id, (current) => {
       if (current.launchStage !== "in_progress" || !current.launchSubmission) {

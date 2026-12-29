@@ -1,3 +1,4 @@
+import { Deployment } from "@/components/admin/deployment";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
@@ -13,7 +14,7 @@ import { clientsForSite } from "@/lib/client/store";
 import { defaultForms } from "@/lib/sites/forms";
 import { requireAdmin } from "@/lib/admin/auth";
 import { readInbox } from "@/lib/sites/store";
-import { customizeSiteTheme } from "@/app/admin/actions";
+import { customizeSiteTheme, arrangePage } from "@/app/admin/actions";
 import { deletePageAction, deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
 import { buildSeoReport } from "@/lib/sites/seo-report";
 import { planFor } from "@/lib/sites/plans";
@@ -39,6 +40,7 @@ const TABS = [
   { key: "seo", label: "SEO, AI & GEO" },
   { key: "report", label: "SEO report" },
   { key: "forms", label: "Forms & inbox" },
+  { key: "deployment", label: "Deployment & Export" },
   { key: "theme", label: "Design" },
 ] as const;
 
@@ -71,7 +73,7 @@ export default async function SiteEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[]; locked?: string | string[] }>;
+  searchParams: Promise<{ result?: string; tab?: string | string[]; locked?: string | string[] }>;
 }) {
   const { id } = await params;
   await requireAdmin();
@@ -116,7 +118,7 @@ export default async function SiteEditorPage({
             <span>
               {site.domains.length > 0 ? site.domains.join(" · ") : "No domain mapped"}
             </span>
-            <span>{theme.name}</span>
+            <span>{theme.name} · {site.technology === "wordpress-acf" ? "WordPress + ACF · Design simulation" : "React / Next.js"}</span>
             <span>{planFor(site).name} plan</span>
             <span>{site.pages.length} pages</span>
           </div>
@@ -173,6 +175,7 @@ export default async function SiteEditorPage({
       <ClientLaunchPanel accounts={clientAccounts} siteStatus={site.status} />
       <SiteDemoToggle siteId={site.id} isDemo={site.isDemo} />
 
+      {tab === "deployment" && <Deployment site={site} theme={theme} result={query.result}/>}
       {tab === "settings" && (
         <SiteSettingsForm site={site} themes={themes} media={media} />
       )}
@@ -224,6 +227,12 @@ export default async function SiteEditorPage({
                         <a href={href} className="admin-text-link" target="_blank" rel="noopener noreferrer">
                           View
                         </a>
+                        <form action={arrangePage} className="admin-actions">
+                          <input type="hidden" name="siteId" value={site.id}/><input type="hidden" name="pageId" value={page.id}/>
+                          <button className="admin-text-link" name="operation" value="up" aria-label="Move page up">↑</button>
+                          <button className="admin-text-link" name="operation" value="down" aria-label="Move page down">↓</button>
+                          <button className="admin-text-link" name="operation" value="copy" disabled={site.pages.length>=planFor(site).maxPages}>Copy</button>
+                        </form>
                         {page.slug !== "home" && (
                           <form action={deletePageAction} style={{ display: "inline" }}>
                             <input type="hidden" name="siteId" value={site.id} />

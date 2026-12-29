@@ -626,7 +626,7 @@ export function SiteSections({
   if (!page) return null;
   const cta = resolveCta(site);
   const hasOwnCta = page.sections.some((entry) => entry.type === "cta");
-  return <>{page.sections.map((section, index) => (
+  return <>{page.sections.filter(s=>!s.hidden).map((section, index) => (
       <SectionFrame key={section.id} palette={section.palette} first={index === 0} effects={{ ...theme.tokens.effects, ...section.effects }}>
       <SiteSectionBlock
         site={site}

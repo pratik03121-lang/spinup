@@ -1,3 +1,4 @@
+import { developmentStage } from "@/lib/export/content";
 import Link from "next/link";
 import { readClientAccounts } from "@/lib/client/store";
 import { readEmployeeAccounts } from "@/lib/employee/store";
@@ -14,7 +15,8 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export default async function AdminClientsPage() {
+export default async function AdminClientsPage({searchParams}: {searchParams:Promise<Record<string,string>>}) {
+  const q = await searchParams;
   const [accounts, sites, themes, employees] = await Promise.all([
     readClientAccounts(),
     readSites(),
@@ -42,6 +44,11 @@ export default async function AdminClientsPage() {
         </div>
       </header>
 
+      <form className="admin-actions">
+        {Object.entries({plan:["starter","growth","pro","custom"],technology:["nextjs","wordpress-acf"],employee:employees.map(e=>e.email),status:["active","inactive","setup","submitted","in_progress","live"]}).map(([key,values]) =>
+          <label key={key}>{key} <select name={key} defaultValue={q[key]} className="admin-input"><option value="">All</option>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
+        <button className="admin-button">Filter clients</button>
+      </form>
       <section className="admin-panel">
         <div className="admin-panel__head">
           <h2>Client accounts</h2>
@@ -66,6 +73,9 @@ export default async function AdminClientsPage() {
               <tbody>
                 {accounts.map((account) => {
                   const site = sitesById.get(account.siteId);
+                  if (q.plan && q.plan !== (site?.plan ?? "custom") || q.technology && q.technology !== (site?.technology ?? "nextjs") ||
+                    q.employee && q.employee !== employeesById.get(account.employeeId ?? "") ||
+                    q.status && q.status !== (account.isActive ? "active" : "inactive") && q.status !== account.launchStage) return null;
                   const theme = site ? themesById.get(site.themeId) : undefined;
                   const status = account.isActive
                     ? { label: "Active", className: "published" }
@@ -89,7 +99,7 @@ export default async function AdminClientsPage() {
                           ? employeesById.get(account.employeeId) ?? "Employee unavailable"
                           : "Master Admin"}
                       </td>
-                      <td data-label="Design">{theme?.name ?? "Theme unavailable"}</td>
+                      <td data-label="Design">{theme?.name ?? "Theme unavailable"}<small className="admin-table__sub">{site?.plan ?? "custom"} · {site?.technology ?? "nextjs"} · {account.launchStage} · {site && theme && developmentStage(site,theme,account.launchStage)}</small>{account.technologyRequest && <p>Migration request · {account.technologyRequest}</p>}</td>
                       <td data-label="Access">
                         <span className={`admin-pill admin-pill--${status.className}`}>{status.label}</span>
                       </td>

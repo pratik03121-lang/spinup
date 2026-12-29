@@ -1,5 +1,6 @@
 "use client";
 
+import { DesignPicker } from "@/components/design-picker";
 import { useActionState, useState } from "react";
 import { createClientAction, updateClientAction } from "@/app/admin/client-actions";
 import type { ActionState } from "@/app/admin/actions";
@@ -28,11 +29,11 @@ function SiteField({ sites, value }: { sites: Site[]; value?: string }) {
 export function CreateClientAccountForm({
   sites,
   themes,
-  initialSiteId,
+  employees, initialSiteId,
 }: {
   sites: Site[];
   themes: Theme[];
-  initialSiteId?: string;
+  employees: {id:string;name:string}[]; initialSiteId?: string;
 }) {
   const [state, action] = useActionState(createClientAction, initial);
   const defaultSite = sites.find((site) => site.id === initialSiteId);
@@ -56,6 +57,7 @@ export function CreateClientAccountForm({
           </div>
         </div>
         <div className="admin-form__grid">
+          <AdminField label="Assigned employee"><select name="employeeId" className="admin-input"><option value="">Master Admin</option>{employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></AdminField>
           <AdminField label="Client email" hint="Used as the client login username." wide>
             <input
               className="admin-input"
@@ -128,22 +130,7 @@ export function CreateClientAccountForm({
               ))}
             </select>
           </AdminField>
-          <AdminField label="Final theme for client" hint={`Showing ${availableThemes.length} theme${availableThemes.length === 1 ? "" : "s"} for ${limits.name}.`}>
-            <select
-              className="admin-input"
-              name="themeId"
-              value={themeId}
-              onChange={(event) => setThemeId(event.target.value)}
-              required
-            >
-              <option value="" disabled>Choose a theme…</option>
-              {availableThemes.map((theme) => (
-                <option key={theme.id} value={theme.id}>
-                  {theme.name} ({themeTierOf(theme)})
-                </option>
-              ))}
-            </select>
-          </AdminField>
+          <DesignPicker key={siteId + plan} themes={themes} plan={plan} value={themeId} select={setThemeId} business={sites.filter(s=>s.id===siteId).map(s=>s.clientName+" · "+s.business.name)[0]} />
           <AdminField label="Login delivery" wide>
             <select className="admin-input" name="delivery" defaultValue="email">
               <option value="email">Email login details via SMTP</option>
@@ -157,7 +144,7 @@ export function CreateClientAccountForm({
       </section>
       <div className="admin-form__footer">
         <FormStatus state={state} />
-        <SubmitButton pendingLabel="Creating…">Create client</SubmitButton>
+        <fieldset disabled={!themeId} style={{border:0,padding:0}}><SubmitButton pendingLabel="Creating…">Create client</SubmitButton></fieldset>
       </div>
     </form>
   );

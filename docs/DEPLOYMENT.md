@@ -388,6 +388,6 @@ Connect a PostgreSQL database to the project in Vercel Storage. Use a dedicated 
 
 The new client form supports manual activation without SMTP. Select manual delivery and share credentials privately. Email delivery requires SMTP_HOST, SMTP_PORT, SMTP_FROM, credentials where required, and the actual public NEXT_PUBLIC_SITE_URL. Failed delivery leaves the account pending.
 
-A configured database takes precedence over local client JSON. Existing local accounts are not automatically imported. With neither URL, local development keeps using JSON and Vercel rejects client writes. Only client account records, session versions, launch submissions and add-on requests move to PostgreSQL. Site and theme edits, publishing, inbox writes, uploads and admin password resets still need writable storage.
+A configured database takes precedence over local client JSON. Existing local accounts are not automatically imported. With neither URL, local development keeps using JSON and Vercel rejects client writes. PostgreSQL also stores employees, site and theme documents, lead inboxes and the site's export history. Media files and admin password resets still need writable storage. See the [migration and export notes](IMPLEMENTATION.md) for manual setup, platform limitations and the independent CMS storage model.
 
 To test against a disposable local PostgreSQL database, set DATABASE_URL to a local connection string using the postgres user at 127.0.0.1 and run `node --conditions=react-server --import tsx scripts/test-client-postgres.mjs`. Use Node 24.

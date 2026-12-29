@@ -1,5 +1,7 @@
 # Admin panel
 
+For technology selection, manual provisioning and approved source downloads, follow the [technology rollout guide](IMPLEMENTATION.md). To add the two WordPress starter designs, open **Themes → Add missing WordPress designs**. This adds missing IDs only.
+
 The master admin panel is a private, password-protected area at `/admin`. It lets an operator create client sites, edit every page and section, design themes, upload imagery, map domains and publish — without touching source code.
 
 When PostgreSQL is not configured, site, theme and account data is stored in these JSON documents:

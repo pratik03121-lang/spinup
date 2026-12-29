@@ -5,6 +5,8 @@ export type ClientAccount = {
   siteId: string;
   employeeId: string | null;
   selectedPlan?: "starter" | "growth" | "pro" | "custom" | null;
+  selectedTechnology?: import("../sites/plans").ThemeTechnology;
+  technologyRequest?: string;
   selectedThemeId?: string | null;
   isActive: boolean;
   sessionVersion: string;

@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -153,7 +153,7 @@ export async function uploadClientImageAction(
   _previous: ClientActionState,
   data: FormData,
 ): Promise<ClientActionState> {
-  await requireClient();
+  const session = await requireClient();
   try {
     const file = data.get("file");
     if (!(file instanceof File) || file.size === 0) {
@@ -167,7 +167,7 @@ export async function uploadClientImageAction(
       return { ok: false, message: "Use a WebP, AVIF, JPEG, PNG or SVG image." };
     }
 
-    const filename = `client-${randomUUID()}.${extension}`;
+    const filename = `client-${createHash("sha256").update(session.siteId).digest("hex").slice(0,24)}-${randomUUID()}.${extension}`;
     const directory = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(directory, { recursive: true });
     await fs.writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
@@ -203,7 +203,7 @@ export async function submitClientLaunchAction(
       if (title.length > 160 || body.length > 5000 || imageAlt.length > 300 || primaryLabel.length > 80 || secondaryLabel.length > 80) {
         return { ok: false, message: `The content in section ${index + 1} exceeds the allowed length.` };
       }
-      if (!validClientImagePath(image)) {
+      if (!validClientImagePath(image) || (image.startsWith("/uploads/") && !image.startsWith("/uploads/client-"+createHash("sha256").update(account.siteId).digest("hex").slice(0,24)+"-") && image !== section.image && !section.items?.some(item=>item.src===image) && !site.business.images.some(item=>item.src===image))) {
         return { ok: false, message: `Choose a valid uploaded image for section ${index + 1}.` };
       }
       sections.push({
@@ -265,4 +265,13 @@ export async function requestClientAddonAction(
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Add-on request could not be sent." };
   }
+}
+
+export async function requestTechnologyChange(data: FormData) {
+  const session = await requireClient();
+  const request = String(data.get("request") ?? "").trim();
+  if (!request || request.length > 500) throw Error("Describe your request in up to 500 characters.");
+  await updateClientAccount(session.id, current => ({ ...current, technologyRequest: request }));
+  revalidatePath("/client");
+  revalidatePath("/admin/clients");
 }

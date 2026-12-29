@@ -131,6 +131,10 @@ export type Theme = {
   industry?: import("./industry").Industry;
   tier?: ThemeTier;
   technology?: ThemeTechnology;
+  active?: boolean;
+  version?: string;
+  thumbnail?: string;
+  exportEnabled?: boolean;
   id: string;
   name: string;
   description: string;
@@ -220,6 +224,7 @@ export type SectionType =
 export type SectionLayout = "image-left" | "image-right" | "centered";
 
 export type SiteSection = {
+  hidden?: boolean;
   palette?: import("./design").Palette;
   effects?: import("./effects").Effects;
   heroStyle?: HeroStyle;
@@ -278,6 +283,9 @@ export type SiteSeo = {
 
 export type Site = {
   plan?: PlanKey;
+  technology?: ThemeTechnology;
+  deployment?: import("./deployment").Deployment;
+  exports?: { date: string; kind: string; revision: string }[];
   themeLocked?: boolean;
   store?: SiteStoreConfig;
   cta?: SiteCta;

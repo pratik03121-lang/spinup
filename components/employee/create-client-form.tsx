@@ -1,5 +1,6 @@
 "use client";
 
+import { DesignPicker } from "@/components/design-picker";
 import { useActionState, useState } from "react";
 import { createEmployeeClientAction } from "@/app/employee/client-actions";
 import type { EmployeeActionState } from "@/lib/employee/types";
@@ -14,7 +15,7 @@ export function CreateEmployeeClientForm({
   themes,
 }: {
   sites: { id: string; businessName: string; status: string; plan: PlanKey; themeId: string }[];
-  themes: { id: string; name: string; tier: ThemeTier }[];
+  themes: { id: string; name: string; technology?: import("@/lib/sites/plans").ThemeTechnology; industry?: import("@/lib/sites/types").Theme["industry"]; thumbnail?: string; active?: boolean; tier: ThemeTier }[];
 }) {
   const [state, action, pending] = useActionState(createEmployeeClientAction, initialState);
   const [siteId, setSiteId] = useState("");
@@ -101,25 +102,7 @@ export function CreateEmployeeClientForm({
       </select>
       <p className="employee-form__hint">{plans[plan].description}</p>
 
-      <label htmlFor="client-theme">Final theme for client</label>
-      <select
-        id="client-theme"
-        className="employee-input"
-        name="themeId"
-        value={themeId}
-        onChange={(event) => setThemeId(event.target.value)}
-        required
-      >
-        <option value="" disabled>Choose a theme…</option>
-        {matchingThemes.map((theme) => (
-          <option key={theme.id} value={theme.id}>
-            {theme.name} ({theme.tier})
-          </option>
-        ))}
-      </select>
-      <p className="employee-form__hint">
-        Showing {matchingThemes.length} theme{matchingThemes.length === 1 ? "" : "s"} for {plans[plan].name}. This theme will be locked as final for the client.
-      </p>
+      <DesignPicker employee key={siteId + plan} themes={themes} plan={plan} value={themeId} select={setThemeId} business={sites.find(s => s.id === siteId)?.businessName} />
 
       <label htmlFor="delivery">Login delivery</label>
       <select id="delivery" className="employee-input" name="delivery" defaultValue="email">
@@ -132,7 +115,7 @@ export function CreateEmployeeClientForm({
           {state.message}
         </p>
       )}
-      <button className="employee-button employee-button--primary" type="submit" disabled={pending}>
+      <button className="employee-button employee-button--primary" type="submit" disabled={pending || !themeId}>
         {pending ? "Creating client…" : "Create client"}
       </button>
     </form>

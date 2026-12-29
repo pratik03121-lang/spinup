@@ -13,7 +13,8 @@ import type { ClientAccount } from "@/lib/client/types";
 import { sendClientWelcomeEmail } from "@/lib/client/email";
 import { requireEmployee } from "@/lib/employee/auth";
 import type { EmployeeActionState } from "@/lib/employee/types";
-import { planKeys, plans, themeTierOf } from "@/lib/sites/plans";
+import { finalizeAccount } from "@/lib/client/store";
+import { compatible, technologyFor, planKeys, plans, themeTierOf } from "@/lib/sites/plans";
 import type { PlanKey } from "@/lib/sites/types";
 import { getSite, getTheme, updateSite } from "@/lib/sites/store";
 
@@ -52,9 +53,17 @@ export async function createEmployeeClientAction(
     }
     const plan = plans[requestedPlan];
     const requestedThemeId = String(data.get("themeId") ?? "").trim() || site.themeId;
+    if (!data.get("themeId")) return { ok:false, message:"Choose a theme for this client." };
+    if ((plan.key === "growth" || plan.key === "pro") && data.get("confirmation") !== requestedThemeId) {
+      return {ok:false,message:"Confirm the package, technology and selected design."};
+    }
     const selectedTheme = await getTheme(requestedThemeId);
     if (!selectedTheme) {
       return { ok: false, message: "Choose a valid theme for this client." };
+    }
+    const technology = technologyFor(plan.key, data.get("technology"));
+    if (!technology || !compatible(plan.key, selectedTheme, technology)) {
+      return { ok: false, message: "Select a technology and a compatible active theme." };
     }
     if (plan.tier !== "custom" && themeTierOf(selectedTheme) !== plan.tier) {
       return {
@@ -71,6 +80,7 @@ export async function createEmployeeClientAction(
       passwordHash: await hashPassword(password),
       siteId: site.id,
       employeeId: employee.id,
+      selectedTechnology: technology,
       selectedPlan: plan.key,
       selectedThemeId: selectedTheme.id,
       isActive: manual,
@@ -86,23 +96,7 @@ export async function createEmployeeClientAction(
       createdAt: now,
       updatedAt: now,
     };
-    const saved = await createEmployeeClientAccount(account);
-    await updateSite(site.id, (current) => ({
-      ...current,
-      plan: plan.key,
-      themeId: selectedTheme.id,
-      themeLocked: true,
-      ...(plan.onlineStore && !current.store
-        ? {
-            store: {
-              enabled: true,
-              currency: "USD",
-              gateways: ["stripe", "paypal"],
-              checkoutNote: "Configure live payment gateway keys before accepting orders.",
-            },
-          }
-        : {}),
-    }));
+    const saved = await finalizeAccount(account, site, true);
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`, "layout");
 

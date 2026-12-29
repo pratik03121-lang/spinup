@@ -14,6 +14,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
+  outputFileTracingIncludes: {
+    "/{api,client}/export/*": ["./app/globals.css","./app/sites/tenant.css","./app/sites/form-actions.ts","./tsconfig.json","./components/*.tsx","./components/site/*","./lib/*.ts","./lib/sites/*.ts","./public/images/*","./public/samples/*"],
+  },
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,

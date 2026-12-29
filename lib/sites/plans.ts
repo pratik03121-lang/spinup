@@ -125,12 +125,25 @@ export function themeTierOf(theme: { tier?: ThemeTier }): ThemeTier {
   return theme.tier ?? "1.0";
 }
 
-export function themesForPlan<T extends { tier?: ThemeTier; technology?: ThemeTechnology }>(themes: T[], plan: PlanKey, technology?: ThemeTechnology): T[] {
-  const tier = plans[plan]?.tier ?? "custom";
-  if (tier === "custom") return technology ? themes.filter((t) => !t.technology || t.technology === technology) : themes;
-  const byTier = themes.filter((theme) => themeTierOf(theme) === tier);
-  if (!technology || tier === "1.0") return byTier;
-  return byTier.filter((theme) => !theme.technology || theme.technology === technology);
+export const technologyLabels = { nextjs: "React + CMS", "wordpress-acf": "WordPress + ACF" };
+
+export function technologyFor(plan: PlanKey, value: unknown): ThemeTechnology | undefined {
+  if (!planKeys.includes(plan)) return undefined;
+  if (plan === "starter" || plan === "custom") return !value || value === "nextjs" ? "nextjs" : undefined;
+  return value === "nextjs" || value === "wordpress-acf" ? value : undefined;
+}
+
+type Classification = { tier?: ThemeTier; technology?: ThemeTechnology; active?: boolean };
+
+export function themesForPlan<T extends Classification>(themes: T[], plan: PlanKey, technology?: ThemeTechnology): T[] {
+  const target = technologyFor(plan, technology);
+  if (!target) return [];
+  return themes.filter(theme => theme.active !== false && (theme.technology ?? "nextjs") === target &&
+    (plan === "custom" || themeTierOf(theme) === plans[plan].tier));
+}
+
+export function compatible(plan: PlanKey, theme: Classification, technology?: ThemeTechnology) {
+  return themesForPlan([theme], plan, technology).length === 1;
 }
 
 export function isPageLimitReached(site: { plan?: PlanKey; pages: unknown[] }): boolean {

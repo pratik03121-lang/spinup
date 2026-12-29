@@ -25,6 +25,7 @@ export function ThemeCreateForm({ themes }: { themes: Theme[] }) {
           <AdminField label="Theme name">
             <input className="admin-input" name="name" required minLength={2} maxLength={60} />
           </AdminField>
+          <AdminField label="Export technology"><select className="admin-input" name="technology"><option value="nextjs">React + CMS</option><option value="wordpress-acf">WordPress + ACF</option></select></AdminField>
           <AdminField label="Package tier" hint="Controls which plans show this theme.">
             <select className="admin-input" name="tier" defaultValue="1.0">
               {themeTierKeys.map((tier) => (

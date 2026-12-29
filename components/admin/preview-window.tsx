@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 export function PreviewWindow({ id, themes }: { id: string; themes: { id: string; name: string }[] }) {
   const router = useRouter();
+  const employee = usePathname().startsWith("/employee/");
+  const prefix = employee ? "/employee/preview" : "/admin/preview";
   const viewport = Number(useSearchParams().get("width"));
   const [width, setWidth] = useState([390, 768].includes(viewport) ? viewport : 0);
   const [replay, setReplay] = useState(0);
   const index = themes.findIndex(t => t.id === id);
   function show(next: string) {
-    router.replace(`/admin/preview/${encodeURIComponent(next)}${width ? `?width=${width}` : ""}`);
+    router.replace(`${prefix}/${encodeURIComponent(next)}${width ? `?width=${width}` : ""}`);
   }
   return <main className="sample-window">
     <div className="sample-toolbar">
-      <Link href="/admin/themes" className="admin-button admin-button--small">← Themes</Link>
+      <Link href={employee?"/employee/demos":"/admin/themes"} className="admin-button admin-button--small">← Themes</Link>
       <div className="sample-picker">
         <button aria-label="Previous theme" onClick={() => show(themes[(index + themes.length - 1) % themes.length].id)}>‹</button>
         <select aria-label="Preview theme" value={id} onChange={e => show(e.target.value)}>
@@ -29,11 +31,11 @@ export function PreviewWindow({ id, themes }: { id: string; themes: { id: string
           <button key={name} aria-pressed={width === size} onClick={() => setWidth(Number(size))}>{name}</button>)}
         <button onClick={() => setReplay(n => n + 1)} aria-label="Restart preview" title="Restart preview">↻</button>
       </div>
-      <Link className="admin-button admin-button--small" href={`/admin/themes/${id}`}>Edit</Link>
-      <Link className="admin-button admin-button--small admin-button--primary" href={`/admin/sites/new?theme=${id}`}>Use design</Link>
+      {!employee && <Link className="admin-button admin-button--small" href={`/admin/themes/${id}`}>Edit</Link>}
+      {!employee && <Link className="admin-button admin-button--small admin-button--primary" href={`/admin/sites/new?theme=${id}`}>Use design</Link>}
     </div>
     <iframe key={`${id}-${replay}`} className="sample-frame" style={{ width: width || "100%" }}
-      title={`${themes[index].name} sample website`} src={`/admin/preview/${encodeURIComponent(id)}/site`} />
+      title={`${themes[index].name} sample website`} src={`${prefix}/${encodeURIComponent(id)}/site`} />
   </main>;
 }
 

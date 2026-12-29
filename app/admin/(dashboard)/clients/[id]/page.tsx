@@ -4,7 +4,7 @@ import { ClientAccountActions } from "@/components/admin/client-account-actions"
 import { EditClientAccountForm } from "@/components/admin/client-account-form";
 import { getClientAccount } from "@/lib/client/store";
 import { SITE_URL } from "@/lib/site";
-import { readSites } from "@/lib/sites/store";
+import { getTheme, readSites } from "@/lib/sites/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Manage client" };
@@ -47,6 +47,12 @@ export default async function AdminClientDetailsPage({ params }: { params: Promi
           <p className="admin-subtitle">Login URL: <code>{loginUrl}</code></p>
         </div>
       </header>
+      {assignedSite && <section className="admin-panel">
+        <h2>{assignedSite.clientName} · {assignedSite.business.name}</h2>
+        <p>{assignedSite.plan ?? "custom"} · {assignedSite.technology ?? "nextjs"} · {(await getTheme(assignedSite.themeId))?.name} · {account.launchStage}</p>
+        {account.technologyRequest && <p>Technology request · {account.technologyRequest}</p>}
+        <Link href={"/admin/sites/"+assignedSite.id+"?tab=deployment"}>Deployment &amp; export</Link>
+      </section>}
 
       <div className="admin-columns admin-client-columns">
         <EditClientAccountForm account={safeAccount} sites={sites} />

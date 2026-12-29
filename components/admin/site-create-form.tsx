@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DesignPicker } from "@/components/design-picker";
 import { useActionState } from "react";
 import { createSiteAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, SubmitButton } from "@/components/admin/fields";
@@ -45,7 +46,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               const key = e.target.value as Industry;
               setIndustry(key);
               setKind(industries[key].type);
-              setDesign(themes.find(t => t.industry === key)?.id ?? preset.id);
+              if (plan === "starter") setDesign(availableThemes.find(t => t.industry === key)?.id ?? design);
             }}>
               {industryKeys.map(key => <option key={key} value={key}>{industries[key].name}</option>)}
             </select>
@@ -80,19 +81,6 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               }}
               onBlur={(event) => setSlug(slugify(event.target.value))}
             />
-          </AdminField>
-          <AdminField label="Design theme" hint={`Showing ${availableThemes.length} theme${availableThemes.length === 1 ? "" : "s"} for ${limits.name}.`}>
-            <select className="admin-input" name="themeId" value={design} onChange={e => setDesign(e.target.value)} required>
-              {[true, false].map(match => {
-                const group = availableThemes.filter(t => (t.industry === industry) === match);
-                if (!group.length) return null;
-                return (
-                  <optgroup key={String(match)} label={match ? "Recommended" : "Other matching designs"}>
-                    {group.map(t => <option key={t.id} value={t.id}>{t.name} ({themeTierOf(t)})</option>)}
-                  </optgroup>
-                );
-              })}
-            </select>
           </AdminField>
           <AdminField label="Category">
             <input key={kind} className="admin-input" name="category" defaultValue={businessKinds[kind][1]} />
@@ -172,6 +160,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               {planKeys.map(key => <option key={key} value={key}>{plans[key].name}</option>)}
             </select>
           </AdminField>
+          <DesignPicker key={plan} themes={themes} plan={plan} value={design} select={setDesign}  />
           <AdminField
             label="Client domain"
             hint={limits.customDomains

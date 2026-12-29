@@ -106,7 +106,7 @@ const copy = {
   },
 };
 
-export function sampleFor(theme: Theme) {
+export function sampleFor(theme: Pick<Theme,"id"|"industry">) {
   const preset = Object.hasOwn(examples, theme.id) ? examples[theme.id] : undefined;
   const [name, style, index] = preset ?? ["Linden & Co.", theme.industry ?? "restaurant", 0];
   const industry: Industry = style === "flowers" ? "shops" : style === "repairs" ? "services" : style;

@@ -151,6 +151,12 @@ export function PageEditor({
                 <span className="admin-section__type">{SECTION_LABELS[section.type]}</span>
                 <span className="admin-section__title">{section.title || section.eyebrow || "Untitled section"}</span>
                 <span className="admin-section__controls" onClick={(event) => event.preventDefault()}>
+                  <button type="button" className="admin-text-link" onClick={() => updateSection(index,{hidden:!section.hidden})}>{section.hidden ? "Show" : "Hide"}</button>
+                  <button type="button" className="admin-text-link" onClick={() => {
+                    const sections = [...page.sections];
+                    sections.splice(index+1,0,{...structuredClone(section),id:makeSection(section.type).id});
+                    update({sections});
+                  }}>Copy</button>
                   <button type="button" className="admin-icon-button" onClick={() => moveSection(index, -1)} disabled={index === 0} aria-label="Move section up">↑</button>
                   <button type="button" className="admin-icon-button" onClick={() => moveSection(index, 1)} disabled={index === page.sections.length - 1} aria-label="Move section down">↓</button>
                   <button type="button" className="admin-icon-button admin-icon-button--danger" onClick={() => removeSection(index)} aria-label="Remove section">×</button>

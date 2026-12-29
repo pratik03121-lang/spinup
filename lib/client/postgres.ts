@@ -155,7 +155,26 @@ async function query<T>(run: (sql: ReturnType<typeof postgres>) => Promise<T>): 
   }
 }
 
+import { finalizeSite } from "./selection";
+import { compatible } from "../sites/plans";
+
 export const accounts = {
+  finalize: (account: ClientAccount, expected: Site, employee: boolean) => query(async sql =>
+    sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(190041, 719)`;
+      await tx`select pg_advisory_xact_lock(hashtextextended(${account.siteId}, 0))`;
+      const [row] = await tx`select site from spinup_private.sites where id = ${account.siteId} for update`;
+      const [assigned] = await tx`select id from spinup_private.clients where account->>'siteId' = ${account.siteId} limit 1`;
+      if (!row) throw new StoreConflict("Site unavailable.");
+      const next = siteSchema.parse(finalizeSite(siteSchema.parse(row.site), account, expected, employee, !!assigned));
+      const [design] = await tx`select theme from spinup_private.themes where id = ${next.themeId} for share`;
+      if (!design || !compatible(next.plan!, themeSchema.parse(design.theme), next.technology)) throw new StoreConflict("Design unavailable.");
+      await tx`insert into spinup_private.clients (id, email, account)
+        values (${account.id}, ${account.email.toLowerCase()}, ${JSON.stringify(account)}::text::jsonb)`;
+      await tx`update spinup_private.sites set site = ${JSON.stringify(next)}::text::jsonb where id = ${next.id}`;
+      return account;
+    })
+  ),
   list: () => query(async sql => {
     const rows = await sql`select account from spinup_private.clients order by account->>'createdAt', id`;
     return rows.map(row => clientAccountSchema.parse(row.account));
@@ -330,6 +349,12 @@ export const sitesStore = {
       });
       if (!dbParsed.success) {
         throw new StoreConflict(formatIssues(dbParsed.error.issues));
+      }
+      const before = siteSchema.parse(rows[index].site);
+      if (before.themeId !== parsed.data.themeId || before.technology !== parsed.data.technology || before.plan !== parsed.data.plan) {
+        const selection = { selectedTechnology: parsed.data.technology ?? "nextjs", selectedThemeId: parsed.data.themeId, selectedPlan: parsed.data.plan ?? "custom" };
+        await tx`update spinup_private.clients set account = account || ${JSON.stringify(selection)}::text::jsonb
+          where account->>'siteId' = ${id}`;
       }
       await tx`update spinup_private.sites set slug = ${parsed.data.slug},
         site = ${JSON.stringify(parsed.data)}::text::jsonb where id = ${id}`;

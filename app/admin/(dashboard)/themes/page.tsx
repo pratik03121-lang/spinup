@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import { deleteThemeAction, duplicateThemeAction } from "@/app/admin/actions";
+import { addWordPressCollection, deleteThemeAction, duplicateThemeAction } from "@/app/admin/actions";
 import { readSites, readThemes } from "@/lib/sites/store";
 import { fontStack } from "@/lib/sites/theme";
 import type { Theme } from "@/lib/sites/types";
@@ -20,7 +20,7 @@ function ThemeCard({ theme, usage }: { theme: Theme; usage: number }) {
   const full = t.heroStyle === "full";
   const split = t.heroStyle === "split";
   return (
-    <article className="admin-theme-card">
+    <article className="admin-theme-card"><small>{theme.technology === "wordpress-acf" ? "WordPress + ACF" : "React + CMS"} · {theme.active === false ? "Inactive" : "Active"}</small>
       <Link
         href={preview}
         prefetch={false}
@@ -102,9 +102,9 @@ function ThemeCard({ theme, usage }: { theme: Theme; usage: number }) {
 export default async function AdminThemesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ industry?: string; tier?: string }>;
+  searchParams: Promise<{ industry?: string; tier?: string; technology?: string; availability?: string }>;
 }) {
-  const { industry, tier } = await searchParams;
+  const { industry, tier, technology, availability } = await searchParams;
   const [themes, sites] = await Promise.all([readThemes(), readSites()]);
   const usage = new Map<string, number>();
   for (const site of sites) {
@@ -112,6 +112,7 @@ export default async function AdminThemesPage({
   }
   const activeTier = themeTierKeys.includes(tier as (typeof themeTierKeys)[number]) ? tier : undefined;
   const filtered = themes
+    .filter(t => (!technology || (t.technology ?? "nextjs") === technology) && (!availability || (t.active === false ? "inactive" : "active") === availability))
     .filter((t) => !activeTier || themeTierOf(t) === activeTier)
     .filter((t) => !industry || t.industry === industry)
     .sort((a, b) => Number(!!b.industry) - Number(!!a.industry));
@@ -127,6 +128,7 @@ export default async function AdminThemesPage({
           </p>
         </div>
         <div className="admin-actions">
+          <form action={addWordPressCollection}><button className="admin-button">Add missing WordPress designs</button></form>
           <Link href="/admin/themes/new" className="admin-button admin-button--primary">
             New theme
           </Link>
@@ -160,6 +162,13 @@ export default async function AdminThemesPage({
           );
         })}
       </nav>
+      <form className="admin-actions">
+        <input type="hidden" name="tier" value={activeTier ?? ""}/><input type="hidden" name="industry" value={industry ?? ""}/>
+        <select aria-label="Technology" name="technology" defaultValue={technology}><option value="">All technologies</option><option value="nextjs">React + CMS</option><option value="wordpress-acf">WordPress + ACF</option></select>
+        <select aria-label="Availability" name="availability" defaultValue={availability}><option value="">All statuses</option><option>active</option><option>inactive</option></select>
+        <button className="admin-button">Apply filters</button>
+      </form>
+      {!filtered.length && <p>No designs match these filters.</p>}
       <div className="admin-theme-grid">
         {filtered.map((theme) => (
           <ThemeCard key={theme.id} theme={theme} usage={usage.get(theme.id) ?? 0} />

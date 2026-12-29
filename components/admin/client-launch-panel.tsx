@@ -38,6 +38,7 @@ function LaunchControls({
             Publishing validates and applies this submitted home-page content, then marks the website live in the client dashboard.
           </p>
           <FormStatus state={publishState} />
+          <button className="admin-button" type="submit" name="stageDraft" value="yes">Apply to draft for review</button>
           <SubmitButton>Approve &amp; publish website</SubmitButton>
         </form>
       )}

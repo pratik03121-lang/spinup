@@ -1,3 +1,4 @@
+import { readClientAccounts } from "@/lib/client/store";
 import Link from "next/link";
 import { planFor } from "@/lib/sites/plans";
 import { readSites, readThemes } from "@/lib/sites/store";
@@ -5,11 +6,19 @@ import { readSites, readThemes } from "@/lib/sites/store";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sites & demos" };
 
-export default async function EmployeeDemosPage() {
+export default async function EmployeeDemosPage({searchParams}:{searchParams:Promise<Record<string,string>>}) {
+  const q = await searchParams;
+  const assigned = new Set((await readClientAccounts()).map(c=>c.siteId));
   const [allSites, themes] = await Promise.all([readSites(), readThemes()]);
   const themesById = new Map(themes.map((theme) => [theme.id, theme]));
   const sites = allSites
-    .filter((site) => site.status !== "archived")
+    .filter(site => site.status !== "archived" && (site.isDemo || !assigned.has(site.id)))
+    .filter(site => {
+      const theme = themesById.get(site.themeId);
+      return (!q.industry || theme?.industry===q.industry) && (!q.theme || theme?.name===q.theme) &&
+        (!q.plan || (site.plan ?? "custom")===q.plan) && (!q.technology || (site.technology ?? "nextjs")===q.technology) &&
+        (!q.availability || (site.isDemo ? "demo" : "available") === q.availability);
+    })
     .sort((a, b) => Number(b.isDemo) - Number(a.isDemo) || a.business.name.localeCompare(b.business.name));
 
   return (
@@ -18,9 +27,14 @@ export default async function EmployeeDemosPage() {
         <div>
           <p className="employee-eyebrow">Admin catalog</p>
           <h1>Sites &amp; demos</h1>
-          <p>All active sites created by the Master Admin are visible here as read-only previews.</p>
+          <p>Browse demos and available sites. WordPress previews simulate the design.</p>
         </div>
       </header>
+      <form className="employee-form">
+      {Object.entries({industry:themes.map(t=>t.industry),theme:themes.map(t=>t.name),technology:["nextjs","wordpress-acf"],plan:["starter","growth","pro","custom"],availability:["available","demo"]}).map(([name,list])=>
+        <label key={name}>{name} <select name={name} defaultValue={q[name]}><option value="">All</option>{Array.from(new Set(list)).map(v=>v && <option key={v}>{v}</option>)}</select></label>)}
+        <button className="employee-button">Filter demos</button>
+      </form>
       {sites.length === 0 ? (
         <section className="employee-panel">
           <p className="employee-empty">No sites have been created by the Master Admin yet.</p>
@@ -32,6 +46,7 @@ export default async function EmployeeDemosPage() {
             const plan = planFor(site);
             return (
               <article className="employee-demo-card" key={site.id}>
+                <img src={theme?.thumbnail || site.business.primaryImage} alt={site.business.primaryImageAlt} loading="lazy" style={{width:"100%",aspectRatio:2,objectFit:"cover"}}/>
                 <div className="employee-demo-card__body">
                   <p className="employee-eyebrow">{site.business.category}</p>
                   <h2>{site.business.name}</h2>
@@ -53,6 +68,8 @@ export default async function EmployeeDemosPage() {
                     Preview site ↗
                   </Link>
                 </div>
+              <p>{site.technology ?? "nextjs"} · {theme?.industry}</p>
+                {!site.isDemo && <Link href={"/employee/clients/new?site="+site.id}>Select site</Link>}
               </article>
             );
           })}
