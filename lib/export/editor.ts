@@ -1,6 +1,6 @@
 export const editor = `"use client";
 import {useState} from "react";
-import type {SectionType,Site,SitePage,SiteSection,Theme} from "@/lib/sites/types";
+import type {SectionType,Site,SiteImage,SitePage,SiteSection,Theme} from "@/lib/sites/types";
 
 type Document={site:Site;theme:Theme};
 const types:SectionType[]=["hero","text","gallery","menu","hours","location","faq","cta","contact","reviews"];
@@ -34,6 +34,12 @@ export default function Fields({initial,media}:{initial:Document;media:string[]}
   });
   const input=(label:string,value:string,onChange:(value:string)=>void,list?:string)=><label className="editor__field">{label}
     <input list={list} value={value} onChange={e=>onChange(e.target.value)}/></label>;
+  const defaultHeroSlides=(section:SiteSection):SiteImage[]=>{
+    const cover=section.image||doc.theme.tokens.heroImage||doc.site.business.primaryImage;
+    const coverAlt=section.imageAlt||(section.image?doc.site.business.primaryImageAlt:doc.theme.tokens.heroAlt||doc.site.business.primaryImageAlt);
+    return [{id:"hero-cover-"+section.id,src:cover,alt:coverAlt||"",caption:""},
+      ...doc.site.business.images.filter(image=>image.src!==cover).slice(0,4)];
+  };
   const moveSection=(index:number,direction:-1|1)=>{
     const target=index+direction;
     if(target<0 || target>=page.sections.length)return;
@@ -115,6 +121,33 @@ export default function Fields({initial,media}:{initial:Document;media:string[]}
             {section.image&&<img className="editor__image-preview" src={section.image} alt={section.imageAlt||""}/>}
             {input("Image alternative text",section.imageAlt||"",value=>updateSection(index,{imageAlt:value}))}
           </>}
+          {section.type==="hero" && <fieldset className="editor__slides">
+            <legend>Rotating banner photos</legend>
+            <p>Add two or more images. The banner changes every 5 seconds; use the arrows to arrange them.</p>
+            {(section.items?.length?section.items:defaultHeroSlides(section)).map((slide,slideIndex)=>{
+              const slides=section.items?.length?section.items:defaultHeroSlides(section);
+              const updateSlides=(next:SiteImage[])=>updateSection(index,{items:next});
+              return <div className="editor__slide" key={slide.id}>
+                {input("Slide "+(slideIndex+1)+" image path",slide.src,value=>updateSlides(slides.map((item,position)=>position===slideIndex?{...item,src:value}:item)),"assets")}
+                {slide.src&&<img className="editor__image-preview" src={slide.src} alt=""/>}
+                {input("Slide "+(slideIndex+1)+" alt text",slide.alt,value=>updateSlides(slides.map((item,position)=>position===slideIndex?{...item,alt:value}:item)))}
+                <div className="editor__toolbar">
+                  <button type="button" disabled={slideIndex===0} onClick={()=>{
+                    const next=[...slides];[next[slideIndex-1],next[slideIndex]]=[next[slideIndex],next[slideIndex-1]];updateSlides(next);
+                  }}>Move up</button>
+                  <button type="button" disabled={slideIndex===slides.length-1} onClick={()=>{
+                    const next=[...slides];[next[slideIndex+1],next[slideIndex]]=[next[slideIndex],next[slideIndex+1]];updateSlides(next);
+                  }}>Move down</button>
+                  <button type="button" onClick={()=>updateSlides(slides.filter((_,position)=>position!==slideIndex))}>Remove image</button>
+                </div>
+              </div>;
+            })}
+            <button type="button" onClick={()=>{
+              const slides=section.items?.length?section.items:defaultHeroSlides(section);
+              const src=media.find(path=>!slides.some(slide=>slide.src===path))||slides[0]?.src||doc.site.business.primaryImage;
+              updateSection(index,{items:[...slides,{id:crypto.randomUUID(),src,alt:"",caption:""}]});
+            }}>Add banner image</button>
+          </fieldset>}
           {section.type==="gallery" && <label className="editor__field">Gallery image paths (one per line)
             <textarea rows={4} value={(section.items||[]).map(item=>item.src).join("\\n")} onChange={e=>{
               const paths=e.target.value.split("\\n").filter(Boolean);
@@ -192,6 +225,8 @@ export const editorCss = `
 .editor__section>summary strong{flex:1}
 .editor__section-body{padding:1rem}
 .editor__image-preview{display:block;max-width:min(100%,24rem);max-height:14rem;object-fit:cover;border-radius:.5rem}
+.editor__slides{min-width:0;margin:1rem 0;padding:1rem;border:1px solid #d5e0da;border-radius:.65rem}
+.editor__slide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;margin:1rem 0;padding:1rem;background:#f6f8f6;border-radius:.5rem}
 .editor button,.tenant-site button.store-action{padding:.7rem 1rem;border:0;border-radius:.5rem;background:#145340;color:white;cursor:pointer;font:inherit}
 .editor button:disabled{opacity:.45;cursor:not-allowed}
 .editor a{color:#145340}

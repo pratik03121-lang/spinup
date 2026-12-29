@@ -2,6 +2,7 @@ import Image from "next/image";
 import { defaultLabels } from "@/lib/sites/labels";
 import { industryFor, catalogPage } from "@/lib/sites/industry";
 import { SectionFrame } from "./section-frame";
+import { HeroCarousel } from "./hero-carousel";
 import { SiteForms } from "./site-forms";
 import { SocialLinks } from "./social-links";
 import { defaultForms } from "@/lib/sites/forms";
@@ -18,7 +19,7 @@ import {
   getUpcomingSpecialHours,
 } from "@/lib/hours";
 import type { AnalyticsEvent } from "@/lib/analytics";
-import type { Site, SiteSection, Theme } from "@/lib/sites/types";
+import type { Site, SiteImage, SiteSection, Theme } from "@/lib/sites/types";
 
 type SectionProps = {
   site: Site;
@@ -123,11 +124,19 @@ function Hero({ site, section, theme, basePath, priority }: SectionProps) {
   const image = section.image || theme.tokens.heroImage || business.primaryImage;
   const imageAlt = section.imageAlt ?? (section.image ? "" : theme.tokens.heroImage ? theme.tokens.heroAlt : business.primaryImageAlt);
   const style = section.heroStyle ?? theme.tokens.heroStyle;
+  const supportsCarousel = theme.tier === "2.0" || theme.tier === "3.0";
+  const defaultSlides: SiteImage[] = [
+    { id: `hero-${section.id}`, src: image, alt: imageAlt ?? "", caption: "" },
+    ...business.images.filter((photo) => photo.src !== image).slice(0, 4),
+  ];
+  const slides = section.items && section.items.length > 1 ? section.items : defaultSlides;
 
   return (
     <section className={`t-hero t-hero--${style}`} id={section.id}>
-      {style !== "minimal" && <div className="t-hero__media">
-        <Image src={image} alt={imageAlt ?? ""} fill priority={priority} sizes="100vw" />
+      {(style !== "minimal" || supportsCarousel) && <div className="t-hero__media">
+        {supportsCarousel
+          ? <HeroCarousel slides={slides} priority={priority} />
+          : <Image src={image} alt={imageAlt ?? ""} fill priority={priority} sizes="100vw" />}
       </div>}
       <div className="t-hero__shade" aria-hidden="true" />
       <div className="t-shell t-hero__inner">
@@ -626,8 +635,10 @@ export function SiteSections({
   if (!page) return null;
   const cta = resolveCta(site);
   const hasOwnCta = page.sections.some((entry) => entry.type === "cta");
+  const defaultMotion = theme.tier === "2.0" || theme.tier === "3.0" ? "rise" : "none";
   return <>{page.sections.filter(s=>!s.hidden).map((section, index) => (
-      <SectionFrame key={section.id} palette={section.palette} first={index === 0} effects={{ ...theme.tokens.effects, ...section.effects }}>
+      <SectionFrame key={section.id} palette={section.palette} first={index === 0}
+        effects={{ ...theme.tokens.effects, ...section.effects, motion: section.effects?.motion ?? theme.tokens.effects?.motion ?? defaultMotion }}>
       <SiteSectionBlock
         site={site}
         section={section.type === "gallery" && !section.items?.length && page.seo?.galleryAlts

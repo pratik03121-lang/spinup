@@ -44,18 +44,26 @@ for (const [plan,tier,technology] of [["starter","1.0","nextjs"],["growth","2.0"
     assert(get("package.json"));
     assert.equal(!!get("app/online-shop/store.tsx"),plan==="pro");
     assert.equal(!!get("app/cms/page.tsx"),plan!=="starter");
+    assert(get("components/site/hero-carousel.tsx").includes("5000"));
+    assert(get("app/sites/tenant.css").includes("t-hero__controls"));
+    if(plan!=="starter") assert(get("app/cms/fields.tsx").includes("Rotating banner photos"));
   } else {
     assert(get("style.css").includes("Theme Name:"));
     assert(get("functions.php").includes("update_field"));
     assert(get("functions.php").includes("portable_page_blocks($page)"));
     assert(get("functions.php").includes("'post_content'=>wp_slash(portable_page_blocks($page))"));
     assert(get("functions.php").includes("isset($_POST['portable_migrate'])"));
+    assert(get("functions.php").includes("assets/hero-carousel.js"));
     assert(!get("functions.php").includes("field_portable_sections"));
     assert(get("page.php").includes("the_content()"));
     assert(get("page.php").includes("do_blocks($legacy)"));
+    assert(get("style.css").includes("portable-hero-carousel"));
+    assert(get("assets/hero-carousel.js").includes("5000"));
     const acf=JSON.parse(get("acf-json/group_portable_page.json"));
     assert.deepEqual(acf.fields.map(field=>field.name),["portable_title","portable_description","portable_noindex"]);
     assert.equal(!!get("products.csv"),plan==="pro");
+    const wordPressContent=JSON.parse(get("content.json"));
+    assert(wordPressContent.site.pages[0].sections.find(section=>section.type==="hero").items.length>=2);
   }
   if(plan!=="starter" && technology==="nextjs"){
     const cmsEditor=get("app/cms/fields.tsx");
@@ -63,6 +71,7 @@ for (const [plan,tier,technology] of [["starter","1.0","nextjs"],["growth","2.0"
     assert(cmsEditor.includes("Move down"));
     assert(cmsEditor.includes("Add section"));
     assert(cmsEditor.includes("Section type"));
+    assert(cmsEditor.includes("Rotating banner photos"));
   }
   await writeFile(join(dir,plan+"-"+technology+".zip"),Buffer.concat([...zip(archive)]));
   site.pages[0].sections[0].title="Changed after approval";

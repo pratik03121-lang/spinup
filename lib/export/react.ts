@@ -17,6 +17,7 @@ For CMS editions set CMS_PASSWORD to an independent random value generated with
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))".
 Visit /cms to sign in. Use the labeled page and section controls to edit text, images, buttons, SEO,
 navigation, business details and theme accent; add, duplicate, hide, reorder or remove sections.
+Edit hero banner photos in the Hero section; the slideshow rotates every five seconds and has pause and navigation controls.
 Use Advanced settings only for technical full-document edits. The editor validates the document before publishing.
 Upload PNG, JPEG, WebP or AVIF files up to 5 MB before editing. The editor stores converted images
 in SQLite. Choose the resulting path in the image field. Uploading reloads the editor, so save changes first.
@@ -33,7 +34,7 @@ Without a configured host there is no checkout. No merchant credentials are incl
 const renderer = [
   "app/globals.css","app/sites/tenant.css","app/sites/form-actions.ts","tsconfig.json",
   "components/site/motion.css",
-  ...["tenant-header","tenant-footer","tenant-sections","social-links","section-frame","site-forms"].map(n=>"components/site/"+n+".tsx"),
+  ...["tenant-header","tenant-footer","tenant-sections","hero-carousel","social-links","section-frame","site-forms"].map(n=>"components/site/"+n+".tsx"),
   ...["brand","mobile-nav","tracked-link","icons","open-status","json-ld"].map(n=>"components/"+n+".tsx"),
   "lib/types.ts","lib/hours.ts","lib/analytics.ts",
   ...["types","schema","deployment","theme","plans","cta","industry","effects","design","labels","forms","jsonld","seo","page-seo"].map(n=>"lib/sites/"+n+".ts")

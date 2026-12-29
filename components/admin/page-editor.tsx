@@ -210,6 +210,15 @@ export function PageEditor({
                   onChange={(image) => updateSection(index, { image })}
                   media={media}
                 />}
+                {section.type === "hero" && <GalleryField
+                  label="Rotating hero banner images"
+                  value={section.items ?? []}
+                  onChange={(items) => updateSection(index, { items })}
+                  media={media}
+                />}
+                {section.type === "hero" && <p className="admin-hint">
+                  Add two or more images to customize the banner. Tier 2.0 and 3.0 previews rotate images every 5 seconds; if no images are selected, the business photos are used when available.
+                </p>}
 
                 <div className="admin-form__grid">
                   {["hero", "text", "cta"].includes(section.type) && <AdminField label="Image alt text" wide>

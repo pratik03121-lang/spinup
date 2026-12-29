@@ -13,6 +13,7 @@ On a clean installation visit Tools → Import website. Import once to create pa
 The importer skips existing slugs. For an older installation, use its second action to convert untouched
 legacy sections into WordPress blocks; existing page content is left alone. Assign the front page and menu manually if needed.
 Open Pages and edit headings, copy, images, galleries and buttons with the standard WordPress block editor.
+Edit photos inside the Hero banner group; the slideshow rotates every five seconds and includes pause and navigation controls.
 Edit SEO title, description and indexing in the Website SEO fields. Imported pages are standalone copies;
 changes made later in this platform are not synced. Images are bundled in the theme assets directory,
 so keep that directory installed when editing image blocks or updating the theme.
@@ -36,6 +37,12 @@ export function wordpressContent(snapshot: Snapshot) {
       if (s.type==="hero") {
         if (!s.image && theme.tokens.heroImage) {s.image=theme.tokens.heroImage; s.imageAlt=theme.tokens.heroAlt;}
         if (!s.body?.length) s.body=[b.shortDescription];
+        if ((s.items?.length ?? 0)<2) {
+          const cover=s.image || theme.tokens.heroImage || b.primaryImage;
+          s.items=[{
+            id:"hero-"+s.id,src:cover,alt:s.imageAlt || (cover===theme.tokens.heroImage ? theme.tokens.heroAlt : b.primaryImageAlt) || "",caption:"",
+          },...b.images.filter(image=>image.src!==cover).slice(0,4)];
+        }
       }
       if (!s.body?.length && s.id==="story") s.body=b.description;
       if (!s.body?.length && s.type==="menu") s.body=[b.menu.intro];
@@ -103,7 +110,20 @@ function portable_page_blocks($page) {
       if (trim((string)$line) !== '') $inner .= portable_paragraph((string)$line);
     }
     $image = $section['image'] ?? ($type === 'hero' ? ($business['primaryImage'] ?? '') : '');
-    if ($image) $inner .= portable_image($image,$section['imageAlt'] ?? ($business['primaryImageAlt'] ?? ''));
+    $slides = (array)($section['items'] ?? []);
+    if ($type === 'hero' && count($slides) < 2) {
+      $slides = array_merge([['src'=>$image,'alt'=>$section['imageAlt'] ?? ($business['primaryImageAlt'] ?? '')]],
+        array_slice(array_values(array_filter((array)($business['images'] ?? []),function($photo) use ($image) {
+          return is_array($photo) && !empty($photo['src']) && $photo['src'] !== $image;
+        })),0,4));
+    }
+    if ($type === 'hero' && count($slides) > 1) {
+      $slideBlocks = '';
+      foreach ($slides as $slide) {
+        if (is_array($slide)) $slideBlocks .= portable_image($slide['src'] ?? '',$slide['alt'] ?? '');
+      }
+      $inner .= portable_block('group','<div class="wp-block-group portable-hero-carousel">'.$slideBlocks.'</div>',['className'=>'portable-hero-carousel']);
+    } elseif ($image) $inner .= portable_image($image,$section['imageAlt'] ?? ($business['primaryImageAlt'] ?? ''));
     if ($type === 'gallery') {
       foreach ((array)($section['items'] ?? $business['images'] ?? []) as $item) {
         if (is_array($item)) $inner .= portable_image($item['src'] ?? '',$item['alt'] ?? '');
@@ -169,6 +189,10 @@ function portable_page_blocks($page) {
     }
     if ($buttons !== '') $inner .= portable_block('buttons','<div class="wp-block-buttons">'.$buttons.'</div>');
     $class = 'block-'.$type;
+    if ($type === 'hero') {
+      $heroStyle = portable_data()['theme']['tokens']['heroStyle'] ?? 'full';
+      if (in_array($heroStyle,['full','split','minimal'],true)) $class .= ' block-hero--'.$heroStyle;
+    }
     $innerHtml = '<div class="wp-block-group '.$class.'">'.$inner.'</div>';
     $blocks .= portable_block('group',$innerHtml,['className'=>$class]);
   }
@@ -192,7 +216,12 @@ add_action('after_setup_theme', function() {
     add_theme_support('wc-product-gallery-lightbox');
   }
 });
-add_action('wp_enqueue_scripts',function(){ wp_enqueue_style('portable',get_stylesheet_uri(),[],filemtime(get_stylesheet_directory().'/style.css')); });
+add_action('wp_enqueue_scripts',function(){
+  wp_enqueue_style('portable',get_stylesheet_uri(),[],filemtime(get_stylesheet_directory().'/style.css'));
+  if (in_array(portable_data()['site']['plan'] ?? '',['growth','pro'],true)) {
+    wp_enqueue_script('portable-hero-carousel',get_template_directory_uri().'/assets/hero-carousel.js',[],'1.0',true);
+  }
+});
 add_filter('pre_get_document_title',function($title){
   return is_page() ? (get_post_meta(get_queried_object_id(),'portable_title',true) ?: $title) : $title;
 });
@@ -256,6 +285,98 @@ add_action('admin_menu',function(){
 });
 `;
 
+const heroCarouselScript = `(function(){
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduced&&"IntersectionObserver" in window){
+    const reveal=new IntersectionObserver(function(entries,observer){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}
+      });
+    },{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+    document.querySelectorAll("main .wp-block-group[class*='block-']:not(.block-hero)").forEach(function(section,index){
+      section.classList.add("portable-reveal");
+      section.style.setProperty("--reveal-delay",Math.min(index%4*80,240)+"ms");
+      reveal.observe(section);
+    });
+  }
+  document.querySelectorAll(".portable-hero-carousel").forEach(function(carousel){
+    const slides=Array.from(carousel.querySelectorAll(".wp-block-image"));
+    if(slides.length<2)return;
+    let active=0,paused=reduced,hovered=false,focused=false,timer=null;
+    const controls=document.createElement("div");
+    controls.className="portable-hero-controls";
+    controls.setAttribute("role","group");
+    controls.setAttribute("aria-label","Banner controls");
+    const dots=document.createElement("div");
+    dots.className="portable-hero-dots";
+    const indicators=slides.map(function(_,index){
+      const dot=document.createElement("button");
+      dot.type="button";
+      dot.className="portable-hero-dot";
+      dot.setAttribute("aria-label","Show banner image "+(index+1));
+      dot.addEventListener("click",function(){show(index);restart()});
+      dots.appendChild(dot);
+      return dot;
+    });
+    const makeButton=function(label,text,handler){
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="portable-hero-control";
+      button.setAttribute("aria-label",label);
+      button.textContent=text;
+      button.addEventListener("click",handler);
+      controls.appendChild(button);
+      return button;
+    };
+    makeButton("Previous banner image","‹",function(){show(active-1);restart()});
+    controls.appendChild(dots);
+    const pause=makeButton(paused?"Resume banner rotation":"Pause banner rotation",paused?"Play":"Pause",function(){
+      paused=!paused;
+      pause.textContent=paused?"Play":"Pause";
+      pause.setAttribute("aria-label",paused?"Resume banner rotation":"Pause banner rotation");
+      pause.setAttribute("aria-pressed",paused?"true":"false");
+      restart();
+    });
+    pause.setAttribute("aria-pressed",paused?"true":"false");
+    makeButton("Next banner image","›",function(){show(active+1);restart()});
+    function show(index){
+      active=(index+slides.length)%slides.length;
+      slides.forEach(function(slide,position){
+        const selected=position===active;
+        slide.classList.toggle("is-active",selected);
+        slide.setAttribute("aria-hidden",selected?"false":"true");
+        slide.setAttribute("role","group");
+        slide.setAttribute("aria-label","Image "+(position+1)+" of "+slides.length);
+      });
+      indicators.forEach(function(dot,position){
+        if(position===active)dot.setAttribute("aria-current","true");
+        else dot.removeAttribute("aria-current");
+      });
+    }
+    function restart(){
+      if(timer)window.clearInterval(timer);
+      timer=null;
+      if(!paused&&!hovered&&!focused&&!document.hidden)timer=window.setInterval(function(){show(active+1)},5000);
+    }
+    carousel.setAttribute("role","region");
+    carousel.setAttribute("aria-label","Featured photos");
+    carousel.setAttribute("aria-roledescription","carousel");
+    const hero=carousel.closest(".block-hero")||carousel;
+    hero.appendChild(controls);
+    carousel.classList.add("is-ready");
+    carousel.addEventListener("mouseenter",function(){hovered=true;restart()});
+    carousel.addEventListener("mouseleave",function(){hovered=false;restart()});
+    carousel.addEventListener("focusin",function(){focused=true;restart()});
+    carousel.addEventListener("focusout",function(event){
+      if(!carousel.contains(event.relatedTarget)){focused=false;restart()}
+    });
+    document.addEventListener("visibilitychange",restart);
+    show(0);
+    restart();
+  });
+})();
+`;
+
 const page = `<?php
 defined('ABSPATH') || exit;
 get_header();
@@ -283,12 +404,48 @@ body{margin:auto;color:${t.ink};background:${t.background};font:1.1rem/1.65 syst
 header,footer,main{width:min(90%,75rem);margin:auto}section,header,footer{padding:clamp(1rem,5vw,4rem) 0}
 nav ul{display:flex;gap:1rem;flex-wrap:wrap;list-style:none}h1,h2{font-size:clamp(2rem,5vw,5rem);font-family:${heading};font-weight:${t.headingWeight};line-height:1.1}
 img{max-width:100%;height:auto;border-radius:${radius}}section>img{max-height:70vh;object-fit:cover}
-@media(min-width:760px){.block-hero img{width:${t.heroStyle==="split"?"48%":"100%"};float:${t.heroStyle==="split"?"right":"none"}}section{display:flow-root}}
+main{padding-block:clamp(1rem,4vw,3rem)}
+.block-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-height:clamp(34rem,78vh,52rem);overflow:hidden;padding:clamp(3rem,8vw,7rem);border-radius:${radius};background:${t.darkBackground};color:${t.darkInk}}
+.block-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,${t.darkBackground}ee 0%,${t.darkBackground}aa 45%,${t.darkBackground}22 100%),linear-gradient(0deg,${t.darkBackground}99,transparent 58%)}
+.block-hero>.wp-block-group:not(.portable-hero-carousel),.block-hero>.wp-block-heading,.block-hero>.wp-block-paragraph,.block-hero>.wp-block-buttons{position:relative;z-index:1;max-width:48rem}
+.block-hero>.wp-block-group:not(.portable-hero-carousel){width:100%}
+.block-hero h1{max-width:12ch;margin:.25rem 0;font-size:clamp(3rem,8vw,7rem);line-height:.96;letter-spacing:-.04em;text-wrap:balance}
+.block-hero p{max-width:42rem;color:${t.darkInk}dd;font-size:clamp(1rem,1.4vw,1.2rem)}
+.block-hero .portable-hero-carousel{position:absolute!important;inset:0;z-index:-2;width:auto;height:100%;max-width:none;margin:0;padding:0;overflow:hidden;border-radius:inherit}
+.portable-hero-carousel .wp-block-image{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;transition:opacity 1s ease}
+.portable-hero-carousel .wp-block-image.is-active{opacity:1}
+.portable-hero-carousel .wp-block-image img{width:100%;height:100%;max-width:none;object-fit:cover;transform:scale(1.055);transition:transform 6s cubic-bezier(.2,.7,.2,1)}
+.portable-hero-carousel .wp-block-image.is-active img{transform:scale(1)}
+.portable-hero-carousel:not(.is-ready) .wp-block-image:not(:first-child){display:none}
+.block-hero--split{padding-right:54%}
+.block-hero--split .portable-hero-carousel{left:48%;border-radius:0 ${radius} ${radius} 0}
+.block-hero--minimal{max-width:75rem;min-height:clamp(28rem,60vh,42rem);margin-inline:auto}
+.portable-hero-controls{position:absolute;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2rem);z-index:3;display:flex;align-items:center;gap:.45rem;padding:.45rem;border:1px solid #ffffff55;border-radius:999px;background:#101b22a8;color:#fff;backdrop-filter:blur(14px)}
+.portable-hero-control,.portable-hero-dot{display:grid;place-items:center;min-width:2.5rem;min-height:2.5rem;border:1px solid #ffffff44;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.portable-hero-control:hover,.portable-hero-dot:hover{background:#ffffff33}
+.portable-hero-dots{display:flex;align-items:center;gap:.35rem}
+.portable-hero-dot{position:relative;min-width:.55rem;width:.55rem;min-height:.55rem;height:.55rem;padding:0;overflow:hidden}
+.portable-hero-dot[aria-current="true"]{width:1.8rem;border-color:${t.accent};background:${t.accent}}
+.portable-hero-dot[aria-current="true"]::after{content:"";position:absolute;inset:0;background:#ffffff55;transform:scaleX(0);transform-origin:left;animation:portable-progress 5s linear}
+.block-hero .portable-hero-controls{animation:portable-controls-in .6s .35s both}
+.block-hero .wp-block-buttons{gap:.65rem;margin-top:1.3rem}
+.block-hero .wp-block-button__link{padding:.9rem 1.4rem;border:1px solid ${t.accent};border-radius:${radius};background:${t.accent};color:${t.accentContrast};font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;text-decoration:none}
+.block-hero .wp-block-button__link:hover{transform:translateY(-2px);filter:brightness(1.08)}
+@media(min-width:760px){.block-hero--split{min-height:42rem}.block-hero--split .portable-hero-carousel{left:48%;width:52%}}
+@media(max-width:759px){.block-hero--split{min-height:42rem;padding:2rem 1.5rem 22rem}.block-hero--split .portable-hero-carousel{inset:45% 0 0;width:100%;border-radius:0 0 ${radius} ${radius}}}
+.portable-reveal{opacity:0;transform:translateY(1.25rem);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms),transform .8s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms)}
+.portable-reveal.is-visible{opacity:1;transform:translateY(0)}
 .block-gallery{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
 .block-gallery :is(h2,small,p){grid-column:1/-1}
 a{color:${t.accent}}.button{padding:.8em 1.2em;background:${t.accent};color:${t.accentContrast};border-radius:${radius}}
+@media(prefers-reduced-motion:no-preference){.block-hero>*:not(.portable-hero-carousel):not(.portable-hero-controls){animation:portable-rise .8s both}.block-hero>*:nth-child(2){animation-delay:.1s}.block-hero>*:nth-child(3){animation-delay:.2s}.block-hero>*:nth-child(4){animation-delay:.3s}}
+@media(prefers-reduced-motion:reduce){.portable-hero-carousel .wp-block-image,.portable-hero-carousel .wp-block-image img,.portable-reveal{transition:none!important;transform:none!important}.block-hero>*{animation:none!important}.portable-hero-dot[aria-current="true"]::after{animation:none!important}}
+@keyframes portable-rise{from{opacity:0;transform:translateY(1.1rem)}to{opacity:1;transform:translateY(0)}}
+@keyframes portable-controls-in{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:translateY(0)}}
+@keyframes portable-progress{to{transform:scaleX(1)}}
 `,
     "functions.php":functions,
+    "assets/hero-carousel.js":heroCarouselScript,
     "header.php":`<!doctype html><html <?php language_attributes(); ?>><head><meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width,initial-scale=1"><?php wp_head(); ?></head><body <?php body_class(); ?>><?php wp_body_open(); ?><header><?php if(has_custom_logo()) the_custom_logo(); elseif(!empty(portable_data()['site']['logo'])) echo '<img width="160" src="'.esc_url(portable_asset(portable_data()['site']['logo'])).'" alt="'.esc_attr(portable_data()['site']['business']['name']).'">'; else echo esc_html(portable_data()['site']['business']['name']); ?><nav aria-label="Main"><?php wp_nav_menu(['theme_location'=>'primary']); ?></nav></header><main>`,
     "footer.php":`</main><footer><?php echo esc_html(portable_data()['site']['footerText'] ?? get_bloginfo('name')); ?></footer><?php wp_footer(); ?></body></html>`,
     "index.php":"<?php get_header(); while(have_posts()): the_post(); the_title('<h1>','</h1>'); the_content(); endwhile; the_posts_navigation(); get_footer();",
