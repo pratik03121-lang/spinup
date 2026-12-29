@@ -1,3 +1,4 @@
+import { prepareIndustrySite } from "./layouts";
 import { createBlankSite } from "./factory";
 import { industries, type Industry } from "./industry";
 import type { Theme } from "./types";
@@ -37,6 +38,18 @@ const photos = {
 type Style = keyof typeof photos;
 type Sample = [string, Style, number];
 const examples: Record<string, Sample> = {
+  "saffron-table": ["Saffron Table", "restaurant", 0],
+  "forma-advisory": ["Forma Advisory", "services", 0],
+  "maple-roast": ["Maple Roast", "cafe", 0],
+  "linen-room": ["Linen Room", "shops", 0],
+  "orchard-supply": ["Orchard Supply", "retail", 0],
+  "afterglow-cellar": ["Afterglow Cellar", "bar", 0],
+  "olive-terrace": ["Olive Terrace", "restaurant", 1],
+  "meridian-works": ["Meridian Works", "services", 1],
+  "daybreak-coffee": ["Daybreak Coffee", "cafe", 1],
+  "thread-avenue": ["Thread Avenue", "shops", 1],
+  "harvest-basket": ["Harvest Basket", "retail", 1],
+  "copper-hour": ["Copper Hour", "bar", 1],
   "grove-editorial": ["Juniper Table", "restaurant", 2],
   "midnight-brass": ["Brass & Rye", "bar", 0],
   "paper-and-ink": ["Folio", "shops", 1],
@@ -120,7 +133,7 @@ export function sampleSite(theme: Theme) {
   const sample = sampleFor(theme);
   const { name, kind, category, images, cover, intro, story, items } = sample;
   const profile = industries[kind];
-  const site = createBlankSite({ clientName: name, slug: "sample", themeId: theme.id, existingSlugs: [],
+  const site = createBlankSite({ clientName: name, slug: "sample", themeId: theme.id, plan: theme.tier==="3.0"?"pro":theme.tier==="2.0"?"growth":"starter", existingSlugs: [],
     schemaType: profile.type, category, city: "Portland", neighbourhood: "Pearl District", region: "OR",
     street: "125 Example Avenue", postalCode: "97209", timezone: "America/Los_Angeles", phone: "(503) 555-0142" });
   site.hideCredit = true;
@@ -156,5 +169,7 @@ export function sampleSite(theme: Theme) {
     const cta = page.sections.find(s => s.type === "cta");
     if (cta) Object.assign(cta, { image: images.at(-1)?.src, imageAlt: images.at(-1)?.alt });
   }
+  site.technology=theme.technology ?? "nextjs";
+  if (site.plan!=="starter") prepareIndustrySite(site,true);
   return site;
 }

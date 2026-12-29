@@ -184,7 +184,7 @@ export function SiteSettingsForm({
         </p>
       </section>
 
-      <section className="admin-form__section">
+      <section id="cta" className="admin-form__section">
         <div className="admin-form__head">
           <h2>Required CTA band</h2>
           <p>Every page gets a call to action. Pages that already contain their own CTA section keep that design; all other pages receive this band above the forms.</p>

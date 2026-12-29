@@ -5,6 +5,8 @@ import path from "node:path";
 import { defaultLabels } from "@/lib/sites/labels";
 import { formsSchema } from "@/lib/sites/forms";
 import { changeInbox } from "@/lib/sites/store";
+import { prepareIndustrySite, orderHome, layouts } from "@/lib/sites/layouts";
+import type { Industry } from "@/lib/sites/industry";
 import { launchIssues } from "@/lib/export/content";
 import { applyDesign, clientsForSite } from "@/lib/client/store";
 import { cookies } from "next/headers";
@@ -313,6 +315,7 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
     });
 
     site.technology = technology;
+    if (plan.key==="growth" || plan.key==="pro") prepareIndustrySite(site);
     await upsertSite(site);
     revalidatePath("/admin/sites");
     revalidatePath("/admin");
@@ -993,6 +996,9 @@ export async function createThemeAction(_prev: ActionState, formData: FormData):
     const theme = createBlankTheme(name, description, preset, requestedTier as ThemeTier);
     const tech = formData.get("technology");
     if (tech !== "nextjs" && tech !== "wordpress-acf" || requestedTier === "1.0" && tech !== "nextjs") return { ok: false, message: "Basic uses Next.js. Choose a compatible technology." };
+    const industry=field(formData,"industry");
+    if(industry && !Object.hasOwn(layouts,industry)) return {ok:false,message:"Select a supported industry."};
+    if(industry) theme.industry=industry as Industry;
     theme.technology = tech;
     theme.id = await uniqueThemeId(name);
     await upsertTheme(theme);
@@ -1155,6 +1161,19 @@ export async function arrangePage(data: FormData) {
       const to = index+(action==="up"?-1:1);
       if (to>=0 && to<pages.length) pages.splice(to,0,...pages.splice(index,1));
     }
+    return site;
+  });
+  revalidatePath("/admin/sites/"+id);
+}
+
+export async function applyIndustryLayout(data:FormData) {
+  await assertAdmin();
+  const id=field(data,"siteId");
+  const key=field(data,"layout") as Industry;
+  if (!Object.hasOwn(layouts,key)) throw Error("Choose an industry layout.");
+  await updateSite(id,site=>{
+    if(site.status!=="draft" || site.updatedAt!==field(data,"version")) throw Error("Refresh the draft before reordering.");
+    orderHome(site,key);
     return site;
   });
   revalidatePath("/admin/sites/"+id);

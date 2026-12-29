@@ -353,7 +353,7 @@ function buildDefaultPages(name: string, business: SiteBusiness, plan: PlanKey =
         title: "Shop",
         slug: "shop",
         seoTitle: `Shop ${name} | Online Store`.slice(0, 80),
-        seoDescription: `Shop products online from ${name} in ${where}. Secure checkout with supported payment gateways.`.slice(0, 180),
+        seoDescription: `Shop products online from ${name} in ${where}. Explore the range and contact us for availability and order details.`.slice(0, 180),
         showInNav: true,
         sections: [
           section("shop-hero", "hero", { title: `Shop ${name}`, primaryHref: "@catalog", secondaryHref: "@contact" }),
@@ -362,8 +362,8 @@ function buildDefaultPages(name: string, business: SiteBusiness, plan: PlanKey =
       },
       {
         id: "page_collections",
-        title: "Collections",
-        slug: "collections",
+        title: profile.slug === "collections" ? "Featured collections" : "Collections",
+        slug: profile.slug === "collections" ? "featured-collections" : "collections",
         seoTitle: `${name} Collections | Online Store`.slice(0, 80),
         seoDescription: `Explore curated product collections available in the ${name} online store.`.slice(0, 180),
         showInNav: true,

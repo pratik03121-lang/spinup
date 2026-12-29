@@ -115,7 +115,7 @@ function Fields({ context, media, page, pages, update, suggestions }: Props & {
       {issues.map(issue => <div key={issue}>• {issue}</div>)}
     </div>
     <details className="seo-details">
-      <summary>On-page headings, AI search &amp; GEO</summary>
+      <summary>On-page headings, GEO &amp; AEO</summary>
       <p className="admin-hint">Use a short answer grounded in real business information. When enabled, the answer and source appear above the forms and in WebPage JSON-LD.</p>
       <div className="admin-form__grid">
         {page.sections.filter(s => s.type === "hero").map(hero => <div key={hero.id} className="admin-field--wide admin-form__grid">
@@ -136,7 +136,7 @@ function Fields({ context, media, page, pages, update, suggestions }: Props & {
         <AdminField label="Customer question or answer heading" wide>
           <input className="admin-input" maxLength={160} disabled={!plan.geoAnswers} value={seo.answerHeading ?? ""} onChange={e => set({ answerHeading: e.target.value })} />
         </AdminField>
-        <AdminField label="GEO answer" wide>
+        <AdminField label="GEO / AEO answer" wide>
           <textarea rows={4} disabled={!plan.geoAnswers} className="admin-input admin-textarea" maxLength={700} value={seo.answer ?? ""} onChange={e => set({ answer: e.target.value })} />
         </AdminField>
         <AdminField label="Verified source URL">
@@ -190,7 +190,7 @@ export function PageSeo({ context, page, media, update }: Props & { page: SitePa
   const suggestions = useSuggestions(context);
   const plan = planFor(context.site);
   return <section id="seo" className="admin-form__section">
-    <h2>SEO, AI &amp; GEO</h2>
+    <h2>SEO, AI, GEO &amp; AEO</h2>
     <Notice ai={context.ai && plan.aiSeo} geo={plan.geoAnswers} planName={plan.name} />
     <p role="status">{suggestions.progress || suggestions.error}</p>
     <Fields context={context} page={page} pages={context.site.pages} media={media} update={update} suggestions={suggestions} />
@@ -219,7 +219,7 @@ export function SiteSeo({ context, media }: Props) {
   }
   return <div className="admin-form">
     <section className="admin-form__section">
-      <div className="admin-form__head"><h2>SEO, AI &amp; GEO</h2><span>{pages.length} pages</span></div>
+      <div className="admin-form__head"><h2>SEO, AI, GEO &amp; AEO</h2><span>{pages.length} pages</span></div>
       <details className="seo-details">
         <summary>Local SEO &amp; discovery checklist</summary>
         <p>{context.site.business.name} · {context.site.business.schemaType} · {context.site.business.address.city}, {context.site.business.address.region}</p>

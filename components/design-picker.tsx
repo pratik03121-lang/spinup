@@ -6,11 +6,11 @@ import { useState } from "react";
 import { plans, technologyLabels, themeTechnologies, themesForPlan, type PlanKey, type ThemeTechnology, type ThemeTier } from "@/lib/sites/plans";
 
 type Design = { id: string; name: string; industry?: Theme["industry"]; tier?: ThemeTier; technology?: ThemeTechnology; active?: boolean; thumbnail?: string };
-export function DesignPicker({ themes, plan, value, select, initial, business, employee }: {
-  themes: Design[]; plan: PlanKey; value: string; select: (id: string) => void; initial?: ThemeTechnology; business?: string; employee?: boolean;
+export function DesignPicker({ themes, plan, value, select, initial, business, employee, recommended, preferred }: {
+  themes: Design[]; plan: PlanKey; value: string; select: (id: string) => void; initial?: ThemeTechnology; business?: string; employee?: boolean; recommended?: string; preferred?: string;
 }) {
   const [technology, setTechnology] = useState(initial);
-  const [industry, setIndustry] = useState("");
+  const [industry, setIndustry] = useState((plan==="growth" || plan==="pro") ? recommended ?? "" : "");
   const options = themesForPlan(themes, plan, technology);
   const filtered = options.filter(t => !industry || t.industry === industry);
   const chosen = filtered.find(t => t.id === value);
@@ -19,7 +19,9 @@ export function DesignPicker({ themes, plan, value, select, initial, business, e
     {advanced && <fieldset><legend>Which technology do you prefer for your website?</legend>
       <div className="design-options">{themeTechnologies.map(key => <label key={key}>
         <input type="radio" name="technology" required value={key} checked={technology === key}
-          onChange={() => { setTechnology(key); setIndustry(""); select(""); }} />
+          onChange={() => { setTechnology(key);
+            const options=themesForPlan(themes,plan,key);
+            select(!technology && options.some(t=>t.id===preferred && (!industry || t.industry===industry)) ? preferred! : ""); }} />
         <strong><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={logos[key]}/></svg> {technologyLabels[key]}</strong>
         <small>{key === "nextjs" ? "Next.js components, responsive rendering and an independent CMS." : "Custom PHP theme, editable fields and the WordPress dashboard."}
         {plan === "pro" && (key === "nextjs" ? " · External checkout required" : " · WooCommerce")}</small>

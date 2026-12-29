@@ -1,5 +1,6 @@
 "use client";
 
+import { industries, industryKeys } from "@/lib/sites/industry";
 import { useActionState } from "react";
 import { createThemeAction, type ActionState } from "@/app/admin/actions";
 import { AdminField, FormStatus, SubmitButton } from "@/components/admin/fields";
@@ -25,6 +26,7 @@ export function ThemeCreateForm({ themes }: { themes: Theme[] }) {
           <AdminField label="Theme name">
             <input className="admin-input" name="name" required minLength={2} maxLength={60} />
           </AdminField>
+          <AdminField label="Industry"><select name="industry" className="admin-input"><option value="">Use preset or general</option>{industryKeys.map(key=><option key={key} value={key}>{industries[key].name}</option>)}</select></AdminField>
           <AdminField label="Export technology"><select className="admin-input" name="technology"><option value="nextjs">React + CMS</option><option value="wordpress-acf">WordPress + ACF</option></select></AdminField>
           <AdminField label="Package tier" hint="Controls which plans show this theme.">
             <select className="admin-input" name="tier" defaultValue="1.0">

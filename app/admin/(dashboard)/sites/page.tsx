@@ -94,7 +94,7 @@ export default async function AdminSitesPage({
                       </Link>
                       <span className="admin-table__sub">{site.clientName}</span>
                     </td>
-                    <td>{theme?.name ?? "Missing theme"}<small className="admin-table__sub">{site.technology ?? "nextjs"} · {theme && developmentStage(site,theme,accounts.find(c=>c.siteId===site.id)?.launchStage)}</small></td>
+                    <td><Link href={"/admin/sites/"+site.id+"?tab=layout"} className="admin-text-link">{theme?.name ?? "Missing theme"} · Layout &amp; CTA</Link><small className="admin-table__sub">{site.technology ?? "nextjs"} · {theme && developmentStage(site,theme,accounts.find(c=>c.siteId===site.id)?.launchStage)}</small></td>
                     <td>
                       <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
                       {site.isDemo && <span className="admin-pill admin-pill--published">Employee demo</span>}

@@ -160,7 +160,7 @@ export function SiteCreateForm({ themes, initialTheme }: { themes: Theme[]; init
               {planKeys.map(key => <option key={key} value={key}>{plans[key].name}</option>)}
             </select>
           </AdminField>
-          <DesignPicker key={plan} themes={themes} plan={plan} value={design} select={setDesign}  />
+          <DesignPicker key={plan+industry} themes={themes} plan={plan} value={design} select={setDesign} recommended={industry} preferred={initialTheme} />
           <AdminField
             label="Client domain"
             hint={limits.customDomains

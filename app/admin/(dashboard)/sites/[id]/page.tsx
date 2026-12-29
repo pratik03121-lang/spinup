@@ -1,3 +1,6 @@
+import { layouts } from "@/lib/sites/layouts";
+import { industryFor, industryKeys } from "@/lib/sites/industry";
+import { applyIndustryLayout } from "@/app/admin/actions";
 import { Deployment } from "@/components/admin/deployment";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,7 +40,8 @@ const TABS = [
   { key: "settings", label: "Settings" },
   { key: "business", label: "Business" },
   { key: "pages", label: "Pages" },
-  { key: "seo", label: "SEO, AI & GEO" },
+  { key: "layout", label: "Industry layout & CTA" },
+  { key: "seo", label: "SEO, AI, GEO & AEO" },
   { key: "report", label: "SEO report" },
   { key: "forms", label: "Forms & inbox" },
   { key: "deployment", label: "Deployment & Export" },
@@ -176,6 +180,48 @@ export default async function SiteEditorPage({
       <SiteDemoToggle siteId={site.id} isDemo={site.isDemo} />
 
       {tab === "deployment" && <Deployment site={site} theme={theme} result={query.result}/>}
+      {tab === "layout" && <div className="admin-columns">
+        <section className="admin-panel">
+          <h2>Home page layout</h2>
+          <p>{theme.name} · {industryFor(site.business.schemaType).name}</p>
+          <p>Reorder existing sections without replacing text, images or links. Set business type under Business and change design in Settings.</p>
+          <form action={applyIndustryLayout} className="admin-form">
+            <input type="hidden" name="siteId" value={site.id}/>
+            <input type="hidden" name="version" value={site.updatedAt}/>
+            <fieldset disabled={site.status!=="draft"} className="admin-form">
+              <legend>Choose a section order</legend>
+              {industryKeys.map(key=><label key={key} className="admin-check">
+                <input required name="layout" type="radio" value={key}/>
+                <span><strong>{layouts[key].label}</strong><small className="admin-table__sub">Hero → {layouts[key].order.join(" → ")} → CTA</small></span>
+              </label>)}
+              <button className="admin-button admin-button--primary">Apply to draft</button>
+            </fieldset>
+            {site.status!=="draft" && <p>Only drafts can be rearranged here.</p>}
+          </form>
+        </section>
+        <section className="admin-panel">
+          <h2>Search visibility &amp; actions</h2>
+          <p>Review each page before publishing. Verify answers against business facts and link to an authoritative source where available.</p>
+          <nav className="admin-actions">
+            <Link className="admin-button" href="?tab=settings#cta">Edit site CTA</Link>
+            <Link className="admin-button" href="?tab=business">Location &amp; FAQs</Link>
+            <Link className="admin-button" href="?tab=seo">SEO &amp; answers</Link>
+            <Link className="admin-button" href="?tab=report">SEO report</Link>
+          </nav>
+          <ul className="admin-page-list">{site.pages.map(p=>{
+            const answer=p.seo?.showAnswer && p.seo.answer?.trim();
+            const active=p.sections.filter(s=>!s.hidden);
+            const local=active.find(s=>s.type==="cta");
+            return <li key={p.id} className="admin-page-row"><div>
+              <Link className="admin-text-link" href={"/admin/sites/"+site.id+"/pages/"+p.id+"#seo"}>{p.title} ↗</Link>
+              <p>{p.seoTitle}</p>
+              <small>{p.seo?.noIndex?"Noindex":"Indexable when live"} · {p.seo?.focus || "Set focus keyword"} · {active.filter(s=>s.type==="hero").length} hero</small>
+              <p>{answer?"Answer visible":p.seo?.answer?"Answer draft":"No answer"}{answer && p.seo?.sourceUrl?" · Source linked":""}
+              {active.some(s=>s.type==="faq")?" · "+site.business.faqs.length+" FAQs":""} · {local?"Page CTA":p.sections.some(s=>s.type==="cta")?"CTA hidden":site.cta?.enabled===false?"CTA disabled":"Site CTA"}</p>
+            </div></li>;
+          })}</ul>
+        </section>
+      </div>}
       {tab === "settings" && (
         <SiteSettingsForm site={site} themes={themes} media={media} />
       )}
