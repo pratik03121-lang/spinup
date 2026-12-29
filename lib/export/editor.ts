@@ -1,56 +1,164 @@
 export const editor = `"use client";
 import {useState} from "react";
-import type {Site,Theme} from "@/lib/sites/types";
+import type {SectionType,Site,SitePage,SiteSection,Theme} from "@/lib/sites/types";
 
 type Document={site:Site;theme:Theme};
+const types:SectionType[]=["hero","text","gallery","menu","hours","location","faq","cta","contact","reviews"];
+const labels:Record<SectionType,string>={hero:"Hero",text:"Text and image",gallery:"Gallery",menu:"Menu or services",hours:"Opening hours",location:"Location",faq:"FAQs",cta:"Call to action",contact:"Contact",reviews:"Reviews"};
+
 export default function Fields({initial,media}:{initial:Document;media:string[]}) {
   const [source,setSource]=useState(JSON.stringify(initial,null,2));
-  const [index,choose]=useState(0);
+  const [pageId,setPageId]=useState(initial.site.pages[0]?.id ?? "");
+  const [newType,setNewType]=useState<SectionType>("text");
   let doc:Document;
-  const advanced=<details><summary>Advanced settings and full document</summary>
-    <textarea aria-label="Website document" rows={24} value={source} onChange={e=>setSource(e.target.value)}/></details>;
-  const hidden=<input type="hidden" name="document" value={source}/>;
-  try {doc=JSON.parse(source);if(!doc.site?.business || !Array.isArray(doc.site.pages) || !doc.site.pages.length || doc.site.pages.some(p=>!Array.isArray(p?.sections) || p.sections.some(s=>!s || (s.body && !Array.isArray(s.body)))))throw Error();}
-  catch {return <>{hidden}<p>Check the document format.</p>{advanced}</>;}
-  const {site}=doc;
-  const page=site.pages[index] ?? site.pages[0];
-  const save=()=>setSource(JSON.stringify(doc,null,2));
-  const edit=(label:string,value:string,apply:(value:string)=>void,list?:string)=><label>{label}
-    <input list={list} value={value} onChange={e=>{apply(e.target.value);save()}}/></label>;
+  try {
+    const parsed=JSON.parse(source) as Document;
+    if(!parsed.site?.business || !parsed.theme?.tokens || !Array.isArray(parsed.site.pages) || !parsed.site.pages.length ||
+      parsed.site.pages.some(p=>!Array.isArray(p?.sections) || p.sections.some(s=>!s || !types.includes(s.type)))) throw Error();
+    doc=parsed;
+  } catch {
+    return <><input type="hidden" name="document" value={source}/><p role="alert">The document has invalid JSON or page data. Correct it in Advanced settings to continue.</p>
+      <details open><summary>Advanced settings</summary><textarea aria-label="Website document" rows={24} value={source} onChange={e=>setSource(e.target.value)}/></details></>;
+  }
+  const page=doc.site.pages.find(p=>p.id===pageId) ?? doc.site.pages[0];
+  const update=(change:(draft:Document)=>void)=>{
+    const next=structuredClone(doc);
+    change(next);
+    setSource(JSON.stringify(next,null,2));
+  };
+  const updatePage=(patch:Partial<SitePage>)=>update(draft=>{
+    draft.site.pages=draft.site.pages.map(item=>item.id===page.id?{...item,...patch}:item);
+  });
+  const updateSection=(index:number,patch:Partial<SiteSection>)=>updatePage({
+    sections:page.sections.map((section,position)=>position===index?{...section,...patch}:section)
+  });
+  const input=(label:string,value:string,onChange:(value:string)=>void,list?:string)=><label className="editor__field">{label}
+    <input list={list} value={value} onChange={e=>onChange(e.target.value)}/></label>;
+  const moveSection=(index:number,direction:-1|1)=>{
+    const target=index+direction;
+    if(target<0 || target>=page.sections.length)return;
+    const sections=[...page.sections];
+    [sections[index],sections[target]]=[sections[target],sections[index]];
+    updatePage({sections});
+  };
+  const duplicatePage=()=>{
+    const copy=structuredClone(page);
+    copy.id=crypto.randomUUID();
+    copy.title="New page";
+    copy.slug="page-"+copy.id.slice(0,8);
+    copy.seoTitle="";
+    copy.seoDescription="";
+    copy.showInNav=false;
+    copy.seo={noIndex:true};
+    update(draft=>draft.site.pages.push(copy));
+    setPageId(copy.id);
+  };
+  const removePage=()=>{
+    if(page.slug==="home" || !confirm("Remove this page?"))return;
+    const nextPage=doc.site.pages.find(item=>item.id!==page.id);
+    if(!nextPage)return;
+    update(draft=>{draft.site.pages=draft.site.pages.filter(item=>item.id!==page.id)});
+    setPageId(nextPage.id);
+  };
+  const addSection=(type:SectionType)=>{
+    const section:SiteSection={id:crypto.randomUUID(),type,title:"New section",body:["Add your content here."]};
+    updatePage({sections:[...page.sections,section]});
+  };
   return <>
-    {hidden}
+    <input type="hidden" name="document" value={source}/>
     <datalist id="assets">{media.map(path=><option value={path} key={path}/>)}</datalist>
-    <details><summary>Business and branding</summary>
-      {edit("Business name",site.business.name,v=>site.business.name=v)}
-      {edit("Tagline",site.business.tagline,v=>site.business.tagline=v)}
-      {edit("Logo",site.logo||"",v=>site.logo=v,"assets")}
-      {edit("Accent colour",doc.theme.tokens.accent,v=>doc.theme.tokens.accent=v)}
-      {edit("Footer",site.footerText||"",v=>site.footerText=v)}
+    <details className="editor__panel"><summary>Business and branding</summary>
+      {input("Business name",doc.site.business.name,value=>update(draft=>{draft.site.business.name=value}))}
+      {input("Tagline",doc.site.business.tagline,value=>update(draft=>{draft.site.business.tagline=value}))}
+      {input("Short description",doc.site.business.shortDescription,value=>update(draft=>{draft.site.business.shortDescription=value}))}
+      {input("Logo image path",doc.site.logo||"",value=>update(draft=>{draft.site.logo=value}),"assets")}
+      {input("Accent colour",doc.theme.tokens.accent,value=>update(draft=>{draft.theme.tokens.accent=value}))}
+      {input("Footer text",doc.site.footerText||"",value=>update(draft=>{draft.site.footerText=value}))}
     </details>
-    <label>Page <select value={page.id} onChange={e=>choose(site.pages.findIndex(p=>p.id===e.target.value))}>
-      {site.pages.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-    <button type="button" onClick={()=>{
-      const p=structuredClone(page); p.id=crypto.randomUUID();p.title="New page";p.slug="page-"+p.id.slice(0,8);
-      p.showInNav=false;p.seo={noIndex:true};site.pages.push(p);choose(site.pages.length-1);save();
-    }}>Duplicate page</button>
-    {page.slug!=="home" && <button type="button" onClick={()=>{if(confirm("Remove this page?")){site.pages.splice(index,1);choose(0);save()}}}>Delete page</button>}
-    {edit("Title",page.title,v=>page.title=v)}
-    {page.slug!=="home" && edit("Slug",page.slug,v=>page.slug=v)}
-    <label><input type="checkbox" checked={page.showInNav} onChange={e=>{page.showInNav=e.target.checked;save()}}/> Show in navigation</label>
-    {edit("SEO title",page.seoTitle,v=>page.seoTitle=v)}
-    {edit("Meta description",page.seoDescription,v=>page.seoDescription=v)}
-    <h2>Sections</h2>
-    {page.sections.map((s,i)=><details key={s.id}><summary>{s.type} · {s.title}</summary>
-      {edit("Heading",s.title||"",v=>s.title=v)}
-      <label>Text<textarea rows={4} value={(s.body||[]).join("\\n")} onChange={e=>{s.body=e.target.value.split("\\n");save()}}/></label>
-      {edit("Image",s.image||"",v=>s.image=v,"assets")}
-      {edit("Alternative text",s.imageAlt||"",v=>s.imageAlt=v)}
-      <button type="button" disabled={i===0} onClick={()=>{page.sections.splice(i-1,0,...page.sections.splice(i,1));save()}}>Move up</button>
-      <button type="button" onClick={()=>{s.hidden=!s.hidden;save()}}>{s.hidden?"Show":"Hide"}</button>
-      <button type="button" disabled={page.sections.length===1} onClick={()=>{if(confirm("Remove section?")){page.sections.splice(i,1);save()}}}>Remove</button>
-    </details>)}
-    <button type="button" onClick={()=>{page.sections.push({id:crypto.randomUUID(),type:"text",title:"New section"});save()}}>Add text section</button>
-    {advanced}
+    <section className="editor__panel" aria-labelledby="page-editor-heading">
+      <div className="editor__toolbar"><h2 id="page-editor-heading">Pages</h2>
+        <label className="editor__field">Choose a page
+          <select value={page.id} onChange={e=>setPageId(e.target.value)}>{doc.site.pages.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        </label>
+        <button type="button" onClick={duplicatePage}>Duplicate page</button>
+        {page.slug!=="home" && <button type="button" onClick={removePage}>Delete page</button>}
+        <a href={page.slug==="home"?"/":"/"+page.slug} target="_blank" rel="noreferrer">Preview published page ↗</a>
+      </div>
+      {input("Page title",page.title,value=>updatePage({title:value}))}
+      {page.slug!=="home" && input("Page URL slug",page.slug,value=>updatePage({slug:value}))}
+      <label className="editor__check"><input type="checkbox" checked={page.showInNav} onChange={e=>updatePage({showInNav:e.target.checked})}/> Show in navigation</label>
+      <div className="editor__grid">
+        {input("SEO title",page.seoTitle,value=>updatePage({seoTitle:value}))}
+        {input("Search description",page.seoDescription,value=>updatePage({seoDescription:value}))}
+      </div>
+    </section>
+    <section className="editor__panel" aria-labelledby="section-editor-heading">
+      <div className="editor__toolbar"><div><h2 id="section-editor-heading">Page sections</h2><p>Change content, choose a block type, reorder sections or hide them.</p></div></div>
+      {page.sections.map((section,index)=><details className="editor__section" key={section.id}>
+        <summary><span>Section {index+1}</span><strong>{labels[section.type]} · {section.title||"Untitled"}</strong>{section.hidden&&<span>Hidden</span>}</summary>
+        <div className="editor__section-body">
+          <div className="editor__grid">
+            <label className="editor__field">Section type
+              <select value={section.type} onChange={e=>updateSection(index,{type:e.target.value as SectionType})}>
+                {types.map(type=><option key={type} value={type}>{labels[type]}</option>)}
+              </select>
+            </label>
+            {input("Eyebrow",section.eyebrow||"",value=>updateSection(index,{eyebrow:value}))}
+            {input("Heading",section.title||"",value=>updateSection(index,{title:value}))}
+            {input("Emphasised line",section.emphasis||"",value=>updateSection(index,{emphasis:value}))}
+          </div>
+          <label className="editor__field">Text (one paragraph per line)
+            <textarea rows={4} value={(section.body||[]).join("\\n")} onChange={e=>updateSection(index,{body:e.target.value.split("\\n")})}/>
+          </label>
+          {["hero","text","cta"].includes(section.type) && <>
+            {input("Image path",section.image||"",value=>updateSection(index,{image:value}),"assets")}
+            {section.image&&<img className="editor__image-preview" src={section.image} alt={section.imageAlt||""}/>}
+            {input("Image alternative text",section.imageAlt||"",value=>updateSection(index,{imageAlt:value}))}
+          </>}
+          {section.type==="gallery" && <label className="editor__field">Gallery image paths (one per line)
+            <textarea rows={4} value={(section.items||[]).map(item=>item.src).join("\\n")} onChange={e=>{
+              const paths=e.target.value.split("\\n").filter(Boolean);
+              updateSection(index,{items:paths.map((src,itemIndex)=>({
+                id:section.items?.[itemIndex]?.id||"image-"+(itemIndex+1),src,
+                alt:section.items?.[itemIndex]?.alt||"",caption:section.items?.[itemIndex]?.caption||""
+              }))});
+            }}/>
+          </label>}
+          {["hero","text","cta"].includes(section.type) && <div className="editor__grid">
+            {input("Button label",section.primaryLabel||"",value=>updateSection(index,{primaryLabel:value}))}
+            {input("Button link",section.primaryHref||"",value=>updateSection(index,{primaryHref:value}))}
+            {input("Second button label",section.secondaryLabel||"",value=>updateSection(index,{secondaryLabel:value}))}
+            {input("Second button link",section.secondaryHref||"",value=>updateSection(index,{secondaryHref:value}))}
+          </div>}
+          {section.type==="menu" && input("Section note",section.note||"",value=>updateSection(index,{note:value}))}
+          <div className="editor__toolbar">
+            <button type="button" disabled={index===0} onClick={()=>moveSection(index,-1)}>Move up</button>
+            <button type="button" disabled={index===page.sections.length-1} onClick={()=>moveSection(index,1)}>Move down</button>
+            <button type="button" onClick={()=>{
+              const copy=structuredClone(section);
+              copy.id=crypto.randomUUID();
+              const sections=[...page.sections];
+              sections.splice(index+1,0,copy);
+              updatePage({sections});
+            }}>Duplicate section</button>
+            <button type="button" onClick={()=>updateSection(index,{hidden:!section.hidden})}>{section.hidden?"Show section":"Hide section"}</button>
+            <button type="button" disabled={page.sections.length<=1} onClick={()=>{
+              if(confirm("Remove this section?"))updatePage({sections:page.sections.filter((_,position)=>position!==index)});
+            }}>Remove section</button>
+          </div>
+        </div>
+      </details>)}
+      <div className="editor__toolbar">
+        <label className="editor__field">Add a section
+          <select value={newType} onChange={e=>setNewType(e.target.value as SectionType)}>{types.map(type=><option key={type} value={type}>{labels[type]}</option>)}</select>
+        </label>
+        <button type="button" onClick={()=>addSection(newType)}>Add section</button>
+      </div>
+    </section>
+    <details className="editor__panel"><summary>Advanced settings and full document</summary>
+      <p>For technical edits only. Invalid JSON must be corrected before you can publish.</p>
+      <textarea aria-label="Website document" rows={24} value={source} onChange={e=>setSource(e.target.value)}/>
+    </details>
   </>;
 }
 `;
@@ -69,10 +177,23 @@ export async function GET(_:Request,{params}:{params:Promise<{name:string}>}){
 `;
 
 export const editorCss = `
-.editor{margin:2rem auto;max-width:54rem;padding:1.5rem;background:#fff;color:#182921;font:1rem/1.6 system-ui}
+.editor{margin:2rem auto;max-width:60rem;padding:clamp(1rem,4vw,2.5rem);background:#fff;color:#182921;font:1rem/1.6 system-ui}
 .editor :is(details,label){display:block;margin:1rem 0}
-.editor summary{cursor:pointer;padding:.7rem;background:#eef4ef}
-.editor :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;border:1px solid #aebdb7;border-radius:.5rem;padding:.6rem}
-.editor button,.tenant-site button.store-action{padding:.65rem 1rem;margin:.3rem;border-radius:.5rem;background:#145340;color:white;cursor:pointer}
-.editor button:disabled{opacity:.45}
+.editor summary{cursor:pointer;padding:.85rem 1rem;background:#eef4ef;border-radius:.5rem;font-weight:650}
+.editor__panel{padding:1rem;margin:1.25rem 0;border:1px solid #d5e0da;border-radius:.75rem}
+.editor__toolbar{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.75rem 0}
+.editor__toolbar h2,.editor__toolbar p{margin:.2rem 0}
+.editor__field{display:block;flex:1 1 16rem;font-weight:600}
+.editor__field input,.editor__field textarea,.editor__field select,.editor>textarea,.editor textarea{display:block;width:100%;margin-top:.35rem;border:1px solid #aebdb7;border-radius:.5rem;padding:.7rem;font:inherit}
+.editor__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem}
+.editor__check{display:flex!important;align-items:center;gap:.5rem}
+.editor__section{margin:1rem 0;border:1px solid #d5e0da;border-radius:.65rem;overflow:hidden}
+.editor__section>summary{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.editor__section>summary strong{flex:1}
+.editor__section-body{padding:1rem}
+.editor__image-preview{display:block;max-width:min(100%,24rem);max-height:14rem;object-fit:cover;border-radius:.5rem}
+.editor button,.tenant-site button.store-action{padding:.7rem 1rem;border:0;border-radius:.5rem;background:#145340;color:white;cursor:pointer;font:inherit}
+.editor button:disabled{opacity:.45;cursor:not-allowed}
+.editor a{color:#145340}
+@media(max-width:600px){.editor__toolbar{align-items:stretch}.editor__toolbar>*{max-width:100%}}
 `;

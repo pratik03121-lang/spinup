@@ -47,7 +47,22 @@ for (const [plan,tier,technology] of [["starter","1.0","nextjs"],["growth","2.0"
   } else {
     assert(get("style.css").includes("Theme Name:"));
     assert(get("functions.php").includes("update_field"));
+    assert(get("functions.php").includes("portable_page_blocks($page)"));
+    assert(get("functions.php").includes("'post_content'=>wp_slash(portable_page_blocks($page))"));
+    assert(get("functions.php").includes("isset($_POST['portable_migrate'])"));
+    assert(!get("functions.php").includes("field_portable_sections"));
+    assert(get("page.php").includes("the_content()"));
+    assert(get("page.php").includes("do_blocks($legacy)"));
+    const acf=JSON.parse(get("acf-json/group_portable_page.json"));
+    assert.deepEqual(acf.fields.map(field=>field.name),["portable_title","portable_description","portable_noindex"]);
     assert.equal(!!get("products.csv"),plan==="pro");
+  }
+  if(plan!=="starter" && technology==="nextjs"){
+    const cmsEditor=get("app/cms/fields.tsx");
+    assert(cmsEditor.includes("Duplicate page"));
+    assert(cmsEditor.includes("Move down"));
+    assert(cmsEditor.includes("Add section"));
+    assert(cmsEditor.includes("Section type"));
   }
   await writeFile(join(dir,plan+"-"+technology+".zip"),Buffer.concat([...zip(archive)]));
   site.pages[0].sections[0].title="Changed after approval";

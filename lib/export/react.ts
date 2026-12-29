@@ -15,8 +15,9 @@ Ephemeral serverless hosts require a separate persistent storage adapter.
 
 For CMS editions set CMS_PASSWORD to an independent random value generated with
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))".
-Visit /cms to sign in. The editor validates the full content document before publishing.
-Change site.pages, sections, showInNav, business, seo and theme.tokens in the document.
+Visit /cms to sign in. Use the labeled page and section controls to edit text, images, buttons, SEO,
+navigation, business details and theme accent; add, duplicate, hide, reorder or remove sections.
+Use Advanced settings only for technical full-document edits. The editor validates the document before publishing.
 Upload PNG, JPEG, WebP or AVIF files up to 5 MB before editing. The editor stores converted images
 in SQLite. Choose the resulting path in the image field. Uploading reloads the editor, so save changes first.
 Changing the password invalidates sessions. Configure rate limits at your HTTPS reverse proxy.

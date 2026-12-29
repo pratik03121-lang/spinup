@@ -10,9 +10,12 @@ Use a separate PHP 8.2+ WordPress host with HTTPS and a database. Back up first.
 Upload the source ZIP under Appearance → Themes → Add New. Activate ACF and the theme.
 The theme loads its local field group from acf-json. Sync it in ACF if you want to edit the field definitions.
 On a clean installation visit Tools → Import website. Import once to create pages and the primary menu.
-The importer skips existing slugs. Assign the front page and menu manually if needed.
-Images are bundled in the theme assets directory. Keep that directory when updating the theme.
-Edit page sections in the ACF JSON field, retaining the array structure shown in content.json.
+The importer skips existing slugs. For an older installation, use its second action to convert untouched
+legacy sections into WordPress blocks; existing page content is left alone. Assign the front page and menu manually if needed.
+Open Pages and edit headings, copy, images, galleries and buttons with the standard WordPress block editor.
+Edit SEO title, description and indexing in the Website SEO fields. Imported pages are standalone copies;
+changes made later in this platform are not synced. Images are bundled in the theme assets directory,
+so keep that directory installed when editing image blocks or updating the theme.
 Set your logo in the customizer, review page URLs and configure a contact form plugin and SMTP.
 Review permalink settings, privacy, SEO and mobile layouts before launch.
 For store packages install WooCommerce, run its setup wizard to create shop, cart, checkout and account pages.
@@ -51,8 +54,9 @@ export function wordpressContent(snapshot: Snapshot) {
 const fields = {
   key:"group_portable_page",title:"Website content",active:true,
   fields:[
-    {key:"field_portable_sections",name:"portable_sections",label:"Sections (JSON array)",type:"textarea",rows:24},
-    {key:"field_portable_description",name:"portable_description",label:"Search description",type:"textarea"},
+    {key:"field_portable_title",name:"portable_title",label:"SEO title",type:"text"},
+    {key:"field_portable_description",name:"portable_description",label:"Search description",type:"textarea",rows:3},
+    {key:"field_portable_noindex",name:"portable_noindex",label:"Hide this page from search engines",type:"true_false",ui:true},
   ],
   location:[[{param:"post_type",operator:"==",value:"page"}]]
 };
@@ -65,6 +69,116 @@ function portable_data() {
 }
 function portable_asset($path) {
   return get_template_directory_uri().'/assets/'.ltrim($path,'/');
+}
+function portable_block($name,$html,$attributes=[]) {
+  $attrs = $attributes ? ' '.wp_json_encode($attributes) : '';
+  return '<!-- wp:'.$name.$attrs.' -->'.$html.'<!-- /wp:'.$name.' -->';
+}
+function portable_heading($text,$level=2) {
+  $level = max(1,min(6,(int)$level));
+  return portable_block('heading','<h'.$level.' class="wp-block-heading">'.esc_html($text).'</h'.$level.'>', ['level'=>$level]);
+}
+function portable_paragraph($text) {
+  return portable_block('paragraph','<p>'.esc_html($text).'</p>');
+}
+function portable_image($src,$alt='') {
+  if (!$src) return '';
+  $html = '<figure class="wp-block-image size-large"><img src="'.esc_url(portable_asset($src)).'" alt="'.esc_attr($alt).'"/></figure>';
+  return portable_block('image',$html,['sizeSlug'=>'large','linkDestination'=>'none']);
+}
+function portable_page_blocks($page) {
+  $business = portable_data()['site']['business'];
+  $blocks = '';
+  foreach ((array)($page['sections'] ?? []) as $section) {
+    if (!is_array($section)) continue;
+    $type = sanitize_html_class($section['type'] ?? 'text');
+    $inner = '';
+    $eyebrow = trim((string)($section['eyebrow'] ?? ''));
+    if ($eyebrow !== '') $inner .= portable_paragraph($eyebrow);
+    $title = trim((string)($section['title'] ?? ''));
+    if ($title === '' && $type === 'hero') $title = $business['name'] ?? '';
+    if (!empty($section['emphasis'])) $title .= ($title === '' ? '' : ' ').$section['emphasis'];
+    if ($title !== '') $inner .= portable_heading($title,$type === 'hero' ? 1 : 2);
+    foreach ((array)($section['body'] ?? []) as $line) {
+      if (trim((string)$line) !== '') $inner .= portable_paragraph((string)$line);
+    }
+    $image = $section['image'] ?? ($type === 'hero' ? ($business['primaryImage'] ?? '') : '');
+    if ($image) $inner .= portable_image($image,$section['imageAlt'] ?? ($business['primaryImageAlt'] ?? ''));
+    if ($type === 'gallery') {
+      foreach ((array)($section['items'] ?? $business['images'] ?? []) as $item) {
+        if (is_array($item)) $inner .= portable_image($item['src'] ?? '',$item['alt'] ?? '');
+      }
+    }
+    if ($type === 'menu') {
+      foreach ((array)($business['menu']['sections'] ?? []) as $group) {
+        if (!empty($group['title'])) $inner .= portable_heading($group['title'],3);
+        foreach ((array)($group['items'] ?? []) as $item) {
+          $text = trim(($item['name'] ?? '').' '.($item['price'] ?? '').' '.($item['description'] ?? ''));
+          if ($text !== '') $inner .= portable_paragraph($text);
+        }
+      }
+    }
+    if ($type === 'hours') {
+      foreach ((array)($business['hours']['days'] ?? []) as $day) {
+        $periods = [];
+        foreach ((array)($day['periods'] ?? []) as $period) {
+          $periods[] = trim(($period['open'] ?? '').' – '.($period['close'] ?? ''));
+        }
+        $line = trim(($day['day'] ?? '').' '.implode(', ',array_filter($periods)));
+        if ($line !== '') $inner .= portable_paragraph($line);
+      }
+    }
+    if ($type === 'location') {
+      $address = $business['address'] ?? [];
+      $line = trim(implode(', ',array_filter([$address['street'] ?? '',$address['neighbourhood'] ?? '',$address['city'] ?? '',$address['region'] ?? ''])));
+      if ($line !== '') $inner .= portable_paragraph($line);
+      if (!empty($business['contact']['googleMapsUrl'])) {
+        $inner .= portable_block('paragraph','<p><a href="'.esc_url($business['contact']['googleMapsUrl']).'">'.esc_html('Get directions').'</a></p>');
+      }
+    }
+    if ($type === 'faq') {
+      foreach ((array)($business['faqs'] ?? []) as $item) {
+        if (!empty($item['question'])) $inner .= portable_heading($item['question'],3);
+        if (!empty($item['answer'])) $inner .= portable_paragraph($item['answer']);
+      }
+    }
+    if ($type === 'contact') {
+      if (!empty($business['contact']['phone'])) {
+        $phone = $business['contact']['phoneDisplay'] ?? $business['contact']['phone'];
+        $inner .= portable_block('paragraph','<p><a href="'.esc_attr('tel:'.$business['contact']['phone']).'">'.esc_html($phone).'</a></p>');
+      }
+      if (!empty($business['contact']['email'])) {
+        $email = sanitize_email($business['contact']['email']);
+        $inner .= portable_block('paragraph','<p><a href="'.esc_attr('mailto:'.$email).'">'.esc_html($email).'</a></p>');
+      }
+    }
+    if ($type === 'reviews') {
+      foreach ((array)($business['testimonials'] ?? []) as $review) {
+        $quote = trim(($review['quote'] ?? '').(!empty($review['author']) ? ' — '.$review['author'] : ''));
+        if ($quote !== '') $inner .= portable_paragraph($quote);
+      }
+    }
+    $buttons = '';
+    foreach (['primary','secondary'] as $key) {
+      $href = $section[$key.'Href'] ?? '';
+      $label = $section[$key.'Label'] ?? '';
+      if ($href && $label) {
+        $button = '<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="'.esc_url($href).'">'.esc_html($label).'</a></div>';
+        $buttons .= portable_block('button',$button,['url'=>$href]);
+      }
+    }
+    if ($buttons !== '') $inner .= portable_block('buttons','<div class="wp-block-buttons">'.$buttons.'</div>');
+    $class = 'block-'.$type;
+    $innerHtml = '<div class="wp-block-group '.$class.'">'.$inner.'</div>';
+    $blocks .= portable_block('group',$innerHtml,['className'=>$class]);
+  }
+  return $blocks;
+}
+function portable_legacy_blocks($post_id) {
+  if (get_post_meta($post_id,'portable_blocks_migrated',true)) return false;
+  $sections = json_decode((string)get_post_meta($post_id,'portable_sections',true),true);
+  if (!is_array($sections) || !$sections) return false;
+  return portable_page_blocks(['sections'=>$sections]);
 }
 add_action('after_setup_theme', function() {
   add_theme_support('title-tag');
@@ -96,6 +210,20 @@ add_action('wp_head',function(){
 add_action('admin_menu',function(){
   add_management_page('Import website','Import website','manage_options','portable-import',function(){
     if (!current_user_can('manage_options')) return;
+    if (isset($_POST['portable_migrate'])) {
+      check_admin_referer('portable_migrate');
+      $converted = 0;
+      foreach (portable_data()['site']['pages'] as $page) {
+        $existing = get_page_by_path($page['slug']);
+        if (!$existing || trim((string)$existing->post_content) !== '' || get_post_meta($existing->ID,'portable_blocks_migrated',true)) continue;
+        $sections = json_decode((string)get_post_meta($existing->ID,'portable_sections',true),true);
+        if (!is_array($sections) || !$sections) continue;
+        $result = wp_update_post(['ID'=>$existing->ID,'post_content'=>wp_slash(portable_page_blocks(['sections'=>$sections]))],true);
+        if (is_wp_error($result)) echo '<p>'.esc_html($result->get_error_message()).'</p>';
+        elseif ($result) { update_post_meta($existing->ID,'portable_blocks_migrated',1); $converted++; }
+      }
+      echo '<p>'.esc_html((string)$converted).' existing pages converted to editable blocks. Existing page content was not overwritten.</p>';
+    }
     if (isset($_POST['portable_import'])) {
       check_admin_referer('portable_import');
       if (!function_exists('update_field')) { echo '<p>Activate ACF first.</p>'; return; }
@@ -103,64 +231,43 @@ add_action('admin_menu',function(){
       if (is_wp_error($menu)) { echo '<p>Menu already exists. Review previous import.</p>'; return; }
       foreach(portable_data()['site']['pages'] as $page) {
         if (get_page_by_path($page['slug'])) continue;
-        $id = wp_insert_post(['post_type'=>'page','post_name'=>sanitize_title($page['slug']),'post_title'=>sanitize_text_field($page['title']),'post_status'=>'publish'],true);
+        $id = wp_insert_post(['post_type'=>'page','post_name'=>sanitize_title($page['slug']),'post_title'=>sanitize_text_field($page['title']),'post_content'=>wp_slash(portable_page_blocks($page)),'post_status'=>'publish'],true);
         if (is_wp_error($id)) { echo '<p>'.esc_html($id->get_error_message()).'</p>'; continue; }
-        update_post_meta($id,'portable_title',sanitize_text_field($page['seoTitle']));
-        update_post_meta($id,'portable_noindex',!empty($page['seo']['noIndex']));
-        update_field('field_portable_sections',wp_slash(wp_json_encode($page['sections'])),$id);
+        update_field('field_portable_title',sanitize_text_field($page['seoTitle']),$id);
+        update_field('field_portable_noindex',!empty($page['seo']['noIndex']),$id);
         update_field('field_portable_description',sanitize_text_field($page['seoDescription']),$id);
         if ($page['slug']==='home') { update_option('show_on_front','page'); update_option('page_on_front',$id); }
         if ($page['showInNav']) wp_update_nav_menu_item($menu,0,['menu-item-object'=>'page','menu-item-object-id'=>$id,'menu-item-type'=>'post_type','menu-item-status'=>'publish']);
       }
       set_theme_mod('nav_menu_locations',array_merge(get_nav_menu_locations(),['primary'=>$menu]));
-      echo '<p>Import finished. Review Pages and navigation.</p>';
+      echo '<p>Import finished. Edit each page with the WordPress block editor, then review the SEO fields and navigation.</p>';
     }
     echo '<form method="post">';
     wp_nonce_field('portable_import');
+    echo '<p>Imported pages use editable WordPress blocks. Existing page slugs are skipped and are not overwritten.</p>';
     submit_button('Import and publish new pages','primary','portable_import');
+    echo '</form>';
+    echo '<form method="post">';
+    wp_nonce_field('portable_migrate');
+    echo '<p>Convert older imported pages that still store sections as ACF JSON. Pages with existing WordPress content are left unchanged.</p>';
+    submit_button('Convert existing pages to editable blocks','secondary','portable_migrate');
     echo '</form>';
   });
 });
-add_filter('acf/validate_value/key=field_portable_sections',function($valid,$value){
-  return is_array(json_decode($value,true)) ? $valid : 'Enter a JSON array of sections.';
-},10,2);
 `;
 
 const page = `<?php
 defined('ABSPATH') || exit;
 get_header();
-$b = portable_data()['site']['business'];
 while(have_posts()): the_post();
-  $sections = json_decode(get_post_meta(get_the_ID(),'portable_sections',true),true);
-  if (!$sections) the_title('<h1>','</h1>');
-  foreach((array)$sections as $s):
-    if (!is_array($s)) continue;
-    $type = $s['type'] ?? '';
-    $image = $s['image'] ?? ($type==='hero' ? $b['primaryImage'] : '');
-?>
-<section class="block-<?php echo esc_attr($type); ?>">
-  <?php if ($image): ?><img src="<?php echo esc_url(portable_asset($image)); ?>" alt="<?php echo esc_attr($s['imageAlt'] ?? $b['primaryImageAlt']); ?>"><?php endif; ?>
-  <small><?php echo esc_html($s['eyebrow'] ?? ''); ?></small>
-  <?php $heading = $type==='hero' ? 'h1' : 'h2'; echo '<'.$heading.'>'.esc_html(($s['title'] ?? ($type==='hero' ? $b['name'] : '')).' '.($s['emphasis'] ?? '')).'</'.$heading.'>';
-  foreach(($s['body'] ?? []) as $line) echo '<p>'.esc_html($line).'</p>';
-  if ($type==='gallery') foreach(($s['items'] ?? $b['images']) as $pic) echo '<img loading="lazy" src="'.esc_url(portable_asset($pic['src'])).'" alt="'.esc_attr($pic['alt']).'">';
-  if ($type==='faq') foreach($b['faqs'] as $q) echo '<details><summary>'.esc_html($q['question']).'</summary>'.esc_html($q['answer']).'</details>';
-  if ($type==='menu') foreach($b['menu']['sections'] as $group) {
-    echo '<h3>'.esc_html($group['title']).'</h3>';
-    foreach($group['items'] as $item) echo '<p>'.esc_html($item['name'].' '.$item['price'].' '.$item['description']).'</p>';
+  if (trim((string)get_the_content()) !== '') the_content();
+  else {
+    $legacy = portable_legacy_blocks(get_the_ID());
+    if ($legacy !== false) echo do_blocks($legacy);
+    else the_title('<h1>','</h1>');
   }
-  if ($type==='hours') foreach($b['hours']['days'] as $day) {
-    echo '<p>'.esc_html($day['day']).' ';
-    foreach(($day['periods'] ?? []) as $period) echo esc_html($period['open'].' – '.$period['close'].' ');
-    echo '</p>';
-  }
-  if ($type==='location') echo '<a href="'.esc_url($b['contact']['googleMapsUrl']).'">'.esc_html($b['address']['street'].' '.$b['address']['city']).'</a>';
-  if ($type==='contact') echo '<a href="mailto:'.esc_attr(sanitize_email($b['contact']['email'])).'">'.esc_html($b['contact']['email']).'</a>';
-  if ($type==='reviews') foreach(($b['testimonials'] ?? []) as $review) echo '<blockquote>'.esc_html($review['quote'].' — '.$review['author']).'</blockquote>';
-  foreach(['primary','secondary'] as $key) if (!empty($s[$key.'Href'])) echo '<a class="button" href="'.esc_url($s[$key.'Href']).'">'.esc_html($s[$key.'Label'] ?? '').'</a>';
-  ?>
-</section>
-<?php endforeach; the_content(); endwhile; get_footer();`;
+endwhile;
+get_footer();`;
 
 export function wordpress(snapshot: Snapshot): Files {
   const t = snapshot.theme.tokens;
