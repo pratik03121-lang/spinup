@@ -3,7 +3,8 @@ import { developmentStage } from "@/lib/export/content";
 import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { SiteDemoListButton } from "@/components/admin/site-demo-toggle";
-import { bulkSitesAction, deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
+import { deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
+import { BulkSitesBar } from "@/components/admin/bulk-sites-bar";
 import { getThemeOrFallback, readSites, siteBaseUrl } from "@/lib/sites/store";
 import type { Theme } from "@/lib/sites/types";
 
@@ -70,12 +71,7 @@ export default async function AdminSitesPage({
             {sites.filter((site) => site.domains.length > 0).length} with domains
           </p>
         </div>
-        <form action={bulkSitesAction}>
-          <div className="admin-actions" style={{ marginBottom: "0.75rem" }}>
-            <span>Bulk:</span>
-            <button type="submit" name="op" value="archive" className="admin-button">Archive selected</button>
-            <button type="submit" name="op" value="duplicate" className="admin-button">Duplicate selected</button>
-          </div>
+        <BulkSitesBar />
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
@@ -95,7 +91,7 @@ export default async function AdminSitesPage({
                 const theme = themes.get(site.themeId);
                 return (
                   <tr key={site.id}>
-                    <td><input type="checkbox" name="ids" value={site.id} aria-label={`Select ${site.business.name}`} /></td>
+                    <td><input type="checkbox" className="bulk-site-checkbox" value={site.id} aria-label={`Select ${site.business.name}`} /></td>
                     <td>
                       <Link href={`/admin/sites/${site.id}`} className="admin-table__strong">
                         {site.business.name}
@@ -128,20 +124,23 @@ export default async function AdminSitesPage({
                       <Link href={`/sites/${site.slug}`} className="admin-text-link">
                         Preview
                       </Link>
-                      <SiteDemoListButton bare siteId={site.id} isDemo={site.isDemo} status={site.status} />
-                      <button type="submit" name="siteId" value={site.id} formAction={duplicateSiteAction} className="admin-text-link" style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit" }}>
-                        Duplicate
-                      </button>
-                      <ConfirmSubmit
-                        formAction={deleteSiteAction}
-                        name="siteId"
-                        value={site.id}
-                        message={`Delete ${site.business.name}? This removes its pages, content and domain mapping. This cannot be undone.`}
-                        className="admin-text-link"
-                        style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit", color: "#a33a2c" }}
-                      >
-                        Delete
-                      </ConfirmSubmit>
+                      <SiteDemoListButton siteId={site.id} isDemo={site.isDemo} status={site.status} />
+                      <form action={duplicateSiteAction} style={{ display: "inline" }}>
+                        <input type="hidden" name="siteId" value={site.id} />
+                        <button type="submit" className="admin-text-link" style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit" }}>
+                          Duplicate
+                        </button>
+                      </form>
+                      <form action={deleteSiteAction} style={{ display: "inline" }}>
+                        <input type="hidden" name="siteId" value={site.id} />
+                        <ConfirmSubmit
+                          message={`Delete ${site.business.name}? This removes its pages, content and domain mapping. This cannot be undone.`}
+                          className="admin-text-link"
+                          style={{ background: "none", border: 0, cursor: "pointer", padding: 0, font: "inherit", color: "#a33a2c" }}
+                        >
+                          Delete
+                        </ConfirmSubmit>
+                      </form>
                     </td>
                   </tr>
                 );
@@ -149,7 +148,6 @@ export default async function AdminSitesPage({
             </tbody>
           </table>
         </div>
-        </form>
       </section>
     </div>
   );

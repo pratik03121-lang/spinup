@@ -1002,7 +1002,7 @@ export async function duplicateSiteAction(formData: FormData): Promise<void> {
 
 export async function bulkSitesAction(formData: FormData): Promise<void> {
   await assertAdmin();
-  const ids = formData.getAll("ids").map(String).filter(Boolean);
+  const ids = formData.getAll("ids").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean);
   const op = String(formData.get("op") ?? "");
   if (!ids.length || (op !== "archive" && op !== "duplicate")) return;
   for (const id of ids) {
