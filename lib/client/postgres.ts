@@ -93,6 +93,33 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     await tx`create table if not exists spinup_private.rank_data (
       site_id text primary key, data jsonb not null
     )`;
+    await tx`create table if not exists spinup_private.analytics_connections (
+      site_id text primary key, connection jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.oauth_tokens (
+      site_id text not null, provider text not null, token jsonb not null, primary key (site_id, provider)
+    )`;
+    await tx`create table if not exists spinup_private.analytics_snapshots (
+      site_id text not null, date text not null, source text not null, snapshot jsonb not null, primary key (site_id, date, source)
+    )`;
+    await tx`create table if not exists spinup_private.listing_connections (
+      site_id text primary key, connection jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.listing_field_states (
+      site_id text not null, field text not null, state jsonb not null, primary key (site_id, field)
+    )`;
+    await tx`create table if not exists spinup_private.listing_sync_runs (
+      id text primary key, site_id text not null, started_at text not null, run jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.review_requests (
+      id text primary key, site_id text not null, token_hash text unique not null, request jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.review_records (
+      id text primary key, site_id text not null, record jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.integration_runs (
+      id text primary key, at text not null, run jsonb not null
+    )`;
 
     const [themesSeeded] = await tx`select value from spinup_private.meta where key = 'themes_seeded'`;
     const rawThemes = await readSeedJson(THEMES_SEED_FILE);
@@ -548,4 +575,38 @@ export const auditStore = {
     const rows = await sql`select entry from spinup_private.audit_logs order by at desc limit ${limit}`;
     return rows.map((row) => row.entry as { id: string; at: string; actorType: "admin" | "employee" | "client" | "system"; actorId: string; action: string; entityType: string; entityId: string; summary: string });
   }),
+};
+
+export const analyticsPgStore = {
+  getConnection: (siteId: string) => query(async sql => { const [r] = await sql`select connection from spinup_private.analytics_connections where site_id=${siteId}`; return (r?.connection as any) ?? null; }),
+  saveConnection: (value: any) => query(async sql => { await sql`insert into spinup_private.analytics_connections (site_id, connection) values (${value.siteId}, ${JSON.stringify(value)}::text::jsonb) on conflict (site_id) do update set connection=excluded.connection`; return value; }),
+  listConnections: () => query(async sql => { const rows = await sql`select connection from spinup_private.analytics_connections`; return rows.map((r:any)=>r.connection); }),
+  getToken: (siteId: string, provider: string) => query(async sql => { const [r] = await sql`select token from spinup_private.oauth_tokens where site_id=${siteId} and provider=${provider}`; return (r?.token as any) ?? null; }),
+  saveToken: (value: any) => query(async sql => { await sql`insert into spinup_private.oauth_tokens (site_id, provider, token) values (${value.siteId}, ${value.provider}, ${JSON.stringify(value)}::text::jsonb) on conflict (site_id, provider) do update set token=excluded.token`; return value; }),
+  deleteToken: (siteId: string, provider: string) => query(async sql => { await sql`delete from spinup_private.oauth_tokens where site_id=${siteId} and provider=${provider}`; }),
+  listSnapshots: (siteId: string, days: number) => query(async sql => { const cutoff = new Date(Date.now()-days*86400000).toISOString().slice(0,10); const rows = await sql`select snapshot from spinup_private.analytics_snapshots where site_id=${siteId} and date>=${cutoff} order by date asc`; return rows.map((r:any)=>r.snapshot); }),
+  upsertSnapshots: (items: any[]) => query(async sql => { for (const item of items) { await sql`insert into spinup_private.analytics_snapshots (site_id, date, source, snapshot) values (${item.siteId}, ${item.date}, ${item.source}, ${JSON.stringify(item)}::text::jsonb) on conflict (site_id, date, source) do update set snapshot=excluded.snapshot`; } }),
+};
+
+export const listingsPgStore = {
+  getConnection: (siteId: string) => query(async sql => { const [r] = await sql`select connection from spinup_private.listing_connections where site_id=${siteId}`; return (r?.connection as any) ?? null; }),
+  saveConnection: (value: any) => query(async sql => { await sql`insert into spinup_private.listing_connections (site_id, connection) values (${value.siteId}, ${JSON.stringify(value)}::text::jsonb) on conflict (site_id) do update set connection=excluded.connection`; return value; }),
+  listFieldStates: (siteId: string) => query(async sql => { const rows = await sql`select state from spinup_private.listing_field_states where site_id=${siteId}`; return rows.map((r:any)=>r.state); }),
+  saveFieldStates: (siteId: string, states: any[]) => query(async sql => { for (const s of states) { await sql`insert into spinup_private.listing_field_states (site_id, field, state) values (${siteId}, ${s.field}, ${JSON.stringify(s)}::text::jsonb) on conflict (site_id, field) do update set state=excluded.state`; } }),
+  addRun: (run: any) => query(async sql => { await sql`insert into spinup_private.listing_sync_runs (id, site_id, started_at, run) values (${run.id}, ${run.siteId}, ${run.startedAt}, ${JSON.stringify(run)}::text::jsonb) on conflict (id) do nothing`; }),
+  listRuns: (siteId: string) => query(async sql => { const rows = await sql`select run from spinup_private.listing_sync_runs where site_id=${siteId} order by started_at desc limit 50`; return rows.map((r:any)=>r.run); }),
+};
+
+export const reviewsPgStore = {
+  listRequests: (siteId: string) => query(async sql => { const rows = await sql`select request from spinup_private.review_requests where site_id=${siteId} order by request->>'createdAt' desc`; return rows.map((r:any)=>r.request); }),
+  saveRequest: (value: any) => query(async sql => { await sql`insert into spinup_private.review_requests (id, site_id, token_hash, request) values (${value.id}, ${value.siteId}, ${value.tokenHash}, ${JSON.stringify(value)}::text::jsonb) on conflict (id) do update set request=excluded.request`; return value; }),
+  getRequestByTokenHash: (tokenHash: string) => query(async sql => { const [r] = await sql`select request from spinup_private.review_requests where token_hash=${tokenHash}`; return (r?.request as any) ?? null; }),
+  markOpened: (tokenHash: string) => query(async sql => { const [r] = await sql`select request from spinup_private.review_requests where token_hash=${tokenHash}`; if (!r) return; const req = r.request as any; if (req.openedAt) return; req.openedAt = new Date().toISOString(); req.status = 'opened'; await sql`update spinup_private.review_requests set request=${JSON.stringify(req)}::text::jsonb where token_hash=${tokenHash}`; }),
+  listRecords: (siteId: string) => query(async sql => { const rows = await sql`select record from spinup_private.review_records where site_id=${siteId} order by record->>'publishedAt' desc`; return rows.map((r:any)=>r.record); }),
+  saveRecord: (value: any) => query(async sql => { await sql`insert into spinup_private.review_records (id, site_id, record) values (${value.id}, ${value.siteId}, ${JSON.stringify(value)}::text::jsonb) on conflict (id) do update set record=excluded.record`; return value; }),
+};
+
+export const integrationRunsStore = {
+  append: (entry: any) => query(async sql => { await sql`insert into spinup_private.integration_runs (id, at, run) values (${entry.id}, ${entry.at}, ${JSON.stringify(entry)}::text::jsonb) on conflict (id) do nothing`; }),
+  list: (limit: number) => query(async sql => { const rows = await sql`select run from spinup_private.integration_runs order by at desc limit ${limit}`; return rows.map((r:any)=>r.run); }),
 };

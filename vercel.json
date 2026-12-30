@@ -8,6 +8,18 @@
     {
       "path": "/api/cron/rank-sync",
       "schedule": "30 6 * * *"
+    },
+    {
+      "path": "/api/cron/analytics-sync",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/listings-sync",
+      "schedule": "15 7 * * *"
+    },
+    {
+      "path": "/api/cron/reviews-sync",
+      "schedule": "30 7 * * *"
     }
   ]
 }

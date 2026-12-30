@@ -13,13 +13,18 @@ import { SITE_URL } from "@/lib/site";
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const optionalDate = z.string().trim().max(10).regex(/^$|^\d{4}-\d{2}-\d{2}$/).default("");
 const optionalTime = z.string().trim().max(5).regex(/^$|^\d{2}:\d{2}$/).default("");
+const attr = (max = 200) => z.string().trim().max(max).optional().or(z.literal(""));
+const attributionSchema = z.object({
+  utmSource: attr(200), utmMedium: attr(200), utmCampaign: attr(200), utmTerm: attr(200), utmContent: attr(200),
+  gclid: attr(500), gbraid: attr(500), wbraid: attr(500), landingPath: attr(500),
+});
 const contact = z.object({
   email, name: z.string().trim().min(1).max(100),
   phone: z.string().trim().max(40).default(""), message: z.string().trim().min(1).max(4000),
   service: z.string().trim().max(80).default(""),
   preferredDate: optionalDate, preferredTime: optionalTime,
-});
-const subscribe = z.object({ email, consent: z.literal("yes") });
+}).merge(attributionSchema);
+const subscribe = z.object({ email, consent: z.literal("yes") }).merge(attributionSchema);
 const recent = new Map<string, number[]>();
 
 async function notifyNewLead(site: Awaited<ReturnType<typeof getPublishedSiteBySlug>>, entry: Lead) {
@@ -80,13 +85,22 @@ export async function submitLead(slug: string, page: string, kind: string, _: { 
   if (recent.size >= 5000) recent.clear();
   recent.set(key, [...attempts, now]);
   const createdAt = new Date().toISOString();
+  const referrer = requestHeaders.get("referer")?.slice(0, 500);
+  const clean = (v?: string) => v && v.trim() ? v.trim().slice(0, 500) : undefined;
   const entry: Lead = {
     id: randomUUID(), kind, page, created: createdAt, createdAt, email: parsed.data.email,
-    siteId: site.id, status: "new", sourcePage: page, sourcePath: page,
+    siteId: site.id, status: "new", sourcePage: page, sourcePath: clean(parsed.data.landingPath) || page,
     meta: {
       userAgent: requestHeaders.get("user-agent")?.slice(0, 300),
-      referrer: requestHeaders.get("referer")?.slice(0, 300),
+      referrer,
       timezone: site.business.hours.timezone,
+    },
+    attribution: {
+      utmSource: clean(parsed.data.utmSource), utmMedium: clean(parsed.data.utmMedium), utmCampaign: clean(parsed.data.utmCampaign),
+      utmTerm: clean(parsed.data.utmTerm), utmContent: clean(parsed.data.utmContent),
+      gclid: clean(parsed.data.gclid), gbraid: clean(parsed.data.gbraid), wbraid: clean(parsed.data.wbraid),
+      landingPath: clean(parsed.data.landingPath) || page, referrer,
+      firstTouchAt: createdAt, lastTouchAt: createdAt,
     },
   };
   if ("name" in parsed.data) {

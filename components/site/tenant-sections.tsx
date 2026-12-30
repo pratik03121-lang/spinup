@@ -77,12 +77,25 @@ function ActionLink({
     event = profile.food && b.acceptsReservations ? "reservation_click" : "contact_click";
   }
   if (!href || !label) return null;
+  const resolvedEvent = event ?? eventForHref(href);
+  const trackEventName = resolvedEvent === "call_click" ? "click_phone"
+    : resolvedEvent === "directions_click" ? "click_directions"
+    : resolvedEvent === "menu_click" || resolvedEvent === "catalog_click" ? "click_catalog"
+    : resolvedEvent === "social_click" ? "click_social"
+    : resolvedEvent === "review_click" ? "click_review"
+    : variant === "primary" ? "click_cta_primary"
+    : variant === "outline" ? "click_cta_secondary"
+    : undefined;
   return (
     <TrackedLink
       href={hrefForSite(href, basePath)}
       className={`t-button t-button--${variant}`}
-      event={event ?? eventForHref(href)}
-      eventParams={{ location_name: site.business.name, placement }}
+      event={resolvedEvent}
+      eventParams={{ location_name: site.business.name, placement, site_id: site.id, site_slug: site.slug, page_path: placement }}
+      data-track-event={trackEventName}
+      data-track-placement={placement}
+      data-track-label={label}
+      data-track-kind={resolvedEvent === "directions_click" ? "directions" : undefined}
     >
       {icon}
       {label}

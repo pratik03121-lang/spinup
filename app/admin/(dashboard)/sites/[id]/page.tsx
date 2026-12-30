@@ -141,6 +141,9 @@ export default async function SiteEditorPage({
           </div>
         </div>
         <div className="admin-site-head__actions">
+          <Link href={`/admin/sites/${site.id}/analytics`} className="admin-button">Analytics</Link>
+          <Link href={`/admin/sites/${site.id}/listings`} className="admin-button">Listings</Link>
+          <Link href={`/admin/sites/${site.id}/reviews`} className="admin-button">Reviews</Link>
           <Link href={`/admin/clients/new?site=${encodeURIComponent(site.id)}`} className="admin-button">
             Create client login
           </Link>

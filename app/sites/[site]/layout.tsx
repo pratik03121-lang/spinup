@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/site/tenant-footer";
 import { SiteHeader } from "@/components/site/tenant-header";
 import { SiteUtilityBar } from "@/components/site/tenant-sections";
+import { TenantAnalytics } from "@/components/site/tenant-analytics";
 import { siteBasePath } from "@/lib/sites/request";
 import { getSite, getThemeOrFallback } from "@/lib/sites/store";
 import { themeStyle } from "@/lib/sites/theme";
@@ -31,6 +32,7 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
       data-buttons={theme.tokens.buttonStyle}
       data-hero={theme.tokens.heroStyle}
     >
+      <TenantAnalytics siteId={site.id} siteSlug={site.slug} plan={site.plan} technology={site.technology} />
       <SiteHeader site={site} basePath={basePath} />
       <main id="main">{children}</main>
       <SiteFooter site={site} basePath={basePath} />

@@ -36,6 +36,12 @@ export type LeadKind = "contact" | "subscribe";
 export const LEAD_STATUSES = ["new", "read", "contacted", "archived", "spam"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export type LeadNote = { at: string; by: string; actor: "admin" | "employee"; text: string };
+export type LeadAttribution = {
+  utmSource?: string; utmMedium?: string; utmCampaign?: string; utmTerm?: string; utmContent?: string;
+  gclid?: string; gbraid?: string; wbraid?: string;
+  landingPath?: string; referrer?: string; firstTouchAt?: string; lastTouchAt?: string;
+};
+
 export type Lead = {
   id: string; kind: LeadKind; email: string; created: string; page: string;
   name?: string; phone?: string; message?: string; consent?: string;
@@ -45,6 +51,7 @@ export type Lead = {
   preferredDate?: string; preferredTime?: string;
   assigneeEmployeeId?: string | null; notes?: LeadNote[];
   meta?: { userAgent?: string; referrer?: string; timezone?: string };
+  attribution?: LeadAttribution;
 };
 
 export function isLeadStatus(value: unknown): value is LeadStatus {
@@ -54,6 +61,7 @@ export function isLeadStatus(value: unknown): value is LeadStatus {
 /** Fill pipeline defaults for leads stored before status/assignment existed. Idempotent. */
 export function normalizeLead(raw: Lead, siteId?: string): Lead {
   const createdAt = raw.createdAt || raw.created;
+  const a = raw.attribution ?? {};
   return {
     ...raw,
     siteId: raw.siteId || siteId,
@@ -64,5 +72,12 @@ export function normalizeLead(raw: Lead, siteId?: string): Lead {
     sourcePath: raw.sourcePath || raw.page,
     assigneeEmployeeId: raw.assigneeEmployeeId ?? null,
     notes: Array.isArray(raw.notes) ? raw.notes.filter((n) => n && typeof n.text === "string" && typeof n.at === "string") : [],
+    attribution: {
+      utmSource: a.utmSource?.slice(0, 200), utmMedium: a.utmMedium?.slice(0, 200), utmCampaign: a.utmCampaign?.slice(0, 200),
+      utmTerm: a.utmTerm?.slice(0, 200), utmContent: a.utmContent?.slice(0, 200),
+      gclid: a.gclid?.slice(0, 500), gbraid: a.gbraid?.slice(0, 500), wbraid: a.wbraid?.slice(0, 500),
+      landingPath: a.landingPath?.slice(0, 500), referrer: a.referrer?.slice(0, 500),
+      firstTouchAt: a.firstTouchAt, lastTouchAt: a.lastTouchAt,
+    },
   };
 }

@@ -11,7 +11,14 @@ export type AnalyticsEvent =
   | "email_click"
   | "social_click"
   | "review_click"
-  | "location_card_click";
+  | "location_card_click"
+  | "click_phone"
+  | "click_directions"
+  | "click_cta_primary"
+  | "click_cta_secondary"
+  | "click_catalog"
+  | "click_social"
+  | "click_review";
 
 export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
 
