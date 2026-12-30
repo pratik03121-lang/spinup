@@ -91,7 +91,7 @@ export function RankingsPanel({
       <form action={saveGscPropertyAction} className="admin-row-actions" style={{ marginBottom: "0.5rem" }}>
         <input type="hidden" name="siteId" value={site.id} />
         <label>Search Console property{" "}
-          <input className="admin-input" name="gscProperty" defaultValue={site.gscProperty ?? ""} placeholder={property ?? "sc-domain:venue.com"} style={{ minWidth: "280px" }} />
+          <input className="admin-input" name="gscProperty" defaultValue={site.gscProperty ?? ""} placeholder={property ?? "sc-domain:venue.com"} />
         </label>
         <button type="submit" className="admin-button">Save property</button>
       </form>
