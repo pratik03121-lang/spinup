@@ -795,3 +795,14 @@
 .lead-detail dd{margin:0;font-size:.84rem;overflow-wrap:anywhere;color:var(--ink-soft)}
 .lead-detail h4{margin:.5rem 0 0;color:#164e63}
 .lead-detail ul{margin:0;padding-left:1.1rem;display:grid;gap:.4rem}
+
+/* Global form polish safety net */
+.client-app input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not(.client-form-input),
+.client-app select:not(.client-form-input),
+.client-app textarea:not(.client-form-input) {
+  width: 100%; min-height: 46px; padding: 0.72rem 0.9rem; border: 1px solid #cfe3ea; border-radius: 12px; background: #fbfeff; color: var(--ink); font: inherit; font-size: 0.86rem;
+}
+.client-app textarea:not(.client-form-input) { min-height: 110px; resize: vertical; }
+.client-app input:focus, .client-app select:focus, .client-app textarea:focus { outline: none; border-color: #22d3ee; box-shadow: 0 0 0 4px rgba(6,182,212,0.12); }
+.client-app label { font-size: 0.76rem; font-weight: 700; color: var(--ink); }
+.client-app button[type="submit"] { border-radius: 12px; }

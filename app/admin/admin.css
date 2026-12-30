@@ -4085,3 +4085,179 @@
   .admin-root .admin-mobilebar { padding: 0.75rem 1rem; gap: 0.75rem; align-items: center; justify-content: space-between; }
   .admin-root .admin-mobilebar__brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: #123226; font-weight: 800; }
 }
+
+/* ===== Global form controls polish (admin) ================================ */
+.admin-root .admin-input,
+.admin-root .admin-select,
+.admin-root .admin-textarea,
+.admin-root input.admin-input,
+.admin-root select.admin-input,
+.admin-root textarea.admin-input,
+.admin-root .admin-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="range"]),
+.admin-root .admin-form select,
+.admin-root .admin-form textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.72rem 0.9rem;
+  border: 1px solid #cfdad3;
+  border-radius: 12px;
+  background: #fbfdfb;
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  box-shadow: inset 0 1px 2px rgba(18, 50, 38, 0.03);
+}
+.admin-root .admin-form textarea,
+.admin-root textarea.admin-input,
+.admin-root .admin-textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.admin-root .admin-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="range"]):hover,
+.admin-root .admin-form select:hover,
+.admin-root .admin-form textarea:hover,
+.admin-root .admin-input:hover,
+.admin-root .admin-select:hover,
+.admin-root .admin-textarea:hover {
+  border-color: #8fb7a0;
+}
+.admin-root .admin-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="range"]):focus,
+.admin-root .admin-form select:focus,
+.admin-root .admin-form textarea:focus,
+.admin-root .admin-input:focus,
+.admin-root .admin-select:focus,
+.admin-root .admin-textarea:focus {
+  outline: none;
+  border-color: #4fa57a;
+  box-shadow: 0 0 0 4px rgba(47, 138, 91, 0.12);
+  background: #fff;
+}
+.admin-root .admin-form label,
+.admin-root .admin-field > span,
+.admin-root .admin-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #234234;
+  letter-spacing: 0.01em;
+}
+.admin-root .admin-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.1rem;
+}
+.admin-root .admin-form__grid > * { min-width: 0; }
+.admin-root .admin-field { display: grid; gap: 0.35rem; align-content: start; }
+.admin-root .admin-hint,
+.admin-root .admin-muted,
+.admin-root .admin-form .hint {
+  color: var(--a-muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+/* Buttons */
+.admin-root .admin-button,
+.admin-root button.admin-button,
+.admin-root .admin-form button[type="submit"],
+.admin-root .admin-form button[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.7rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid #cfdad3;
+  background: #fff;
+  color: #173528;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all .2s ease;
+  box-shadow: 0 2px 6px rgba(18,50,38,0.04);
+}
+.admin-root .admin-button:hover,
+.admin-root .admin-form button[type="button"]:hover {
+  transform: translateY(-1px);
+  border-color: #8fb7a0;
+  background: #f7fbf9;
+  box-shadow: 0 8px 16px -10px rgba(18,50,38,0.25);
+}
+.admin-root .admin-button--primary,
+.admin-root .admin-button.is-primary,
+.admin-root .admin-form button[type="submit"] {
+  background: linear-gradient(135deg, #e06a35 0%, #d95f2a 100%);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 20px -8px rgba(217, 95, 42, 0.45);
+}
+.admin-root .admin-button--primary:hover,
+.admin-root .admin-button.is-primary:hover,
+.admin-root .admin-form button[type="submit"]:hover {
+  background: linear-gradient(135deg, #d95f2a 0%, #bf4f1e 100%);
+  color: #fff;
+}
+.admin-root .admin-button--danger {
+  background: #fff5f4;
+  border-color: #f1caca;
+  color: #b83d31;
+}
+.admin-root .admin-button--danger:hover { background: #fdeceb; border-color: #e8aaaa; }
+.admin-root .admin-button--small {
+  min-height: 36px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.74rem;
+  border-radius: 10px;
+}
+.admin-root .admin-icon-button {
+  width: 36px; height: 36px; display: inline-grid; place-items: center;
+  border-radius: 10px; border: 1px solid #d5e1da; background: #fff; color: #234234;
+  cursor: pointer; transition: all .2s ease;
+}
+.admin-root .admin-icon-button:hover { background: #f3f8f5; border-color: #8fb7a0; transform: translateY(-1px); }
+.admin-root .admin-icon-button--danger { color: #b83d31; border-color: #efcaca; background: #fff8f7; }
+.admin-root .admin-icon-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* Section editor cards */
+.admin-root .admin-section {
+  border: 1px solid #d9e6de;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px -12px rgba(18,50,38,0.18);
+  overflow: hidden;
+}
+.admin-root .admin-section__summary {
+  padding: 0.9rem 1rem;
+  background: linear-gradient(180deg, #fbfefd, #f4f8f6);
+  gap: 0.75rem;
+}
+.admin-root .admin-section__body {
+  padding: 1rem;
+  border-top: 1px solid #e3ece7;
+  background: #fff;
+}
+.admin-root .admin-section__type {
+  display: inline-flex; align-items: center; padding: 0.25rem 0.6rem; border-radius: 999px;
+  background: #eef7f2; color: #2f6b4f; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+}
+.admin-root .admin-row-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.admin-root .admin-check { display: inline-flex; gap: 0.6rem; align-items: center; font-size: 0.86rem; color: #234234; }
+.admin-root .admin-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2f8a5b; }
+
+/* Responsive form */
+@media (max-width: 900px) {
+  .admin-root .admin-form__grid { grid-template-columns: 1fr; }
+  .admin-root .admin-row-actions { gap: 0.5rem; }
+}
+@media (max-width: 640px) {
+  .admin-root .admin-button { width: 100%; }
+  .admin-root .admin-row-actions .admin-button { width: auto; }
+  .admin-root .admin-section__summary { flex-wrap: wrap; }
+}
