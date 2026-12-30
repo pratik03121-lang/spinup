@@ -39,7 +39,7 @@ Use **Generate & download source** for a fresh ZIP. Other options produce conten
 
 ## Validation record
 
-Run npm run validate:data, npm run test:audit, npm run test:export, npx tsc --noEmit and npm run build. The export script writes five sample ZIPs to a newly allocated temporary directory. The PostgreSQL test requires an isolated localhost database as described in DEPLOYMENT.md.
+Run npm run validate:data, npm run test:audit, npm run test:export, npm run test:rank, npx tsc --noEmit and npm run build. The export script writes five sample ZIPs to a newly allocated temporary directory. The PostgreSQL test requires an isolated localhost database as described in DEPLOYMENT.md. The rank test needs no credentials; it verifies the service-account JWT signing, env parsing and the pure aggregation helpers.
 
 Local verification used a temporary copy because the Google Drive dependency directory rejected npm writes. All five sample archives were extracted. All three Next.js packages installed and built independently. CMS authentication, image upload, editing and publishing passed locally. The Shopify test used mocked catalog and cart responses. WordPress Playground activated both themes, read imported ACF data and tested WooCommerce product storage. PostgreSQL lifecycle, account finalization, migration and generation passed on disposable local databases. Chrome verified both onboarding forms at 390, 768 and 1280 pixels, admin and approved client downloads, and denials for employees, unrelated clients and anonymous visitors.
 

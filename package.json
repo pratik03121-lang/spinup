@@ -13,7 +13,7 @@
     "start": "next start",
     "test:export": "node --import tsx scripts/test-export.mjs",
     "test:audit": "node --import tsx scripts/test-audit.mjs",
-    "test:rank": "node --import tsx scripts/test-rank.mjs",
+    "test:rank": "node --import tsx --conditions=react-server scripts/test-rank.mjs",
     "validate:data": "node scripts/validate-data.mjs",
     "onboard": "node scripts/add-location.mjs",
     "seed:sites": "node scripts/seed-sites.mjs"

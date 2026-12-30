@@ -1,5 +1,6 @@
 // Keyword rank tracking tests (free Google Search Console client).
-// Run with: NODE_OPTIONS=--conditions=react-server node --import tsx scripts/test-rank.mjs
+// Run with: npm run test:rank (the --conditions=react-server flag in the npm
+// script lets "server-only" imports resolve in Node.)
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
