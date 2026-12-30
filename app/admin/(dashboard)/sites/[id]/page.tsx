@@ -18,6 +18,9 @@ import { DomainPanel } from "@/components/admin/domain-panel";
 import { VersionHistory } from "@/components/admin/version-history";
 import { SeoSnapshots } from "@/components/admin/seo-snapshots";
 import { CommercePanel } from "@/components/admin/commerce-panel";
+import { RankingsPanel } from "@/components/admin/rankings-panel";
+import { readRankData } from "@/lib/sites/rank-history";
+import { getServiceAccount, gscConfigured } from "@/lib/rank/gsc";
 import { listSeoSnapshots } from "@/lib/sites/seo-history";
 import { listVersions } from "@/lib/sites/history";
 import { clientsForSite } from "@/lib/client/store";
@@ -87,7 +90,7 @@ export default async function SiteEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ result?: string; tab?: string | string[]; locked?: string | string[]; historyError?: string | string[]; domainError?: string | string[]; commerceError?: string | string[] }>;
+  searchParams: Promise<{ result?: string; tab?: string | string[]; locked?: string | string[]; historyError?: string | string[]; domainError?: string | string[]; commerceError?: string | string[]; rankKeyword?: string | string[]; rankOk?: string | string[]; rankError?: string | string[] }>;
 }) {
   const { id } = await params;
   await requireAdmin();
@@ -256,6 +259,15 @@ export default async function SiteEditorPage({
 
       {tab === "report" && (
         <>
+          <RankingsPanel
+            site={site}
+            data={await readRankData(site.id)}
+            configured={gscConfigured()}
+            serviceEmail={getServiceAccount()?.email ?? null}
+            selectedKeywordId={Array.isArray(query.rankKeyword) ? query.rankKeyword[0] : query.rankKeyword}
+            okMsg={Array.isArray(query.rankOk) ? query.rankOk[0] : query.rankOk}
+            errorMsg={Array.isArray(query.rankError) ? query.rankError[0] : query.rankError}
+          />
           <SeoSnapshots siteId={site.id} snapshots={await listSeoSnapshots(site.id)} />
           <SeoReportView report={buildSeoReport(site, theme.tokens)} site={site} />
         </>

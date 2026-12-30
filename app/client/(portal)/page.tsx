@@ -7,6 +7,7 @@ import { requireClient } from "@/lib/client/auth";
 import { getClientAccount } from "@/lib/client/store";
 import { getThemeOrFallback, getSite } from "@/lib/sites/store";
 import { latestSeoSnapshot } from "@/lib/sites/seo-history";
+import { readRankData } from "@/lib/sites/rank-history";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Client dashboard" };
@@ -33,6 +34,21 @@ export default async function ClientPortalPage() {
       site={{...site,notes:"",deployment:undefined,exports:undefined,offPage:undefined}}
       theme={theme}
       seoSnapshot={await latestSeoSnapshot(site.id)}
+      rankSummary={await (async () => {
+        const rank = await readRankData(site.id);
+        const latestByKeyword = new Map<string, (typeof rank.snapshots)[number]>();
+        for (const s of rank.snapshots) {
+          if (!s.keywordId) continue;
+          const current = latestByKeyword.get(s.keywordId);
+          if (!current || s.date > current.date) latestByKeyword.set(s.keywordId, s);
+        }
+        const positions = [...latestByKeyword.values()].map((s) => s.position);
+        return {
+          tracked: rank.keywords.length,
+          top10: positions.filter((p) => p <= 10).length,
+          averagePosition: positions.length ? Math.round((positions.reduce((a, b) => a + b, 0) / positions.length) * 10) / 10 : null,
+        };
+      })()}
     >
       <section className="client-design-preview-panel">
         <div className="client-design-preview-panel__head">

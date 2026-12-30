@@ -29,6 +29,7 @@ next-env.d.ts
 /data/history/
 /data/orders/
 /data/seo-history/
+/data/rank/
 
 # Logs
 npm-debug.log*

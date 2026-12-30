@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/seo-snapshots",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/rank-sync",
+      "schedule": "30 6 * * *"
     }
   ]
 }

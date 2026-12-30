@@ -192,12 +192,14 @@ export function ClientPortalDashboard({
   theme,
   children,
   seoSnapshot,
+  rankSummary,
 }: {
   account: LaunchStatus;
   site: Site;
   theme: Theme;
   children: ReactNode;
   seoSnapshot?: { score: number; grade: string; createdAt: string } | null;
+  rankSummary?: { tracked: number; top10: number; averagePosition: number | null } | null;
 }) {
   return (
     <div className="client-dashboard">
@@ -240,6 +242,13 @@ export function ClientPortalDashboard({
               <p className="client-eyebrow">Latest SEO score</p>
               <p className="client-seo-checklist__intro">{seoSnapshot.score} ({seoSnapshot.grade})</p>
               <p>On-site checks · {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(seoSnapshot.createdAt))}</p>
+            </section>
+          )}
+          {rankSummary && rankSummary.tracked > 0 && (
+            <section className="client-seo-checklist" aria-label="Keyword rankings summary">
+              <p className="client-eyebrow">Keyword rankings</p>
+              <p className="client-seo-checklist__intro">{rankSummary.top10} in top 10</p>
+              <p>{rankSummary.tracked} tracked keywords{rankSummary.averagePosition !== null ? ` · avg position ${rankSummary.averagePosition}` : ""} (Google Search Console)</p>
             </section>
           )}
           <ThemePreview site={site} theme={theme} />

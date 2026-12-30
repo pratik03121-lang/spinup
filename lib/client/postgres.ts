@@ -90,6 +90,9 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     )`;
     await tx`create index if not exists orders_site_idx
       on spinup_private.orders (site_id, created_at desc)`;
+    await tx`create table if not exists spinup_private.rank_data (
+      site_id text primary key, data jsonb not null
+    )`;
 
     const [themesSeeded] = await tx`select value from spinup_private.meta where key = 'themes_seeded'`;
     const rawThemes = await readSeedJson(THEMES_SEED_FILE);
@@ -516,6 +519,22 @@ export const ordersStore = {
     const rows = await sql`select ord from spinup_private.orders
       where site_id = ${siteId} order by created_at desc limit 1000`;
     return rows.map((row) => row.ord as never);
+  }),
+};
+
+export const rankStore = {
+  read: (siteId: string) => query(async sql => {
+    const [row] = await sql`select data from spinup_private.rank_data where site_id = ${siteId}`;
+    const data = row?.data as { keywords?: unknown; snapshots?: unknown } | undefined;
+    return {
+      keywords: Array.isArray(data?.keywords) ? (data.keywords as never[]) : [],
+      snapshots: Array.isArray(data?.snapshots) ? (data.snapshots as never[]) : [],
+    } as never;
+  }),
+  write: (siteId: string, data: unknown) => query(async sql => {
+    await sql`insert into spinup_private.rank_data (site_id, data)
+      values (${siteId}, ${JSON.stringify(data)}::text::jsonb)
+      on conflict (site_id) do update set data = excluded.data`;
   }),
 };
 

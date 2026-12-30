@@ -398,6 +398,7 @@ export const siteSchema = z
     ),
     business: siteBusinessSchema,
     pages: z.array(pageSchema).min(1),
+    gscProperty: z.string().trim().max(300).optional(),
     seo: z.object({
       googleVerification: z.string().max(256).optional(),
       bingVerification: z.string().max(256).optional(),

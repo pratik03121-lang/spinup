@@ -316,6 +316,7 @@ export type Site = {
   themeId: string;
   domains: string[];
   domainMeta?: import("./domains").DomainMetaMap;
+  gscProperty?: string;
   business: SiteBusiness;
   pages: SitePage[];
   seo: SiteSeo;
