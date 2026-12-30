@@ -13,7 +13,15 @@ import { SeoReportView } from "@/components/admin/seo-report";
 import { SiteInbox } from "@/components/admin/site-inbox";
 import { ClientLaunchPanel } from "@/components/admin/client-launch-panel";
 import { SiteDemoToggle } from "@/components/admin/site-demo-toggle";
+import { PublishChecklist } from "@/components/admin/publish-checklist";
+import { DomainPanel } from "@/components/admin/domain-panel";
+import { VersionHistory } from "@/components/admin/version-history";
+import { SeoSnapshots } from "@/components/admin/seo-snapshots";
+import { CommercePanel } from "@/components/admin/commerce-panel";
+import { listSeoSnapshots } from "@/lib/sites/seo-history";
+import { listVersions } from "@/lib/sites/history";
 import { clientsForSite } from "@/lib/client/store";
+import { readEmployeeAccounts } from "@/lib/employee/store";
 import { defaultForms } from "@/lib/sites/forms";
 import { requireAdmin } from "@/lib/admin/auth";
 import { readInbox } from "@/lib/sites/store";
@@ -46,6 +54,8 @@ const TABS = [
   { key: "forms", label: "Forms & inbox" },
   { key: "deployment", label: "Deployment & Export" },
   { key: "theme", label: "Design" },
+  { key: "history", label: "History" },
+  { key: "commerce", label: "Commerce" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -77,7 +87,7 @@ export default async function SiteEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ result?: string; tab?: string | string[]; locked?: string | string[] }>;
+  searchParams: Promise<{ result?: string; tab?: string | string[]; locked?: string | string[]; historyError?: string | string[]; domainError?: string | string[]; commerceError?: string | string[] }>;
 }) {
   const { id } = await params;
   await requireAdmin();
@@ -180,6 +190,8 @@ export default async function SiteEditorPage({
       <SiteDemoToggle siteId={site.id} isDemo={site.isDemo} />
 
       {tab === "deployment" && <Deployment site={site} theme={theme} result={query.result}/>}
+      {tab === "history" && <VersionHistory entityType="site" entityId={site.id} current={site} versions={await listVersions("site", site.id)} error={Array.isArray(query.historyError) ? query.historyError[0] : query.historyError} />}
+      {tab === "commerce" && <CommercePanel site={site} error={Array.isArray(query.commerceError) ? query.commerceError[0] : query.commerceError} />}
       {tab === "layout" && <div className="admin-columns">
         <section className="admin-panel">
           <h2>Home page layout</h2>
@@ -223,14 +235,18 @@ export default async function SiteEditorPage({
         </section>
       </div>}
       {tab === "settings" && (
-        <SiteSettingsForm site={site} themes={themes} media={media} />
+        <>
+          <PublishChecklist site={site} theme={theme} />
+          <DomainPanel site={site} error={Array.isArray(query.domainError) ? query.domainError[0] : query.domainError} />
+          <SiteSettingsForm site={site} themes={themes} media={media} />
+        </>
       )}
 
       {tab === "business" && (
         <BusinessForm siteId={site.id} business={site.business} media={media} />
       )}
 
-      {tab === "forms" && <SiteInbox key={site.id} id={site.id} settings={site.forms ?? defaultForms} leads={await readInbox(site.id)} />}
+      {tab === "forms" && <SiteInbox key={site.id} id={site.id} settings={site.forms ?? defaultForms} leads={await readInbox(site.id)} timezone={site.business.hours.timezone} employees={(await readEmployeeAccounts()).filter((e) => e.isActive).map((e) => ({ id: e.id, label: `${e.firstName} ${e.lastName} (${e.email})` }))} />}
 
       {tab === "seo" && (
         <SiteSeo key={site.id} media={media} context={{
@@ -239,7 +255,10 @@ export default async function SiteEditorPage({
       )}
 
       {tab === "report" && (
-        <SeoReportView report={buildSeoReport(site, theme.tokens)} site={site} />
+        <>
+          <SeoSnapshots siteId={site.id} snapshots={await listSeoSnapshots(site.id)} />
+          <SeoReportView report={buildSeoReport(site, theme.tokens)} site={site} />
+        </>
       )}
 
       {tab === "pages" && (

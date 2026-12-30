@@ -5,6 +5,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { clientAccountsDatabaseSchema, clientAccountSchema } from "./schema";
 import type { ClientAccount, ClientAccountsDatabase } from "./types";
+import { siteTechnology } from "@/lib/sites/plans";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const CLIENTS_FILE = path.join(DATA_DIR, "clients.json");
@@ -193,7 +194,7 @@ export async function applyDesign(site: import("../sites/types").Site, next: imp
     if (!affected.length) return saved;
     for(const account of affected) {
       account.selectedPlan=saved.plan ?? "custom";
-      account.selectedTechnology=saved.technology ?? "nextjs";
+      account.selectedTechnology=siteTechnology(saved);
       account.selectedThemeId=saved.themeId;
     }
     try {await writeDatabase(db);}

@@ -8,6 +8,8 @@ import { pageSchema } from "@/lib/sites/schema";
 import { planFor } from "@/lib/sites/plans";
 import { changeAlt, pagePhotos } from "@/lib/sites/page-seo";
 import type { SitePage } from "@/lib/sites/types";
+import { generateSeoSnapshot } from "@/lib/sites/seo-history";
+import { recordAudit } from "@/lib/sites/audit-log";
 
 const draftSchema = z.object({
   answer: z.string().trim().min(20).max(700),
@@ -21,6 +23,17 @@ function shorten(text: string, max: number) {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
   return clean.slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[,;:–—-]+$/, "") + "…";
+}
+
+export async function generateSeoSnapshotAction(data: FormData) {
+  await assertAdmin();
+  const siteId = String(data.get("siteId") ?? "");
+  const site = await getSite(siteId);
+  if (!site) throw new Error("Site not found.");
+  const { tokens } = await getThemeOrFallback(site.themeId);
+  const snapshot = await generateSeoSnapshot(site, tokens, "manual");
+  await recordAudit({ actorType: "admin", actorId: "master-admin", action: "seo.snapshot_generated", entityType: "site", entityId: siteId, summary: `SEO snapshot score ${snapshot.score} (${snapshot.grade})` });
+  revalidatePath(`/admin/sites/${siteId}`);
 }
 
 export async function suggestSeo(siteId: string, input: SitePage) {

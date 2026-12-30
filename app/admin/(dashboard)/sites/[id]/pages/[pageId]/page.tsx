@@ -50,7 +50,7 @@ export default async function PageEditorPage({
         </div>
       </header>
 
-      <PageEditor key={page.id} siteId={site.id} page={page} media={media} previewHref={previewHref}
+      <PageEditor key={page.id} siteId={site.id} page={page} media={media} previewHref={previewHref} siteUpdatedAt={site.updatedAt}
         context={{ site, tokens: (await getThemeOrFallback(site.themeId)).tokens,
           base: siteBaseUrl(site), ai: !!process.env.OPENAI_API_KEY?.trim() }} />
     </div>

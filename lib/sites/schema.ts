@@ -226,10 +226,13 @@ export const sectionTypeSchema = z.enum([
   "cta",
   "contact",
   "reviews",
+  "shop",
 ]);
 
 export const sectionSchema = z.object({
   hidden: z.boolean().optional(),
+  label: z.string().trim().max(80).optional(),
+  decorativeImage: z.boolean().optional(),
   palette: z.partialRecord(z.enum(Object.keys(palette) as (keyof typeof palette)[]), z.string().regex(hexPattern)).optional(),
   effects: effectsSchema.optional(),
   heroStyle: z.enum(["full", "split", "minimal"]).optional(),
@@ -346,6 +349,14 @@ export const siteStoreSchema = z.object({
   currency: z.string().trim().min(3).max(3).default("USD"),
   gateways: z.array(z.enum(paymentGatewayKeys)).default([]),
   checkoutNote: z.string().trim().max(300).optional(),
+  products: z.array(z.object({
+    id: z.string().min(1).max(80),
+    name: z.string().trim().min(1).max(160),
+    priceCents: z.number().int().min(0).max(100000000),
+    description: z.string().trim().max(500).optional(),
+    image: z.string().regex(/^\/(?:images|uploads)\//).optional(),
+    active: z.boolean().optional(),
+  })).max(500).optional(),
 });
 
 export const siteSchema = z
@@ -369,6 +380,12 @@ export const siteSchema = z
     isDemo: z.boolean().default(false),
     status: z.enum(["draft", "published", "archived"]),
     themeId: z.string().min(1),
+    domainMeta: z.record(z.string(), z.object({
+      status: z.enum(["pending", "verifying", "verified", "error"]),
+      token: z.string().max(120).optional(),
+      lastCheckedAt: z.string().max(40).optional(),
+      error: z.string().max(300).optional(),
+    })).optional(),
     domains: z.array(
       z
         .string()

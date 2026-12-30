@@ -80,6 +80,46 @@ export async function sendClientWelcomeEmail({
   });
 }
 
+export async function sendLeadNotificationEmail({
+  to,
+  siteName,
+  inboxUrl,
+  lead,
+}: {
+  to: string;
+  siteName: string;
+  inboxUrl: string;
+  lead: { kind: string; name?: string; email: string; phone?: string; message?: string; service?: string; preferredDate?: string; preferredTime?: string; page: string };
+}): Promise<void> {
+  const config = smtpConfiguration();
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: config.requireTLS,
+    tls: config.tls,
+    auth: config.auth,
+  });
+  await transporter.sendMail({
+    from: config.from,
+    to,
+    subject: `New ${lead.kind === "subscribe" ? "subscriber" : "message"} for ${siteName}`,
+    text: [
+      `A new ${lead.kind === "subscribe" ? "subscriber" : "inquiry"} arrived for ${siteName} (page: ${lead.page}).`,
+      ``,
+      lead.name ? `Name: ${lead.name}` : null,
+      `Email: ${lead.email}`,
+      lead.phone ? `Phone: ${lead.phone}` : null,
+      lead.service ? `Service: ${lead.service}` : null,
+      lead.preferredDate ? `Preferred date: ${lead.preferredDate}${lead.preferredTime ? ` at ${lead.preferredTime}` : ""}` : null,
+      lead.message ? `` : null,
+      lead.message ?? "",
+      ``,
+      `Review it in the inbox: ${inboxUrl}`,
+    ].filter((line) => line !== null).join("\n"),
+  });
+}
+
 export async function sendEmployeePasswordResetEmail({
   email,
   resetUrl,

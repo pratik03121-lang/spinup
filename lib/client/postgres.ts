@@ -4,7 +4,7 @@ import path from "node:path";
 import postgres from "postgres";
 import { employeeAccountSchema } from "@/lib/employee/schema";
 import type { EmployeeAccount } from "@/lib/employee/types";
-import type { Lead } from "@/lib/sites/forms";
+import { normalizeLead, type Lead } from "@/lib/sites/forms";
 import {
   siteSchema,
   sitesDatabaseSchema,
@@ -12,6 +12,7 @@ import {
   themesDatabaseSchema,
 } from "@/lib/sites/schema";
 import type { Site, Theme } from "@/lib/sites/types";
+import { siteTechnology } from "@/lib/sites/plans";
 import { clientAccountSchema } from "./schema";
 import type { ClientAccount } from "./types";
 
@@ -68,6 +69,27 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     await tx`create table if not exists spinup_private.meta (
       key text primary key, value text not null
     )`;
+    await tx`create table if not exists spinup_private.audit_logs (
+      id text primary key, at text not null, entry jsonb not null
+    )`;
+    await tx`create table if not exists spinup_private.history (
+      entity_type text not null, entity_id text not null, id text not null, created_at text not null,
+      record jsonb not null, primary key (entity_type, entity_id, id)
+    )`;
+    await tx`create index if not exists history_entity_idx
+      on spinup_private.history (entity_type, entity_id, created_at desc)`;
+    await tx`create table if not exists spinup_private.seo_snapshots (
+      site_id text not null, id text not null, created_at text not null,
+      snapshot jsonb not null, primary key (site_id, id)
+    )`;
+    await tx`create index if not exists seo_snapshots_site_idx
+      on spinup_private.seo_snapshots (site_id, created_at desc)`;
+    await tx`create table if not exists spinup_private.orders (
+      site_id text not null, id text not null, created_at text not null,
+      ord jsonb not null, primary key (site_id, id)
+    )`;
+    await tx`create index if not exists orders_site_idx
+      on spinup_private.orders (site_id, created_at desc)`;
 
     const [themesSeeded] = await tx`select value from spinup_private.meta where key = 'themes_seeded'`;
     const rawThemes = await readSeedJson(THEMES_SEED_FILE);
@@ -352,7 +374,7 @@ export const sitesStore = {
       }
       const before = siteSchema.parse(rows[index].site);
       if (before.themeId !== parsed.data.themeId || before.technology !== parsed.data.technology || before.plan !== parsed.data.plan) {
-        const selection = { selectedTechnology: parsed.data.technology ?? "nextjs", selectedThemeId: parsed.data.themeId, selectedPlan: parsed.data.plan ?? "custom" };
+        const selection = { selectedTechnology: siteTechnology(parsed.data), selectedThemeId: parsed.data.themeId, selectedPlan: parsed.data.plan ?? "custom" };
         await tx`update spinup_private.clients set account = account || ${JSON.stringify(selection)}::text::jsonb
           where account->>'siteId' = ${id}`;
       }
@@ -428,13 +450,13 @@ export const themesStore = {
 export const inboxStore = {
   read: (siteId: string) => query(async sql => {
     const [row] = await sql`select entries from spinup_private.inbox where site_id = ${siteId}`;
-    return row ? (row.entries as Lead[]) : [];
+    return row ? (row.entries as Lead[]).map((lead) => normalizeLead(lead, siteId)) : [];
   }),
   change: (siteId: string, edit: (entries: Lead[]) => Lead[]) => query(async sql =>
     sql.begin(async tx => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${`inbox:${siteId}`}, 0))`;
       const [row] = await tx`select entries from spinup_private.inbox where site_id = ${siteId} for update`;
-      const entries = row ? (row.entries as Lead[]) : [];
+      const entries = row ? (row.entries as Lead[]).map((lead) => normalizeLead(lead, siteId)) : [];
       let next: Lead[];
       try {
         next = edit(entries);
@@ -451,4 +473,60 @@ export const inboxStore = {
         on conflict (site_id) do update set entries = excluded.entries`;
     })
   ),
+};
+
+export const historyStore = {
+  append: (record: { id: string; entityType: string; entityId: string; createdAt: string; [key: string]: unknown }, keepIds: string[]) => query(async sql => {
+    await sql`insert into spinup_private.history (entity_type, entity_id, id, created_at, record)
+      values (${record.entityType}, ${record.entityId}, ${record.id}, ${record.createdAt}, ${JSON.stringify(record)}::text::jsonb)
+      on conflict (entity_type, entity_id, id) do nothing`;
+    if (keepIds.length) {
+      await sql`delete from spinup_private.history
+        where entity_type = ${record.entityType} and entity_id = ${record.entityId} and id <> all(${keepIds}::text[])`;
+    }
+  }),
+  list: (entityType: string, entityId: string, limit: number) => query(async sql => {
+    const rows = await sql`select record from spinup_private.history
+      where entity_type = ${entityType} and entity_id = ${entityId}
+      order by created_at desc limit ${limit}`;
+    return rows.map((row) => row.record as never);
+  }),
+};
+
+export const seoHistoryStore = {
+  append: (snapshot: { id: string; siteId: string; createdAt: string; [key: string]: unknown }) => query(async sql => {
+    await sql`insert into spinup_private.seo_snapshots (site_id, id, created_at, snapshot)
+      values (${snapshot.siteId}, ${snapshot.id}, ${snapshot.createdAt}, ${JSON.stringify(snapshot)}::text::jsonb)
+      on conflict (site_id, id) do nothing`;
+  }),
+  list: (siteId: string, limit: number) => query(async sql => {
+    const rows = await sql`select snapshot from spinup_private.seo_snapshots
+      where site_id = ${siteId} order by created_at desc limit ${limit}`;
+    return rows.map((row) => row.snapshot as never);
+  }),
+};
+
+export const ordersStore = {
+  put: (order: { id: string; siteId: string; createdAt: string; [key: string]: unknown }) => query(async sql => {
+    await sql`insert into spinup_private.orders (site_id, id, created_at, ord)
+      values (${order.siteId}, ${order.id}, ${order.createdAt}, ${JSON.stringify(order)}::text::jsonb)
+      on conflict (site_id, id) do update set ord = excluded.ord`;
+  }),
+  list: (siteId: string) => query(async sql => {
+    const rows = await sql`select ord from spinup_private.orders
+      where site_id = ${siteId} order by created_at desc limit 1000`;
+    return rows.map((row) => row.ord as never);
+  }),
+};
+
+export const auditStore = {
+  append: (entry: { id: string; at: string; [key: string]: unknown }) => query(async sql => {
+    await sql`insert into spinup_private.audit_logs (id, at, entry)
+      values (${entry.id}, ${entry.at}, ${JSON.stringify(entry)}::text::jsonb)
+      on conflict (id) do nothing`;
+  }),
+  list: (limit: number) => query(async sql => {
+    const rows = await sql`select entry from spinup_private.audit_logs order by at desc limit ${limit}`;
+    return rows.map((row) => row.entry as { id: string; at: string; actorType: "admin" | "employee" | "client" | "system"; actorId: string; action: string; entityType: string; entityId: string; summary: string });
+  }),
 };

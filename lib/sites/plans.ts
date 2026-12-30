@@ -127,6 +127,15 @@ export function themeTierOf(theme: { tier?: ThemeTier }): ThemeTier {
 
 export const technologyLabels = { nextjs: "React + CMS", "wordpress-acf": "WordPress + ACF" };
 
+/** Single source for the back-compat default: records without `technology` are Next.js. */
+export function siteTechnology(site: { technology?: ThemeTechnology } | undefined | null): ThemeTechnology {
+  return site?.technology ?? "nextjs";
+}
+
+export function themeTechnology(theme: { technology?: ThemeTechnology } | undefined | null): ThemeTechnology {
+  return theme?.technology ?? "nextjs";
+}
+
 export function technologyFor(plan: PlanKey, value: unknown): ThemeTechnology | undefined {
   if (!planKeys.includes(plan)) return undefined;
   if (plan === "starter" || plan === "custom") return !value || value === "nextjs" ? "nextjs" : undefined;
@@ -138,7 +147,7 @@ type Classification = { tier?: ThemeTier; technology?: ThemeTechnology; active?:
 export function themesForPlan<T extends Classification>(themes: T[], plan: PlanKey, technology?: ThemeTechnology): T[] {
   const target = technologyFor(plan, technology);
   if (!target) return [];
-  return themes.filter(theme => theme.active !== false && (theme.technology ?? "nextjs") === target &&
+  return themes.filter(theme => theme.active !== false && themeTechnology(theme) === target &&
     (plan === "custom" || themeTierOf(theme) === plans[plan].tier));
 }
 

@@ -1632,3 +1632,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Shop section */
+.t-shop__items{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.75rem}
+.t-shop__item{display:grid;grid-template-columns:96px 1fr auto auto;gap:1rem;align-items:center;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:.6rem;padding:.6rem .9rem}
+.t-shop__item img{width:96px;height:72px;object-fit:cover;border-radius:.4rem}
+.t-shop__item p{margin:.15rem 0 0}
+.t-shop__qty{display:inline-flex;gap:.3rem;align-items:center}
+.t-shop__qty input{width:3.2rem;text-align:center}
+@media (max-width:640px){.t-shop__item{grid-template-columns:1fr auto}}

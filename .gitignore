@@ -24,6 +24,12 @@ next-env.d.ts
 # Admin password hash written by the "Forgot password" reset flow.
 /data/admin-auth.json
 
+# Runtime stores created at runtime (per-environment data, never commit)
+/data/audit.jsonl
+/data/history/
+/data/orders/
+/data/seo-history/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

@@ -191,11 +191,13 @@ export function ClientPortalDashboard({
   site,
   theme,
   children,
+  seoSnapshot,
 }: {
   account: LaunchStatus;
   site: Site;
   theme: Theme;
   children: ReactNode;
+  seoSnapshot?: { score: number; grade: string; createdAt: string } | null;
 }) {
   return (
     <div className="client-dashboard">
@@ -233,6 +235,13 @@ export function ClientPortalDashboard({
             <a href="#addons">Add-ons</a>
           </nav>
           <SeoFeatureChecklist site={site} />
+          {seoSnapshot && (
+            <section className="client-seo-checklist" aria-label="Latest SEO score">
+              <p className="client-eyebrow">Latest SEO score</p>
+              <p className="client-seo-checklist__intro">{seoSnapshot.score} ({seoSnapshot.grade})</p>
+              <p>On-site checks · {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(seoSnapshot.createdAt))}</p>
+            </section>
+          )}
           <ThemePreview site={site} theme={theme} />
         </aside>
       </div>

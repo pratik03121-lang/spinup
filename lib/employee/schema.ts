@@ -10,6 +10,13 @@ export const employeeAccountSchema = z.object({
   email: z.string().trim().email().max(254),
   passwordHash: z.string().regex(/^scrypt\$1\$[\da-f]{32}\$[\da-f]{128}$/i),
   isActive: z.boolean(),
+  permissions: z.object({
+    canCreateClients: z.boolean().optional(),
+    canViewInbox: z.boolean().optional(),
+    canEditSeo: z.boolean().optional(),
+    canPublish: z.boolean().optional(),
+    canManageDomains: z.boolean().optional(),
+  }).optional(),
   sessionVersion: z.string().uuid(),
   resetTokenHash: z.string().regex(/^[\da-f]{64}$/i).nullable().optional(),
   resetExpiresAt: z.string().regex(isoTimestamp).nullable().optional(),

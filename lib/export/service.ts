@@ -1,5 +1,5 @@
 import type { Site, Theme } from "../sites/types";
-import { planFor } from "../sites/plans";
+import { planFor, siteTechnology } from "../sites/plans";
 import { blockers, content, media, revision } from "./content";
 import { wordpressContent, wordpress, wordpressGuide, products } from "./wordpress";
 import { react, reactGuide } from "./react";
@@ -13,7 +13,7 @@ export async function generate(site: Site, theme: Theme, kind: string) {
   const snapshot = content(site,theme);
   const date = new Date().toISOString();
   const manifest = {
-    version:1, website:site.business.name, package:planFor(site).tier, technology:site.technology ?? "nextjs",
+    version:1, website:site.business.name, package:planFor(site).tier, technology:siteTechnology(site),
     theme:theme.name, themeVersion:theme.version ?? theme.updatedAt, revision:version, date, kind,
     requirements:wp ? ["PHP 8.2+", "WordPress","ACF",...(site.plan==="pro"?["WooCommerce"]:[])] : ["Node 24", "Persistent SQLite storage"],
     validation:"Source reviewed. Deployment and transactions require independent verification."

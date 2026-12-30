@@ -4,6 +4,8 @@ import { industryFor, catalogPage } from "@/lib/sites/industry";
 import { SectionFrame } from "./section-frame";
 import { HeroCarousel } from "./hero-carousel";
 import { SiteForms } from "./site-forms";
+import { ShopSection } from "./shop-section";
+import { planFor } from "@/lib/sites/plans";
 import { SocialLinks } from "./social-links";
 import { defaultForms } from "@/lib/sites/forms";
 import { resolveCta } from "@/lib/sites/cta";
@@ -27,6 +29,7 @@ type SectionProps = {
   theme: Theme;
   basePath: string;
   priority?: boolean;
+  pageSlug?: string;
 };
 
 function eventForHref(href: string | undefined): AnalyticsEvent {
@@ -615,6 +618,19 @@ export function SiteSectionBlock(props: SectionProps) {
       return <ContactSection {...props} />;
     case "reviews":
       return <ReviewsSection {...props} />;
+    case "shop":
+      return planFor(props.site).onlineStore && props.site.store?.enabled ? (
+        <ShopSection
+          slug={props.site.slug}
+          page={props.pageSlug ?? "home"}
+          eyebrow={section.eyebrow}
+          title={section.title}
+          body={section.body}
+          products={props.site.store.products ?? []}
+          currency={props.site.store.currency}
+          checkoutNote={props.site.store.checkoutNote}
+        />
+      ) : null;
     default:
       return null;
   }
@@ -648,6 +664,7 @@ export function SiteSections({
         theme={theme}
         basePath={basePath}
         priority={pageSlug === "home" && index === 0}
+        pageSlug={pageSlug}
       />
       </SectionFrame>
     ))}

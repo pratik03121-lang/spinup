@@ -12,8 +12,10 @@ const groups = [
     label: "Management",
     links: [
       { href: "/admin/sites", label: "Sites" },
+      { href: "/admin/inbox", label: "Inbox" },
       { href: "/admin/clients", label: "Clients" },
       { href: "/admin/employees", label: "Employees" },
+      { href: "/admin/audit", label: "Audit log" },
     ],
   },
   {

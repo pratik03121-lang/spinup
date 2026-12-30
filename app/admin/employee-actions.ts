@@ -13,9 +13,24 @@ import {
 } from "@/lib/employee/store";
 import type { EmployeeAccount } from "@/lib/employee/types";
 import type { ActionState } from "./actions";
+import { recordAudit } from "@/lib/sites/audit-log";
+
+function auditAdmin(action: string, entityType: string, entityId: string, summary: string) {
+  return recordAudit({ actorType: "admin", actorId: "master-admin", action, entityType, entityId, summary });
+}
 
 function validEmail(value: string): boolean {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function readPermissions(data: FormData) {
+  return {
+    canCreateClients: data.has("canCreateClients"),
+    canViewInbox: data.has("canViewInbox"),
+    canEditSeo: data.has("canEditSeo"),
+    canPublish: data.has("canPublish"),
+    canManageDomains: data.has("canManageDomains"),
+  };
 }
 
 function validPhone(value: string): boolean {
@@ -60,11 +75,13 @@ export async function createEmployeeAction(
       email,
       passwordHash: await hashPassword(password),
       isActive: true,
+      permissions: readPermissions(data),
       sessionVersion: randomUUID(),
       createdAt: now,
       updatedAt: now,
     };
     await createEmployeeAccount(employee);
+    await auditAdmin("employee.created", "employee", employee.id, `Created employee account for ${firstName} ${lastName}`);
     revalidatePath("/admin/employees");
     return { ok: true, message: `Employee account created for ${firstName} ${lastName} (${email}). Share the password privately.` };
   } catch (error) {
@@ -106,8 +123,10 @@ export async function updateEmployeeAction(
       lastName,
       phone,
       email,
+      permissions: readPermissions(data),
       sessionVersion: emailChanged ? randomUUID() : current.sessionVersion,
     }));
+    await auditAdmin("employee.updated", "employee", id, `Updated employee account for ${firstName} ${lastName}`);
     revalidatePath("/admin/employees");
     return {
       ok: true,
@@ -130,6 +149,7 @@ export async function deleteEmployeeAction(
     const existing = await getEmployeeAccount(id);
     if (!existing) return { ok: false, message: "Employee account not found." };
     await deleteEmployeeAccount(id);
+    await auditAdmin("employee.deleted", "employee", id, `Deleted employee account ${existing.firstName} ${existing.lastName}`);
     revalidatePath("/admin/employees");
     revalidatePath("/admin/clients");
     return { ok: true, message: `Deleted employee account for ${existing.email}.` };
@@ -166,6 +186,7 @@ export async function toggleEmployeeAction(
         sessionVersion: randomUUID(),
       };
     });
+    await auditAdmin("employee.access_toggled", "employee", id, `Employee access ${intent === "enable" ? "enabled" : "disabled"}`);
     revalidatePath("/admin/employees");
     return { ok: true, message: `Employee access ${intent === "enable" ? "enabled" : "disabled"}.` };
   } catch (error) {
@@ -195,6 +216,7 @@ export async function resetEmployeePasswordAction(
       resetTokenHash: null,
       resetExpiresAt: null,
     }));
+    await auditAdmin("employee.password_reset", "employee", id, "Reset employee password (sessions signed out)");
     revalidatePath("/admin/employees");
     return { ok: true, message: `Password updated for ${employee.email}. Existing sessions have been signed out.` };
   } catch (error) {

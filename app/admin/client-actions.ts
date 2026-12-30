@@ -17,6 +17,12 @@ import type { ClientAccount } from "@/lib/client/types";
 import { SITE_URL } from "@/lib/site";
 import { getEmployeeAccount } from "@/lib/employee/store";
 import { launchIssues } from "@/lib/export/content";
+import { preflightSite } from "@/lib/sites/preflight";
+import { recordAudit } from "@/lib/sites/audit-log";
+
+function auditAdmin(action: string, entityType: string, entityId: string, summary: string) {
+  return recordAudit({ actorType: "admin", actorId: "master-admin", action, entityType, entityId, summary });
+}
 import { finalizeAccount } from "@/lib/client/store";
 import { compatible, technologyFor, planKeys, plans, themeTierOf } from "@/lib/sites/plans";
 import type { PlanKey } from "@/lib/sites/types";
@@ -124,6 +130,7 @@ export async function createClientAction(
       updatedAt: now,
     };
     const saved = await finalizeAccount(account, site, false);
+    await auditAdmin("client.created", "client", saved.id, `Created client account for ${site.business.name}`);
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`, "layout");
     if (manual) {
@@ -188,6 +195,7 @@ export async function updateClientAction(
         sessionVersion: current.siteId === site.id ? current.sessionVersion : randomUUID(),
       }));
       invalidateAdminClientPages(id);
+      await auditAdmin("client.updated", "client", id, "Updated client account details");
       return { ok: true, message: "Client details saved." };
     }
     if (!clientSessionConfigured()) {
@@ -233,6 +241,7 @@ export async function updateClientAction(
       credentialsSentAt: new Date().toISOString(),
     }));
     invalidateAdminClientPages(id);
+    await auditAdmin("client.updated", "client", id, "Updated client login details and resent credentials");
     return { ok: true, message: `Client details saved and new login details sent to ${email}.` };
   } catch (error) {
     return fail(error);
@@ -263,6 +272,7 @@ export async function toggleClientStatusAction(
       return { ...current, isActive: intent !== "disable", sessionVersion: randomUUID() };
     });
     invalidateAdminClientPages(id);
+    await auditAdmin("client.access_toggled", "client", id, account.isActive ? "Deactivated client access" : "Activated client access");
     return { ok: true, message: account.isActive ? "Client access deactivated." : "Client access activated." };
   } catch (error) {
     return fail(error);
@@ -416,6 +426,8 @@ export async function publishClientLaunchAction(
       if (!draft) {
         const issues = launchIssues(next,theme);
         if (issues.length) throw Error("Stage edits and review Deployment & Export. "+issues.join(" · "));
+        const preflight = preflightSite(next,theme);
+        if (preflight.blockers.length) throw Error("Publish checklist: "+preflight.blockers.map(issue=>issue.message).join(" · "));
       }
       return next;
     });
@@ -438,6 +450,7 @@ export async function publishClientLaunchAction(
     revalidatePath(`/sites/${publishedSite.slug}`);
     revalidatePath("/client");
     invalidateAdminClientPages(id);
+    await auditAdmin("client.launched_live", "client", id, `Client site ${publishedSite.slug} went live`);
     return { ok: true, message: "Reviewed client content is live and the SEO report is now available." };
   } catch (error) {
     return fail(error);
@@ -480,6 +493,7 @@ export async function deleteClientAction(data: FormData): Promise<void> {
   await assertAdmin();
   const id = field(data, "clientId");
   await deleteClientAccount(id);
+  await auditAdmin("client.deleted", "client", id, `Deleted client account ${id}`);
   invalidateAdminClientPages(id);
   redirect("/admin/clients");
 }

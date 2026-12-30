@@ -1,7 +1,7 @@
 "use client";
 import { SectionColors } from "./design-controls";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { savePageAction, type ActionState } from "@/app/admin/actions";
 import {
   AdminField,
@@ -30,6 +30,7 @@ const SECTION_TYPES: SectionType[] = [
   "cta",
   "contact",
   "reviews",
+  "shop",
 ];
 
 const SECTION_LABELS: Record<SectionType, string> = {
@@ -43,6 +44,7 @@ const SECTION_LABELS: Record<SectionType, string> = {
   cta: "Call to action",
   contact: "Contact",
   reviews: "Review links",
+  shop: "Shop (Pro)",
 };
 
 function makeSection(type: SectionType): SiteSection {
@@ -61,17 +63,64 @@ export function PageEditor({
   page: initialPage,
   media,
   previewHref,
+  siteUpdatedAt,
 }: {
   siteId: string;
   context: SeoContext;
   page: SitePage;
   media: MediaItem[];
   previewHref: string;
+  siteUpdatedAt?: string;
 }) {
   const { tokens } = context;
   const [state, action] = useActionState(savePageAction, initial);
   const [page, setPage] = useState<SitePage>(() => structuredClone(initialPage));
   const [newType, setNewType] = useState<SectionType>("text");
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
+  const [previewKey, setPreviewKey] = useState(0);
+  const [draftNotice, setDraftNotice] = useState(false);
+  const draftKey = `spinup-page-draft:${initialPage.id}`;
+
+  // Restore a locally autosaved draft (never overwrites saved work silently).
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(draftKey);
+      if (!stored || stored === JSON.stringify(initialPage)) return;
+      const parsed = JSON.parse(stored) as SitePage;
+      if (parsed?.id === initialPage.id && Array.isArray(parsed.sections)) {
+        setPage(parsed);
+        setDraftNotice(true);
+      }
+    } catch { /* storage unavailable — editor works without autosave */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(draftKey, JSON.stringify(page)); } catch { /* ignore */ }
+  }, [page, draftKey]);
+
+  useEffect(() => {
+    if (state.ok) {
+      try { window.localStorage.removeItem(draftKey); } catch { /* ignore */ }
+      setDraftNotice(false);
+    }
+  }, [state.ok, draftKey]);
+
+  function discardDraft() {
+    try { window.localStorage.removeItem(draftKey); } catch { /* ignore */ }
+    setPage(structuredClone(initialPage));
+    setDraftNotice(false);
+  }
+
+  function dropSection(targetIndex: number) {
+    if (dragIndex === null || dragIndex === targetIndex) return;
+    const sections = [...page.sections];
+    const [moved] = sections.splice(dragIndex, 1);
+    sections.splice(targetIndex, 0, moved);
+    update({ sections });
+    setDragIndex(null);
+  }
 
   function update(patch: Partial<SitePage>) {
     setPage((current) => ({ ...current, ...patch }));
@@ -106,7 +155,34 @@ export function PageEditor({
     <form action={action} className="admin-form">
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="pageId" value={page.id} />
+      <input type="hidden" name="version" value={siteUpdatedAt ?? ""} />
       <input type="hidden" name="page" value={JSON.stringify(page)} />
+
+      {draftNotice && (
+        <p className="admin-alert admin-alert--info" role="status">
+          A local autosaved draft from this browser was restored. Save the page to publish it, or{" "}
+          <button type="button" className="admin-text-link" onClick={discardDraft}>discard the draft</button>{" "}
+          and reload the saved version.
+        </p>
+      )}
+
+      <section className="admin-form__section">
+        <div className="admin-form__head">
+          <h2>Live preview (saved content)</h2>
+          <div className="admin-row-actions">
+            <button type="button" className={`admin-button admin-button--small${previewMode === "desktop" ? " admin-button--primary" : ""}`} onClick={() => setPreviewMode("desktop")}>Desktop</button>
+            <button type="button" className={`admin-button admin-button--small${previewMode === "mobile" ? " admin-button--primary" : ""}`} onClick={() => setPreviewMode("mobile")}>Mobile</button>
+            <button type="button" className="admin-button admin-button--small" onClick={() => setPreviewKey((k) => k + 1)}>Refresh</button>
+          </div>
+        </div>
+        <p className="admin-hint">Shows the last saved version. Save the page, then refresh to see changes.</p>
+        <iframe
+          key={previewKey}
+          title="Page preview"
+          src={previewHref}
+          style={{ width: previewMode === "mobile" ? "390px" : "100%", maxWidth: "100%", height: "520px", border: "1px solid #ddd", borderRadius: "8px", background: "#fff" }}
+        />
+      </section>
 
       <section className="admin-form__section">
         <div className="admin-form__head">
@@ -145,11 +221,23 @@ export function PageEditor({
 
         <div className="admin-section-list">
           {page.sections.map((section, index) => (
-            <details className="admin-section" key={section.id} open={index === 0}>
-              <summary className="admin-section__summary">
+            <details
+              className="admin-section"
+              key={section.id}
+              open={index === 0}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => { event.preventDefault(); dropSection(index); }}
+            >
+              <summary
+                className="admin-section__summary"
+                draggable
+                onDragStart={(event) => { setDragIndex(index); event.dataTransfer.effectAllowed = "move"; }}
+                onDragEnd={() => setDragIndex(null)}
+                title="Drag to reorder (or use the ↑ ↓ buttons)"
+              >
                 <span className="admin-section__index">{String(index + 1).padStart(2, "0")}</span>
                 <span className="admin-section__type">{SECTION_LABELS[section.type]}</span>
-                <span className="admin-section__title">{section.title || section.eyebrow || "Untitled section"}</span>
+                <span className="admin-section__title">{section.label || section.title || section.eyebrow || "Untitled section"}{section.hidden ? " (hidden)" : ""}</span>
                 <span className="admin-section__controls" onClick={(event) => event.preventDefault()}>
                   <button type="button" className="admin-text-link" onClick={() => updateSection(index,{hidden:!section.hidden})}>{section.hidden ? "Show" : "Hide"}</button>
                   <button type="button" className="admin-text-link" onClick={() => {
@@ -175,6 +263,9 @@ export function PageEditor({
                         <option key={type} value={type}>{SECTION_LABELS[type]}</option>
                       ))}
                     </select>
+                  </AdminField>
+                  <AdminField label="Admin label" hint="Shown only in this editor, never on the public page.">
+                    <input className="admin-input" value={section.label ?? ""} onChange={(event) => updateSection(index, { label: event.target.value })} />
                   </AdminField>
                   <AdminField label="Eyebrow">
                     <input className="admin-input" value={section.eyebrow ?? ""} onChange={(event) => updateSection(index, { eyebrow: event.target.value })} />
@@ -221,9 +312,16 @@ export function PageEditor({
                 </p>}
 
                 <div className="admin-form__grid">
-                  {["hero", "text", "cta"].includes(section.type) && <AdminField label="Image alt text" wide>
+                  {["hero", "text", "cta"].includes(section.type) && <AdminField label="Image alt text" wide
+                    hint={section.image && !section.imageAlt?.trim() && !section.decorativeImage ? "Alt text is required when an image is set — describe the photo, or tick Decorative image below." : undefined}>
                     <input className="admin-input" value={section.imageAlt ?? ""} onChange={(event) => updateSection(index, { imageAlt: event.target.value })} />
                   </AdminField>}
+                  {["hero", "text", "cta"].includes(section.type) && (
+                    <label className="admin-check">
+                      <input type="checkbox" checked={section.decorativeImage ?? false} onChange={(event) => updateSection(index, { decorativeImage: event.target.checked })} />
+                      Decorative image (intentionally no alt text)
+                    </label>
+                  )}
                   {section.type === "text" && <AdminField label="Layout">
                     <select className="admin-input" value={section.layout ?? "image-right"} onChange={(event) => updateSection(index, { layout: event.target.value as SiteSection["layout"] })}>
                       <option value="image-right">Image right</option>

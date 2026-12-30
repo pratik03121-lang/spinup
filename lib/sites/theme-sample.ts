@@ -2,6 +2,7 @@ import { prepareIndustrySite } from "./layouts";
 import { createBlankSite } from "./factory";
 import { industries, type Industry } from "./industry";
 import type { Theme } from "./types";
+import { themeTechnology } from "./plans";
 
 // Unsplash image IDs; local WebP crops keep previews independent of third-party requests.
 const stock = [
@@ -169,7 +170,7 @@ export function sampleSite(theme: Theme) {
     const cta = page.sections.find(s => s.type === "cta");
     if (cta) Object.assign(cta, { image: images.at(-1)?.src, imageAlt: images.at(-1)?.alt });
   }
-  site.technology=theme.technology ?? "nextjs";
+  site.technology=themeTechnology(theme);
   if (site.plan!=="starter") prepareIndustrySite(site,true);
   return site;
 }

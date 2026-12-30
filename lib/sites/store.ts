@@ -23,7 +23,8 @@ import type {
 } from "@/lib/sites/types";
 import { SITE_URL } from "@/lib/site";
 import { createHash, randomUUID } from "node:crypto";
-import type { Lead } from "./forms";
+import { isLeadStatus, normalizeLead, type Lead, type LeadNote, type LeadStatus } from "./forms";
+import { appendVersion } from "./history";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const SITES_FILE = path.join(DATA_DIR, "sites.json");
@@ -169,7 +170,11 @@ export async function writeThemes(themes: Theme[]): Promise<void> {
 
 export async function upsertSite(site: Site): Promise<Site> {
   if (needsClientDatabase) throw new Error(databaseSetup);
-  if (hasClientDatabase) return sitesStore.upsert(site);
+  if (hasClientDatabase) {
+    const saved = await sitesStore.upsert(site);
+    await appendVersion("site", saved, { type: "system", id: "store" });
+    return saved;
+  }
   const parsed = siteSchema.safeParse(site);
   if (!parsed.success) {
     throw new Error(formatIssues(parsed.error.issues));
@@ -182,6 +187,7 @@ export async function upsertSite(site: Site): Promise<Site> {
     sites[index] = parsed.data;
   }
   await writeSites(sites);
+  await appendVersion("site", parsed.data, { type: "system", id: "store" });
   return parsed.data;
 }
 
@@ -190,7 +196,11 @@ export async function updateSite(
   mutate: (site: Site) => Site,
 ): Promise<Site> {
   if (needsClientDatabase) throw new Error(databaseSetup);
-  if (hasClientDatabase) return sitesStore.update(id, mutate);
+  if (hasClientDatabase) {
+    const saved = await sitesStore.update(id, mutate);
+    await appendVersion("site", saved, { type: "system", id: "store" });
+    return saved;
+  }
   return exclusive(async () => {
     const sites = await readSites();
     const index = sites.findIndex((site) => site.id === id);
@@ -203,6 +213,7 @@ export async function updateSite(
     sites[index] = parsed.data;
     const database = sitesDatabaseSchema.parse({updated_at:new Date().toISOString(),sites});
     await writeJsonAtomic(SITES_FILE,database);
+    await appendVersion("site", parsed.data, { type: "system", id: "store" });
     return parsed.data;
   });
 }
@@ -223,12 +234,56 @@ function inboxPath(id: string) {
 }
 
 export async function readInbox(id: string): Promise<Lead[]> {
-  if (hasClientDatabase) return inboxStore.read(id);
-  try { return await readJson(inboxPath(id)) as Lead[]; }
+  if (hasClientDatabase) return (await inboxStore.read(id)).map((lead) => normalizeLead(lead, id));
+  try { return ((await readJson(inboxPath(id))) as Lead[]).map((lead) => normalizeLead(lead, id)); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
+}
+
+export type InboxQuery = { status?: LeadStatus | "all"; kind?: Lead["kind"] | "all"; q?: string; page?: number; pageSize?: number };
+
+export async function listInbox(id: string, query: InboxQuery = {}): Promise<{ leads: Lead[]; total: number; page: number; pageSize: number }> {
+  const q = query.q?.trim().toLowerCase();
+  const filtered = (await readInbox(id)).filter((lead) =>
+    (query.status === undefined || query.status === "all" || lead.status === query.status) &&
+    (query.kind === undefined || query.kind === "all" || lead.kind === query.kind) &&
+    (!q || [lead.name, lead.email, lead.phone, lead.message, lead.service].some((v) => v?.toLowerCase().includes(q)))
+  );
+  const pageSize = Math.min(Math.max(query.pageSize ?? 50, 1), 200);
+  const page = Math.max(query.page ?? 1, 1);
+  return { leads: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length, page, pageSize };
+}
+
+export type LeadPatch = { status?: LeadStatus; assigneeEmployeeId?: string | null };
+
+export async function updateLead(
+  id: string,
+  leadId: string,
+  patch: LeadPatch,
+  note?: Omit<LeadNote, "at">,
+): Promise<boolean> {
+  if (patch.status !== undefined && !isLeadStatus(patch.status)) throw new Error("Invalid lead status.");
+  const safeNote = note?.text.trim()
+    ? { at: new Date().toISOString(), by: note.by.slice(0, 254), actor: note.actor, text: note.text.trim().slice(0, 1000) }
+    : undefined;
+  let found = false;
+  await changeInbox(id, (leads) => leads.map((lead) => {
+    if (lead.id !== leadId) return lead;
+    found = true;
+    return {
+      ...lead,
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.assigneeEmployeeId !== undefined ? { assigneeEmployeeId: patch.assigneeEmployeeId || null } : {}),
+      ...(safeNote ? { notes: [...(lead.notes ?? []), safeNote] } : {}),
+    };
+  }));
+  return found;
+}
+
+export async function deleteLead(id: string, leadId: string): Promise<void> {
+  await changeInbox(id, (leads) => leads.filter((lead) => lead.id !== leadId));
 }
 
 export function changeInbox(id: string, edit: (entries: Lead[]) => Lead[]) {
@@ -251,7 +306,11 @@ export function changeInbox(id: string, edit: (entries: Lead[]) => Lead[]) {
 
 export async function upsertTheme(theme: Theme): Promise<Theme> {
   if (needsClientDatabase) throw new Error(databaseSetup);
-  if (hasClientDatabase) return themesStore.upsert(theme);
+  if (hasClientDatabase) {
+    const saved = await themesStore.upsert(theme);
+    await appendVersion("theme", saved, { type: "system", id: "store" });
+    return saved;
+  }
   const parsed = themeSchema.safeParse(theme);
   if (!parsed.success) {
     throw new Error(formatIssues(parsed.error.issues));
@@ -264,6 +323,7 @@ export async function upsertTheme(theme: Theme): Promise<Theme> {
     themes[index] = parsed.data;
   }
   await writeThemes(themes);
+  await appendVersion("theme", parsed.data, { type: "system", id: "store" });
   return parsed.data;
 }
 

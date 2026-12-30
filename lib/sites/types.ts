@@ -11,11 +11,21 @@ import type { PaymentGatewayKey, PlanKey, ThemeTier, ThemeTechnology } from "./p
 
 export type { PaymentGatewayKey, PlanKey, ThemeTier };
 
+export type Product = {
+  id: string;
+  name: string;
+  priceCents: number;
+  description?: string;
+  image?: string;
+  active?: boolean;
+};
+
 export type SiteStoreConfig = {
   enabled: boolean;
   currency: string;
   gateways: PaymentGatewayKey[];
   checkoutNote?: string;
+  products?: Product[];
 };
 
 export type SiteStatus = "draft" | "published" | "archived";
@@ -219,12 +229,15 @@ export type SectionType =
   | "faq"
   | "cta"
   | "contact"
-  | "reviews";
+  | "reviews"
+  | "shop";
 
 export type SectionLayout = "image-left" | "image-right" | "centered";
 
 export type SiteSection = {
   hidden?: boolean;
+  label?: string;
+  decorativeImage?: boolean;
   palette?: import("./design").Palette;
   effects?: import("./effects").Effects;
   heroStyle?: HeroStyle;
@@ -302,6 +315,7 @@ export type Site = {
   status: SiteStatus;
   themeId: string;
   domains: string[];
+  domainMeta?: import("./domains").DomainMetaMap;
   business: SiteBusiness;
   pages: SitePage[];
   seo: SiteSeo;

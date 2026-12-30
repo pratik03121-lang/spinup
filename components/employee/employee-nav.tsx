@@ -7,6 +7,7 @@ const links = [
   { href: "/employee", label: "Overview", exact: true },
   { href: "/employee/demos", label: "Demo sites" },
   { href: "/employee/clients", label: "My clients" },
+  { href: "/employee/inbox", label: "Inbox" },
   { href: "/employee/seo-audit", label: "SEO audit" },
   { href: "/employee/settings", label: "Settings" },
 ];

@@ -101,6 +101,7 @@ export default async function AdminEmployeesPage() {
                           lastName: employee.lastName,
                           phone: employee.phone,
                           email: employee.email,
+                          permissions: employee.permissions,
                         }}
                       />
                       <EmployeeAccessForm

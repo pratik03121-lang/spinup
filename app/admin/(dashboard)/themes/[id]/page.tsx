@@ -4,13 +4,17 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { deleteThemeAction, duplicateThemeAction } from "@/app/admin/actions";
 import { getTheme, listMedia, readSites } from "@/lib/sites/store";
+import { listVersions } from "@/lib/sites/history";
+import { VersionHistory } from "@/components/admin/version-history";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Theme editor" };
 
-export default async function ThemeEditorPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ThemeEditorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ historyError?: string | string[] }> }) {
   const { id } = await params;
+  const query = await searchParams;
+  const historyError = Array.isArray(query.historyError) ? query.historyError[0] : query.historyError;
   const theme = await getTheme(id);
   if (!theme) notFound();
   const sites = await readSites();
@@ -83,6 +87,9 @@ export default async function ThemeEditorPage({ params }: { params: Promise<{ id
       )}
 
       <ThemeForm key={theme.id} theme={theme} media={await listMedia()} />
+      <div style={{ marginTop: "1rem" }}>
+        <VersionHistory entityType="theme" entityId={theme.id} current={theme} versions={await listVersions("theme", theme.id)} error={historyError} />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { Site, SiteBusiness, SitePage, SiteSection, Theme, ThemeTier } from "@/lib/sites/types";
-import type { PlanKey } from "./plans";
+import { themeTechnology, type PlanKey } from "./plans";
 import { industryFor, type BusinessKind } from "./industry";
 
 export const PLACEHOLDER_IMAGE = "/images/placeholder-venue.webp";
@@ -438,7 +438,7 @@ export function createBlankTheme(
     name,
     description,
     industry: source?.industry,
-    technology: source?.technology ?? "nextjs",
+    technology: themeTechnology(source),
     exportEnabled: source?.exportEnabled,
     tier: tier ?? source?.tier ?? "1.0",
     tokens: source

@@ -1,7 +1,8 @@
 import { developmentStage } from "@/lib/export/content";
 import { readClientAccounts } from "@/lib/client/store";
 import Link from "next/link";
-import { readSites, readThemes, listMedia, siteBaseUrl } from "@/lib/sites/store";
+import { readInbox, readSites, readThemes, listMedia, siteBaseUrl } from "@/lib/sites/store";
+import { buildSeoReport } from "@/lib/sites/seo-report";
 import { getThemeOrFallback } from "@/lib/sites/store";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,11 @@ export default async function AdminDashboardPage() {
     .slice(0, 5);
 
   const resolvedThemes = await Promise.all(sites.map((site) => getThemeOrFallback(site.themeId)));
+  const unpublished = sites.filter((site) => site.status !== "published").length;
+  const newLeads = (await Promise.all(sites.map((site) => readInbox(site.id))))
+    .flat().filter((lead) => lead.status === "new").length;
+  const lowSeo = sites.filter((site, i) => buildSeoReport(site, resolvedThemes[i].tokens).score < 55).length;
+  const domainProblems = sites.filter((site) => site.domains.some((d) => d.endsWith(".localhost") || /[\s/:]/.test(d))).length;
 
   return (
     <div className="admin-page">
@@ -82,6 +88,26 @@ export default async function AdminDashboardPage() {
             {media.filter((item) => item.group === "uploads").length} uploaded ·{" "}
             {media.filter((item) => item.group === "images").length} stock
           </span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat__label">Needs attention</span>
+          <strong className="admin-stat__value">{unpublished}</strong>
+          <span className="admin-stat__meta">unpublished sites · <Link href="/admin/sites">review</Link></span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat__label">New leads</span>
+          <strong className="admin-stat__value">{newLeads}</strong>
+          <span className="admin-stat__meta"><Link href="/admin/inbox">open inbox</Link></span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat__label">Low SEO</span>
+          <strong className="admin-stat__value">{lowSeo}</strong>
+          <span className="admin-stat__meta">sites scoring under 55 · <Link href="/admin/seo-audit">audit</Link></span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat__label">Domain issues</span>
+          <strong className="admin-stat__value">{domainProblems}</strong>
+          <span className="admin-stat__meta">localhost or invalid hostnames</span>
         </div>
       </section>
 

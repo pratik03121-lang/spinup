@@ -5,6 +5,18 @@ import { assertAdmin } from "@/lib/admin/auth";
 import { getSite, updateSite } from "@/lib/sites/store";
 import type { ActionState } from "./actions";
 
+/** Form-button variant for use inside an existing form (bulk sites form). Value format: "<siteId>|<true|false>". */
+export async function setSiteDemoSimpleAction(data: FormData): Promise<void> {
+  await assertAdmin();
+  const [siteId, value] = String(data.get("demoToggle") ?? "").split("|");
+  if (!siteId || (value !== "true" && value !== "false")) return;
+  const site = await getSite(siteId);
+  if (!site) return;
+  await updateSite(site.id, (current) => ({ ...current, isDemo: value === "true" }));
+  revalidatePath("/admin/sites");
+  revalidatePath("/employee/demos");
+}
+
 export async function setSiteDemoAction(
   _previous: ActionState,
   data: FormData,

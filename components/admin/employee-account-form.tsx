@@ -10,6 +10,22 @@ import {
 } from "@/app/admin/employee-actions";
 import type { ActionState } from "@/app/admin/actions";
 import type { EmployeeAccount } from "@/lib/employee/types";
+import { DEFAULT_EMPLOYEE_PERMISSIONS, EMPLOYEE_PERMISSION_LABELS, employeePermissions, type EmployeePermissionKey } from "@/lib/employee/permissions";
+
+const PERMISSION_KEYS = Object.keys(DEFAULT_EMPLOYEE_PERMISSIONS) as EmployeePermissionKey[];
+
+function PermissionCheckboxes({ checked }: { checked?: Partial<Record<EmployeePermissionKey, boolean>> }) {
+  const values = employeePermissions({ permissions: checked });
+  return (
+    <div className="admin-form__grid">
+      {PERMISSION_KEYS.map((key) => (
+        <label key={key} className="admin-check">
+          <input type="checkbox" name={key} defaultChecked={values[key]} /> {EMPLOYEE_PERMISSION_LABELS[key]}
+        </label>
+      ))}
+    </div>
+  );
+}
 
 const initial: ActionState = { ok: false };
 
@@ -104,6 +120,10 @@ export function EmployeeAccountForm() {
           </label>
         </div>
       </section>
+      <section className="admin-form__section">
+        <div className="admin-form__head"><div><h2>Permissions</h2><p>Defaults let employees create clients and work their assigned inbox. Publish, SEO and domain powers are off until granted.</p></div></div>
+        <PermissionCheckboxes />
+      </section>
       <div className="admin-form__footer">
         <EmployeeFormStatus state={state} />
         <button className="admin-button admin-button--primary" type="submit" disabled={pending}>
@@ -117,7 +137,7 @@ export function EmployeeAccountForm() {
 export function EmployeeEditForm({
   employee,
 }: {
-  employee: Pick<EmployeeAccount, "id" | "firstName" | "lastName" | "phone" | "email">;
+  employee: Pick<EmployeeAccount, "id" | "firstName" | "lastName" | "phone" | "email" | "permissions">;
 }) {
   const [state, action, pending] = useActionState(updateEmployeeAction, initial);
   return (
@@ -170,6 +190,10 @@ export function EmployeeEditForm({
             placeholder="Email ID"
           />
         </div>
+        <fieldset style={{ marginTop: "0.45rem" }}>
+          <legend>Permissions</legend>
+          <PermissionCheckboxes checked={employee.permissions} />
+        </fieldset>
         <div className="admin-row-actions" style={{ marginTop: "0.45rem", flexWrap: "wrap" }}>
           <button type="submit" className="admin-button admin-button--small admin-button--primary" disabled={pending}>
             {pending ? "Saving…" : "Save"}

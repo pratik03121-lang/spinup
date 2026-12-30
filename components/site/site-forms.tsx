@@ -37,6 +37,11 @@ function VisitorForm({ kind, settings: s, slug, page, preview }: Props & { kind:
     {contact && s.phone && <label>{s.phoneLabel}<input {...field("phone")} type="tel" autoComplete="tel" maxLength={40} /></label>}
     {contact ? <label>{s.messageLabel}<textarea {...field("message")} rows={4} maxLength={4000} required /></label>
       : <label className="t-consent"><input name="consent" type="checkbox" required value="yes" />{s.consent}</label>}
+    {contact && <>
+      <label>{s.serviceLabel}<input {...field("service")} maxLength={80} /></label>
+      <label>{s.preferredDateLabel}<input {...field("preferredDate")} type="date" /></label>
+      <label>{s.preferredTimeLabel}<input {...field("preferredTime")} type="time" /></label>
+    </>}
     {s.privacyUrl && <a href={s.privacyUrl} target="_blank" rel="noopener noreferrer">Privacy policy ↗</a>}
     <button className="t-button t-button--primary" disabled={pending}>{pending ? "Sending…" : contact ? s.contactButton : s.subscribeButton}</button>
     <div role="status">{state.message}</div>

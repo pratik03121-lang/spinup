@@ -15,7 +15,8 @@ import {
   requireClient,
 } from "@/lib/client/auth";
 import { findClientAccountByEmail, getClientAccount, updateClientAccount } from "@/lib/client/store";
-import { getSite } from "@/lib/sites/store";
+import { getSite, readInbox, updateLead } from "@/lib/sites/store";
+import { recordAudit } from "@/lib/sites/audit-log";
 import type { ClientActionState, ClientAddonKey, ClientLaunchSection } from "@/lib/client/types";
 
 let dummyPasswordHash: Promise<string> | undefined;
@@ -265,6 +266,21 @@ export async function requestClientAddonAction(
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Add-on request could not be sent." };
   }
+}
+
+/** Clients may only mark their own site's leads read — never edit, assign, or delete. */
+export async function markClientLeadReadAction(data: FormData) {
+  const session = await requireClient();
+  const siteId = formText(data, "siteId");
+  const entry = formText(data, "entry");
+  if (!entry || siteId !== session.siteId) throw Error("That inbox entry is not part of your website.");
+  const lead = (await readInbox(session.siteId)).find((candidate) => candidate.id === entry);
+  if (!lead) throw Error("Entry not found.");
+  if (lead.status === "new") {
+    await updateLead(session.siteId, entry, { status: "read" });
+    await recordAudit({ actorType: "client", actorId: session.id, action: "lead.read", entityType: "site", entityId: session.siteId, summary: `Client marked lead ${entry} read` });
+  }
+  revalidatePath("/client/inbox");
 }
 
 export async function requestTechnologyChange(data: FormData) {

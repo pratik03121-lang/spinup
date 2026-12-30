@@ -12,6 +12,8 @@ import {
 import type { ClientAccount } from "@/lib/client/types";
 import { sendClientWelcomeEmail } from "@/lib/client/email";
 import { requireEmployee } from "@/lib/employee/auth";
+import { getEmployeeAccount } from "@/lib/employee/store";
+import { assertEmployeePermission } from "@/lib/employee/permissions";
 import type { EmployeeActionState } from "@/lib/employee/types";
 import { finalizeAccount } from "@/lib/client/store";
 import { compatible, technologyFor, planKeys, plans, themeTierOf } from "@/lib/sites/plans";
@@ -27,6 +29,10 @@ export async function createEmployeeClientAction(
   data: FormData,
 ): Promise<EmployeeActionState> {
   const employee = await requireEmployee();
+  const employeeAccount = await getEmployeeAccount(employee.id);
+  if (!employeeAccount) return { ok: false, message: "Employee account not found. Sign in again." };
+  try { assertEmployeePermission(employeeAccount, "canCreateClients"); }
+  catch (error) { return { ok: false, message: error instanceof Error ? error.message : "Not permitted." }; }
   if (!clientSessionConfigured()) {
     return { ok: false, message: "Client sign-in is unavailable. Contact the Master Admin to configure it." };
   }

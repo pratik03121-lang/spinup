@@ -1,32 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { useRouter } from "next/navigation";
-import { removeLeadAction, saveFormsAction } from "@/app/admin/actions";
-import { formKeys, type FormSettings, type Lead, type LeadKind } from "@/lib/sites/forms";
+import { useActionState } from "react";
+import { saveFormsAction } from "@/app/admin/actions";
+import { formKeys, type FormSettings, type Lead } from "@/lib/sites/forms";
 import { AdminField, FormStatus, SubmitButton } from "./fields";
-import { ConfirmSubmit } from "./confirm-submit";
+import { LeadInbox } from "./lead-inbox";
 
-function download(rows: Lead[], kind: LeadKind) {
-  const columns: (keyof Lead)[] = kind === "contact"
-    ? ["created", "page", "name", "email", "phone", "message"] : ["created", "page", "email", "consent"];
-  const csv = [columns.join(","), ...rows.map(row => columns.map(key => {
-    const value = row[key] ?? "";
-    const safe = /^\s*[=+@-]/.test(value) ? `'${value}` : value;
-    return `"${safe.replaceAll('"', '""')}"`;
-  }).join(","))].join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `${kind}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-export function SiteInbox({ id, settings, leads }: { id: string; settings: FormSettings; leads: Lead[] }) {
+export function SiteInbox({ id, settings, leads, timezone, employees = [] }: {
+  id: string; settings: FormSettings; leads: Lead[]; timezone?: string;
+  employees?: { id: string; label: string }[];
+}) {
   const [state, action] = useActionState(saveFormsAction, { ok: false });
-  const [kind, setKind] = useState<LeadKind>("contact");
-  const router = useRouter();
-  const rows = leads.filter(e => e.kind === kind);
   return <div className="admin-form">
     <form action={action} className="admin-form__section">
       <input type="hidden" name="siteId" value={id} />
@@ -47,36 +31,20 @@ export function SiteInbox({ id, settings, leads }: { id: string; settings: FormS
           <AdminField label="Privacy policy URL" wide>
             <input name="privacyUrl" type="url" className="admin-input" defaultValue={settings.privacyUrl} />
           </AdminField>
+          <AdminField label="Notify new leads by email (blank = business email)" wide>
+            <input name="notifyEmail" type="email" className="admin-input" defaultValue={settings.notifyEmail} placeholder="leads@venue.com" />
+          </AdminField>
+          <AdminField label="Lead webhook URL (optional, HTTPS)" wide>
+            <input name="webhookUrl" type="url" className="admin-input" defaultValue={settings.webhookUrl} placeholder="https://…" />
+          </AdminField>
         </div>
       </details>
       <FormStatus state={state} />
       <SubmitButton>Save form settings</SubmitButton>
     </form>
     <section className="admin-form__section">
-      <div className="admin-form__head"><h2>Inbox</h2>
-        <div className="admin-actions">
-          <button className="admin-button" onClick={() => router.refresh()}>Refresh</button>
-          <button className="admin-button" disabled={!rows.length} onClick={() => download(rows, kind)}>Export CSV</button>
-        </div>
-      </div>
-      <div className="admin-actions">
-        {(["contact", "subscribe"] as const).map(k => <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}
-          className={`admin-button${k === kind ? " admin-button--primary" : ""}`}>
-          {k === "contact" ? "Messages" : "Subscribers"} ({leads.filter(e => e.kind === k).length})
-        </button>)}
-      </div>
-      {!rows.length && <p>No entries yet.</p>}
-      {rows.map(lead => <article key={lead.id} className="seo-snippet">
-        <small>{lead.created.replace("T", " ").slice(0, 16)} UTC · {lead.page}</small>
-        <strong>{lead.name} <a href={`mailto:${lead.email}`}>{lead.email}</a> {lead.phone}</strong>
-        <p style={{ whiteSpace: "pre-wrap" }}>{lead.message ?? lead.consent}</p>
-        <form action={removeLeadAction}>
-          <input type="hidden" name="siteId" value={id} /><input type="hidden" name="entry" value={lead.id} />
-          <ConfirmSubmit className="admin-button admin-button--small admin-button--danger" message="Permanently remove this entry?">
-            {kind === "contact" ? "Delete message" : "Remove subscriber"}
-          </ConfirmSubmit>
-        </form>
-      </article>)}
+      <div className="admin-form__head"><h2>Inbox &amp; inquiries</h2></div>
+      <LeadInbox siteId={id} leads={leads} mode="admin" timezone={timezone} employees={employees} />
     </section>
   </div>;
 }

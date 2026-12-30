@@ -6,6 +6,7 @@ import { ClientPortalDashboard } from "@/components/client/client-portal-dashboa
 import { requireClient } from "@/lib/client/auth";
 import { getClientAccount } from "@/lib/client/store";
 import { getThemeOrFallback, getSite } from "@/lib/sites/store";
+import { latestSeoSnapshot } from "@/lib/sites/seo-history";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Client dashboard" };
@@ -31,6 +32,7 @@ export default async function ClientPortalPage() {
       }}
       site={{...site,notes:"",deployment:undefined,exports:undefined,offPage:undefined}}
       theme={theme}
+      seoSnapshot={await latestSeoSnapshot(site.id)}
     >
       <section className="client-design-preview-panel">
         <div className="client-design-preview-panel__head">

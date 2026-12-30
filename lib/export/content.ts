@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { checks } from "../sites/deployment";
-import { compatible } from "../sites/plans";
+import { compatible, siteTechnology } from "../sites/plans";
 import { siteSchema } from "../sites/schema";
 import type { Site, Theme } from "../sites/types";
 
@@ -28,7 +28,7 @@ export function revision(site: Site, theme: Theme) {
 export function blockers(site: Site, theme: Theme) {
   const problems: string[] = [];
   if (site.technology !== "wordpress-acf" && site.pages.some(p => (site.plan !== "starter" && p.slug==="cms") || (site.plan==="pro" && p.slug==="online-shop"))) problems.push("Rename pages conflicting with reserved CMS or store paths.");
-  if (site.status === "archived" || site.themeId !== theme.id || !compatible(site.plan ?? "custom",theme,site.technology ?? "nextjs")) problems.push("Check active theme, package and technology.");
+  if (site.status === "archived" || site.themeId !== theme.id || !compatible(site.plan ?? "custom",theme,siteTechnology(site))) problems.push("Check active theme, package and technology.");
   if (!siteSchema.safeParse({...site,status:"published"}).success || site.business.verified === false) problems.push("Verify business details and replace placeholders.");
   if (site.pages.some(p=>!p.sections.some(s=>!s.hidden) || !p.seoTitle || !p.seoDescription)) problems.push("Complete pages and SEO.");
   for (const item of checks) if (!site.deployment?.checks.includes(item)) problems.push(item);
@@ -72,7 +72,7 @@ export function launchIssues(site: Site, theme: Theme) {
   if (site.plan==="pro") required.push(...(wp?["WooCommerce"]:[]),"Payment testing");
   for(const step of required) if(!config?.completed.some(item=>item===step)) issues.push(step);
   if (!config?.website || !config.dashboard) issues.push("Configure site and dashboard URLs.");
-  if (site.plan==="pro" && !wp && !config?.merchant) issues.push("Hosted commerce still requires merchant integration. Store launch disabled.");
+  if (site.plan==="pro" && !wp && !config?.merchant && !process.env.STRIPE_SECRET_KEY?.trim() && !(process.env.PAYPAL_CLIENT_ID?.trim() && process.env.PAYPAL_CLIENT_SECRET?.trim())) issues.push("Hosted commerce requires Stripe or PayPal credentials (set STRIPE_SECRET_KEY or PAYPAL_CLIENT_ID/PAYPAL_CLIENT_SECRET). Store launch disabled.");
   return issues;
 }
 

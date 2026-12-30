@@ -6,6 +6,7 @@ export type EmployeeAccount = {
   email: string;
   passwordHash: string;
   isActive: boolean;
+  permissions?: Partial<import("./permissions").EmployeePermissions>;
   sessionVersion: string;
   resetTokenHash?: string | null;
   resetExpiresAt?: string | null;

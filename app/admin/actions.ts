@@ -3,11 +3,18 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { defaultLabels } from "@/lib/sites/labels";
-import { formsSchema } from "@/lib/sites/forms";
-import { changeInbox } from "@/lib/sites/store";
+import { formsSchema, isLeadStatus } from "@/lib/sites/forms";
+import { deleteLead, updateLead } from "@/lib/sites/store";
 import { prepareIndustrySite, orderHome, layouts } from "@/lib/sites/layouts";
 import type { Industry } from "@/lib/sites/industry";
 import { launchIssues } from "@/lib/export/content";
+import { preflightSite } from "@/lib/sites/preflight";
+import { recordAudit } from "@/lib/sites/audit-log";
+import { appendVersion, getVersion, parseSnapshot } from "@/lib/sites/history";
+
+function auditAdmin(action: string, entityType: string, entityId: string, summary: string) {
+  return recordAudit({ actorType: "admin", actorId: "master-admin", action, entityType, entityId, summary });
+}
 import { applyDesign, clientsForSite } from "@/lib/client/store";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -111,8 +118,27 @@ export async function removeLeadAction(data: FormData) {
   await assertAdmin();
   const id = field(data, "siteId");
   const entry = field(data, "entry");
-  await changeInbox(id, leads => leads.filter(lead => lead.id !== entry));
+  await deleteLead(id, entry);
+  await auditAdmin("lead.deleted", "site", id, `Deleted inbox entry ${entry}`);
   revalidatePath(`/admin/sites/${id}`);
+  revalidatePath(`/admin/inbox`);
+}
+
+export async function updateLeadAction(data: FormData) {
+  await assertAdmin();
+  const id = field(data, "siteId");
+  const entry = field(data, "entry");
+  const status = field(data, "status");
+  if (!isLeadStatus(status)) throw new Error("Invalid lead status.");
+  const note = field(data, "note");
+  await updateLead(
+    id, entry,
+    { status, assigneeEmployeeId: data.has("assigneeEmployeeId") ? field(data, "assigneeEmployeeId") || null : undefined },
+    note ? { by: "Admin", actor: "admin", text: note } : undefined,
+  );
+  await auditAdmin("lead.updated", "site", id, `Lead ${entry} set to ${status}${note ? " with note" : ""}`);
+  revalidatePath(`/admin/sites/${id}`);
+  revalidatePath(`/admin/inbox`);
 }
 
 export async function customizeSiteTheme(data: FormData) {
@@ -317,6 +343,7 @@ export async function createSiteAction(_prev: ActionState, formData: FormData): 
     site.technology = technology;
     if (plan.key==="growth" || plan.key==="pro") prepareIndustrySite(site);
     await upsertSite(site);
+    await auditAdmin("site.created", "site", site.id, `Created site ${site.business.name} (${plan.key}/${technology})`);
     revalidatePath("/admin/sites");
     revalidatePath("/admin");
     revalidatePath("/admin/themes");
@@ -469,8 +496,11 @@ export async function saveSiteSettingsAction(
     if (status === "published" && site.status !== "published") {
       const issues = launchIssues(next,selectedTheme);
       if (issues.length) return {ok:false,message:"Review Deployment & Export before publishing. "+issues.join(" · ")};
+      const preflight = preflightSite(next,selectedTheme);
+      if (preflight.blockers.length) return {ok:false,message:"Publish checklist: "+preflight.blockers.map(issue=>issue.message).join(" · ")};
     }
     await applyDesign(site,next);
+    if (status === "published" && site.status !== "published") await auditAdmin("site.published", "site", next.id, `Published site ${next.business.name}`);
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`);
     revalidatePath(`/sites/${slug}`);
@@ -891,6 +921,10 @@ export async function savePageAction(_prev: ActionState, formData: FormData): Pr
     const pageId = field(formData, "pageId");
     const site = await getSite(siteId);
     if (!site) return { ok: false, message: "Site not found." };
+    const version = field(formData, "version");
+    if (version && version !== site.updatedAt) {
+      return { ok: false, message: "This site changed since you opened the editor (saved elsewhere). Reload the page before saving to avoid overwriting newer work." };
+    }
 
     const current = site.pages.find((entry) => entry.id === pageId);
     if (!current) return { ok: false, message: "Page not found." };
@@ -933,12 +967,7 @@ export async function savePageAction(_prev: ActionState, formData: FormData): Pr
   }
 }
 
-export async function duplicateSiteAction(formData: FormData): Promise<void> {
-  await assertAdmin();
-  const id = String(formData.get("siteId") ?? "");
-  const site = await getSite(id);
-  if (!site) redirect("/admin/sites");
-
+async function duplicateSiteRecord(site: Site): Promise<Site> {
   const sites = await readSites();
   const slug = uniqueSlug(`${site.slug}-copy`, sites.map((entry) => entry.slug));
   const stamp = nowIso();
@@ -956,10 +985,66 @@ export async function duplicateSiteAction(formData: FormData): Promise<void> {
     updatedAt: stamp,
     notes: `${site.notes}\n\nDuplicated from ${site.slug}. Update domains before publishing.`,
   };
-
   await upsertSite(copy);
+  await auditAdmin("site.duplicated", "site", copy.id, `Duplicated site ${site.business.name} to ${copy.slug}`);
+  return copy;
+}
+
+export async function duplicateSiteAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const id = String(formData.get("siteId") ?? "");
+  const site = await getSite(id);
+  if (!site) redirect("/admin/sites");
+  const copy = await duplicateSiteRecord(site);
   revalidatePath("/admin/sites");
   redirect(`/admin/sites/${copy.id}`);
+}
+
+export async function bulkSitesAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const ids = formData.getAll("ids").map(String).filter(Boolean);
+  const op = String(formData.get("op") ?? "");
+  if (!ids.length || (op !== "archive" && op !== "duplicate")) return;
+  for (const id of ids) {
+    const site = await getSite(id);
+    if (!site) continue;
+    if (op === "archive") {
+      await updateSite(id, (current) => ({ ...current, status: "archived" as const }));
+      await auditAdmin("site.archived", "site", id, `Bulk-archived site ${site.business.name}`);
+    } else {
+      await duplicateSiteRecord(site);
+    }
+  }
+  revalidatePath("/admin/sites");
+  revalidatePath("/admin");
+}
+
+export async function restoreVersionAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const entityType = field(formData, "entityType") === "theme" ? "theme" : "site";
+  const entityId = field(formData, "entityId");
+  const versionId = field(formData, "versionId");
+  const back = entityType === "site" ? `/admin/sites/${entityId}?tab=history&` : `/admin/themes/${entityId}?`;
+  const version = await getVersion(entityType, entityId, versionId);
+  if (!version) redirect(`${back}historyError=${encodeURIComponent("Version not found.")}`);
+  const parsed = parseSnapshot(entityType, version.snapshot);
+  if (!parsed.ok) redirect(`${back}historyError=${encodeURIComponent(`Legacy snapshot cannot be restored under the current schema: ${parsed.error}`)}`);
+  if (entityType === "site") {
+    const current = await getSite(entityId);
+    if (!current) redirect("/admin/sites");
+    await appendVersion("site", current, { type: "admin", id: "master-admin" }, "pre-restore", "Snapshot before restore");
+    await updateSite(entityId, () => structuredClone(parsed.data) as Site);
+    await auditAdmin("site.restored", "site", entityId, `Restored site version from ${version.createdAt}`);
+    revalidatePath(`/admin/sites/${entityId}`);
+    redirect(`/admin/sites/${entityId}?tab=history`);
+  }
+  const current = await getTheme(entityId);
+  if (!current) redirect("/admin/themes");
+  await appendVersion("theme", current, { type: "admin", id: "master-admin" }, "pre-restore", "Snapshot before restore");
+  await upsertTheme(structuredClone(parsed.data) as Theme);
+  await auditAdmin("theme.restored", "theme", entityId, `Restored theme version from ${version.createdAt}`);
+  revalidatePath(`/admin/themes/${entityId}`);
+  redirect(`/admin/themes/${entityId}`);
 }
 
 export async function deleteSiteAction(formData: FormData): Promise<void> {
@@ -970,6 +1055,7 @@ export async function deleteSiteAction(formData: FormData): Promise<void> {
     redirect("/admin/sites?error=assigned-client");
   }
   await deleteSite(id);
+  await auditAdmin("site.deleted", "site", id, `Deleted site ${id}`);
   revalidatePath("/admin/sites");
   redirect("/admin/sites");
 }
@@ -1002,6 +1088,7 @@ export async function createThemeAction(_prev: ActionState, formData: FormData):
     theme.technology = tech;
     theme.id = await uniqueThemeId(name);
     await upsertTheme(theme);
+    await auditAdmin("theme.created", "theme", theme.id, `Created theme ${theme.name}`);
     revalidatePath("/admin/themes");
     destination = `/admin/themes/${theme.id}`;
   } catch (error) {
@@ -1038,6 +1125,7 @@ export async function saveThemeAction(_prev: ActionState, formData: FormData): P
     if ((themeTierOf(design) !== themeTierOf(theme) || (design.technology ?? "nextjs") !== (theme.technology ?? "nextjs")) &&
         (await readSites()).some(s => s.themeId === id)) return { ok: false, message: "Duplicate an assigned design before changing its tier or technology." };
     await upsertTheme(parsed.data);
+    await auditAdmin("theme.updated", "theme", theme.id, `Updated theme ${theme.name}`);
     revalidatePath(`/admin/themes/${theme.id}`);
     revalidatePath("/admin/themes");
     return { ok: true, message: "Theme saved. Every site using it updates immediately." };
@@ -1057,6 +1145,7 @@ export async function duplicateThemeAction(formData: FormData): Promise<void> {
   copy.id = uniqueSlug(copy.id, themes.map((entry) => entry.id));
   copy.builtIn = false;
   await upsertTheme(copy);
+  await auditAdmin("theme.duplicated", "theme", copy.id, `Duplicated theme ${theme.name} to ${copy.id}`);
   revalidatePath("/admin/themes");
   redirect(`/admin/themes/${copy.id}`);
 }
@@ -1065,6 +1154,7 @@ export async function deleteThemeAction(formData: FormData): Promise<void> {
   await assertAdmin();
   const id = String(formData.get("themeId") ?? "");
   await deleteTheme(id);
+  await auditAdmin("theme.deleted", "theme", id, `Deleted theme ${id}`);
   revalidatePath("/admin/themes");
   redirect("/admin/themes");
 }
