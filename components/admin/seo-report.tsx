@@ -92,7 +92,7 @@ export function SeoReportView({ report, site }: { report: SeoReport; site: Site 
       <div className="admin-form__head">
         <div>
           <h2>SEO report</h2>
-          <p>Live checks from the saved site record. Competitor backlink rows come from an imported CSV or the Honeyb index and should be reviewed before outreach.</p>
+          <p>Live checks from the saved site record. Competitor backlink rows come from imported CSV files and should be reviewed before outreach.</p>
         </div>
         <div className="admin-actions">
           <button type="button" className="admin-button" onClick={() => downloadCsv(report, site)}>Download CSV</button>

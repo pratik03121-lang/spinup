@@ -48,7 +48,6 @@ import {
   themeSchema,
 } from "@/lib/sites/schema";
 import { parseBacklinkCsv } from "@/lib/sites/backlink-csv";
-import { fetchHoneybBacklinks } from "@/lib/sites/honeyb-backlinks";
 import { compatible, technologyFor, paymentGatewayKeys, planFor, planKeys, plans, themeTierKeys, themeTierOf, type PaymentGatewayKey, type ThemeTier } from "@/lib/sites/plans";
 import { offPageStatuses, type OffPageStatus } from "@/lib/sites/types";
 import {
@@ -636,9 +635,7 @@ async function saveCompetitorResearch(siteId: string, research: CompetitorResear
 
   await updateSite(siteId, (current) => {
     const competitors = current.offPage?.competitors ?? [];
-    const index = competitors.findIndex(
-      (entry) => entry.domain === parsed.data.domain && entry.provider === parsed.data.provider,
-    );
+    const index = competitors.findIndex((entry) => entry.domain === parsed.data.domain);
     if (index < 0 && competitors.length >= 20) {
       throw new Error("This site already has 20 competitor research records. Remove one before adding another.");
     }
@@ -658,80 +655,6 @@ async function saveCompetitorResearch(siteId: string, research: CompetitorResear
       },
     };
   });
-}
-
-export async function fetchCompetitorBacklinksAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    await assertAdmin();
-    const site = await getSite(field(formData, "siteId"));
-    if (!site) return { ok: false, message: "Site not found." };
-    const locked = canTrackOffPage(site);
-    if (locked) return { ok: false, message: locked };
-
-    const domain = competitorDomainFromInput(field(formData, "competitorDomain"));
-    if (site.domains.some((siteDomain) => normaliseDomain(siteDomain) === domain)) {
-      return { ok: false, message: "Choose a different domain; this site cannot be used as its own competitor." };
-    }
-
-    const competitors = site.offPage?.competitors ?? [];
-    const existing = competitors.find((entry) => entry.provider === "honeyb" && entry.domain === domain);
-    const cursor = field(formData, "cursor");
-    if (cursor && (!existing || existing.nextCursor !== cursor)) {
-      return { ok: false, message: "This backlink page is out of date. Refresh the first page before continuing." };
-    }
-    if (cursor && (existing?.backlinks.length ?? 0) >= 10000) {
-      return { ok: false, message: "This research record reached the 10,000-link storage limit." };
-    }
-
-    const otherBacklinkCount = competitors
-      .filter((entry) => entry.domain !== domain || entry.provider !== "honeyb")
-      .reduce((total, entry) => total + entry.backlinks.length, 0);
-    const currentCount = cursor ? existing?.backlinks.length ?? 0 : 0;
-    const available = Math.min(10000 - currentCount, 20000 - otherBacklinkCount - currentCount);
-    if (available <= 0) {
-      return { ok: false, message: "This site reached its competitor backlink storage limit. Remove an older research record first." };
-    }
-
-    const page = await fetchHoneybBacklinks(domain, cursor || undefined, Math.min(100, available));
-    if (normaliseDomain(page.meta.target) !== domain || page.meta.targetType !== "domain") {
-      return { ok: false, message: "Honeyb returned backlink data for a different target; nothing was saved." };
-    }
-
-    const incoming: CompetitorBacklink[] = page.data.map((backlink) => ({
-      ...backlink,
-      sourceTitle: null,
-    }));
-    const backlinks = mergeBacklinks(cursor && existing ? [...existing.backlinks, ...incoming] : incoming);
-    if (backlinks.length > 10000) {
-      return { ok: false, message: "The result exceeds the 10,000-link storage limit; this page was not saved." };
-    }
-
-    const research: CompetitorResearch = {
-      id: existing?.id ?? newId("competitor"),
-      domain,
-      provider: "honeyb",
-      checkedAt: page.meta.checkedAt,
-      total: page.meta.total,
-      nextCursor: page.meta.nextCursor,
-      costMicroUsd: (cursor ? existing?.costMicroUsd ?? 0 : 0) + page.meta.costMicroUsd,
-      backlinks,
-    };
-    await saveCompetitorResearch(site.id, research);
-    revalidatePath(`/admin/sites/${site.id}`);
-    revalidatePath("/client");
-
-    const total = research.total === null ? "" : ` of ${research.total} indexed`;
-    const charge = (page.meta.costMicroUsd / 1_000_000).toFixed(4);
-    return {
-      ok: true,
-      message: `Loaded ${backlinks.length}${total} backlinks for ${domain}. This page cost $${charge}.`,
-    };
-  } catch (error) {
-    return fail(error);
-  }
 }
 
 export async function importCompetitorBacklinksCsvAction(
@@ -762,9 +685,9 @@ export async function importCompetitorBacklinksCsvAction(
     }
 
     const parsedCsv = parseBacklinkCsv(await file.text(), domain);
-    const existing = site.offPage?.competitors?.find((entry) => entry.provider === "csv" && entry.domain === domain);
+    const existing = site.offPage?.competitors?.find((entry) => entry.domain === domain);
     const otherBacklinkCount = (site.offPage?.competitors ?? [])
-      .filter((entry) => entry.domain !== domain || entry.provider !== "csv")
+      .filter((entry) => entry.domain !== domain)
       .reduce((total, entry) => total + entry.backlinks.length, 0);
     if (otherBacklinkCount + parsedCsv.backlinks.length > 20000) {
       return { ok: false, message: "This import would exceed the site's 20,000 backlink storage limit. Remove an older research record first." };
@@ -772,11 +695,8 @@ export async function importCompetitorBacklinksCsvAction(
     const research: CompetitorResearch = {
       id: existing?.id ?? newId("competitor"),
       domain,
-      provider: "csv",
       checkedAt: nowIso(),
       total: parsedCsv.backlinks.length,
-      nextCursor: null,
-      costMicroUsd: 0,
       backlinks: parsedCsv.backlinks,
     };
     await saveCompetitorResearch(site.id, research);

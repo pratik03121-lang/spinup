@@ -249,11 +249,10 @@ Growth and above can use the off-page tracker. Starter returns the on-page repor
 
 ### Competitor backlink research
 
-Open **Site → SEO report → Competitor backlinks & guest-post research**. Enter a public competitor domain and either request an indexed Honeyb backlink page or import a CSV export:
+Open **Site → SEO report → Competitor backlinks & guest-post research**. This is a free, no-API-key workflow: import a competitor's backlink CSV export and review it alongside the on-page/local SEO report.
 
-- **Honeyb API** reads up to 100 backlinks per click. Each list request costs **$0.06 plus $0.0001 per returned row** (up to $0.07 for 100 rows). The UI confirms each paid request and displays the actual cost. Use **Load next page** to continue through the index. This is Honeyb's indexed coverage, not a guarantee of every backlink on the web.
-- **CSV import** accepts files up to 5 MB and does not send the file or a provider key to Honeyb. Include a `Source URL` or `Referring page URL` column; target URL, source title, anchor, follow status, dates and domain rank are optional. Rows that point outside the entered competitor domain, have invalid URLs or are duplicates are skipped.
-- Honeyb credentials are server-only. Add `HONEYB_API_KEY` to `.env.local` for local use or the deployment's secret settings, then restart the app. Never use a `NEXT_PUBLIC_` variable or paste the key into chat. Honeyb uses prepaid credits and charges API calls at its published rates.
+- **CSV import (free)** accepts files up to 5 MB. No paid API, no API key, and the file is not sent to any third-party backlink service. Include a `Source URL` or `Referring page URL` column; target URL, source title, anchor, follow status, dates and domain rank are optional. Rows that point outside the entered competitor domain, have invalid URLs or are duplicates are skipped.
+- Export the CSV from any source you already use (for example Ahrefs, Semrush, Moz, Bing Webmaster Tools, or a Google Search Console links export you convert to CSV). The tool normalizes the rows into the same review table.
 - Editorial/guest-post labels are URL/title signals, not verification. Location-aware search ideas use the site's neighbourhood, city and business category; imported competitor anchor themes help seed an original guest-post brief and outreach draft. Review every publisher and earn links through useful, original contributions. The app does not send outreach or publish content automatically.
 - Research is capped at 20 competitor records, 10,000 rows per record and 20,000 backlink rows per site. Remove older records to free storage.
 

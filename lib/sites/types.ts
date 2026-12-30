@@ -82,11 +82,8 @@ export type CompetitorBacklink = {
 export type CompetitorResearch = {
   id: string;
   domain: string;
-  provider: "honeyb" | "csv";
   checkedAt: string;
   total: number | null;
-  nextCursor: string | null;
-  costMicroUsd: number;
   backlinks: CompetitorBacklink[];
 };
 

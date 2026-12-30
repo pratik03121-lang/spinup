@@ -2,7 +2,6 @@
 
 import { useActionState, useState } from "react";
 import {
-  fetchCompetitorBacklinksAction,
   importCompetitorBacklinksCsvAction,
   removeCompetitorResearchAction,
   type ActionState,
@@ -42,85 +41,31 @@ function localMatches(backlink: CompetitorBacklink, terms: string[]) {
   return terms.filter((term) => text.includes(normalizedText(term)));
 }
 
-function ApiFirstPageForm({ siteId }: { siteId: string }) {
-  const [state, action] = useActionState(fetchCompetitorBacklinksAction, initial);
+function CsvImportForm({ siteId }: { siteId: string }) {
+  const [state, action] = useActionState(importCompetitorBacklinksCsvAction, initial);
   return (
     <form action={action} className="admin-form admin-competitor__form">
       <input type="hidden" name="siteId" value={siteId} />
-      <AdminField label="Competitor website URL or domain" hint="Use a public domain, for example competitor.com. The API lookup is for the whole domain.">
+      <AdminField label="Competitor website URL or domain">
         <input
           className="admin-input"
           name="competitorDomain"
-          autoComplete="url"
           required
           maxLength={2048}
           placeholder="competitor.com"
         />
       </AdminField>
+      <AdminField
+        label="Backlink CSV"
+        hint="Free import (no API cost). Up to 5 MB. Include a Source URL or Referring page URL column; target URL, anchor, follow status, dates and domain rank are optional."
+      >
+        <input className="admin-input" type="file" name="csvFile" accept=".csv,text/csv" required />
+      </AdminField>
       <div className="admin-form__footer">
         <FormStatus state={state} />
-        <ConfirmSubmit
-          className="admin-button admin-button--primary"
-          message="Honeyb charges $0.06 per backlink-list request plus $0.0001 per returned backlink (up to 100 rows per click). Continue with this paid request?"
-        >
-          Fetch first page (up to 100)
-        </ConfirmSubmit>
+        <SubmitButton pendingLabel="Importing…">Import CSV</SubmitButton>
       </div>
     </form>
-  );
-}
-
-function ApiNextPageForm({
-  siteId,
-  research,
-}: {
-  siteId: string;
-  research: CompetitorResearch;
-}) {
-  const [state, action] = useActionState(fetchCompetitorBacklinksAction, initial);
-  if (!research.nextCursor) return null;
-
-  return (
-    <form action={action} className="admin-competitor__next">
-      <input type="hidden" name="siteId" value={siteId} />
-      <input type="hidden" name="competitorDomain" value={research.domain} />
-      <input type="hidden" name="cursor" value={research.nextCursor} />
-      <ConfirmSubmit
-        className="admin-button admin-button--small"
-        message="Honeyb charges $0.06 per backlink-list request plus $0.0001 per returned backlink (up to 100 rows per click). Continue with this paid request?"
-      >
-        Load next page (up to 100)
-      </ConfirmSubmit>
-      <FormStatus state={state} />
-    </form>
-  );
-}
-
-function CsvImportForm({ siteId }: { siteId: string }) {
-  const [state, action] = useActionState(importCompetitorBacklinksCsvAction, initial);
-  return (
-    <details className="seo-details admin-competitor__csv">
-      <summary>Import backlink CSV (no API charge)</summary>
-      <form action={action} className="admin-form admin-competitor__form">
-        <input type="hidden" name="siteId" value={siteId} />
-        <AdminField label="Competitor website URL or domain">
-          <input
-            className="admin-input"
-            name="competitorDomain"
-            required
-            maxLength={2048}
-            placeholder="competitor.com"
-          />
-        </AdminField>
-        <AdminField label="Backlink CSV" hint="Up to 5 MB. Include a source URL column; target URL, anchor, follow status, dates and domain rank are optional.">
-          <input className="admin-input" type="file" name="csvFile" accept=".csv,text/csv" required />
-        </AdminField>
-        <div className="admin-form__footer">
-          <FormStatus state={state} />
-          <SubmitButton pendingLabel="Importing…">Import CSV</SubmitButton>
-        </div>
-      </form>
-    </details>
   );
 }
 
@@ -199,19 +144,13 @@ function BacklinkTable({
 }
 
 function ResearchRecord({ research, site }: { research: CompetitorResearch; site: Site }) {
-  const otherBacklinkCount = (site.offPage?.competitors ?? [])
-    .filter((entry) => entry.id !== research.id)
-    .reduce((total, entry) => total + entry.backlinks.length, 0);
-  const hasRecordCapacity = research.backlinks.length < 10000;
-  const hasSiteCapacity = otherBacklinkCount + research.backlinks.length < 20000;
-  const hasStorageCapacity = hasRecordCapacity && hasSiteCapacity;
   const referringDomains = new Set(
     research.backlinks.map((backlink) => new URL(backlink.sourceUrl).hostname.toLowerCase().replace(/^www\./, "")),
   ).size;
   const guestPostCount = research.backlinks.filter((backlink) => guestPostSignal(backlink) === "Possible guest-post signal").length;
   const totalLabel = research.total === null
     ? `${research.backlinks.length} links loaded`
-    : `${research.backlinks.length} of ${research.total} indexed links loaded`;
+    : `${research.backlinks.length} of ${research.total} imported links loaded`;
   const checkedAt = new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -223,21 +162,15 @@ function ResearchRecord({ research, site }: { research: CompetitorResearch; site
       <div className="admin-competitor__record-head">
         <div>
           <h3>{research.domain}</h3>
-          <p>
-            {research.provider === "honeyb" ? "Honeyb backlink index" : "CSV export"} ·
-            {" "}{checkedAt} UTC
-          </p>
+          <p>CSV import · {checkedAt} UTC</p>
         </div>
         <div className="admin-competitor__record-actions">
-          {research.provider === "honeyb" && (
-            <span>API cost recorded: ${(research.costMicroUsd / 1_000_000).toFixed(4)}</span>
-          )}
           <form action={removeCompetitorResearchAction}>
             <input type="hidden" name="siteId" value={site.id} />
             <input type="hidden" name="researchId" value={research.id} />
             <ConfirmSubmit
               className="admin-text-link"
-              message={`Remove the saved ${research.provider === "honeyb" ? "Honeyb" : "CSV"} backlink data for ${research.domain}?`}
+              message={`Remove the saved backlink data for ${research.domain}?`}
             >
               Remove data
             </ConfirmSubmit>
@@ -249,17 +182,10 @@ function ResearchRecord({ research, site }: { research: CompetitorResearch; site
         <span>{referringDomains} referring domains loaded</span>
         <span>{guestPostCount} possible guest-post signals</span>
       </div>
-      {research.provider === "honeyb" && research.nextCursor && hasStorageCapacity ? (
-        <ApiNextPageForm siteId={site.id} research={research} />
-      ) : research.provider === "honeyb" && research.nextCursor && !hasRecordCapacity ? (
-        <p className="admin-hint">This research record reached its 10,000-backlink limit. Remaining index pages cannot be saved.</p>
-      ) : research.provider === "honeyb" && research.nextCursor && !hasSiteCapacity ? (
-        <p className="admin-hint">This site reached its 20,000-backlink limit. Remove an older research record to continue.</p>
-      ) : null}
       {research.backlinks.length > 0 ? (
         <BacklinkTable research={research} site={site} />
       ) : (
-        <p className="admin-hint">No indexed backlink rows were returned for this competitor.</p>
+        <p className="admin-hint">No backlink rows were imported for this competitor.</p>
       )}
     </article>
   );
@@ -344,19 +270,14 @@ export function CompetitorResearchPanel({ site }: { site: Site }) {
       <div className="admin-form__head">
         <div>
           <h2>Competitor backlinks & guest-post research</h2>
-          <p>Compare a public competitor domain, review its indexed backlink pages and identify location-aware outreach leads.</p>
+          <p>Import a public competitor&apos;s backlink CSV (free, no API key) to review referring pages and identify location-aware outreach leads.</p>
         </div>
       </div>
 
       <div className="admin-competitor__sources">
         <div>
-          <h3>Honeyb API</h3>
-          <p>Fetches up to 100 indexed backlinks per request. Honeyb charges $0.06 per request plus $0.0001 per returned row; at 100 rows, that is up to $0.07 per page. Results are index coverage, not a guarantee of every web backlink.</p>
-          <ApiFirstPageForm siteId={site.id} />
-        </div>
-        <div>
-          <h3>CSV import</h3>
-          <p>Import an export from your backlink provider without connecting its account or API key.</p>
+          <h3>CSV import (free)</h3>
+          <p>Import a backlink export from any source you use (Ahrefs, Semrush, Search Console links export, etc.). No paid API and no key required. The file stays on your server during import.</p>
           <CsvImportForm siteId={site.id} />
         </div>
       </div>
@@ -365,7 +286,7 @@ export function CompetitorResearchPanel({ site }: { site: Site }) {
         <div className="admin-competitor__records">
           <h3>Saved competitor research</h3>
           {records.map((research) => (
-            <ResearchRecord key={`${research.provider}-${research.domain}`} research={research} site={site} />
+            <ResearchRecord key={research.id} research={research} site={site} />
           ))}
         </div>
       ) : (
@@ -376,4 +297,3 @@ export function CompetitorResearchPanel({ site }: { site: Site }) {
     </section>
   );
 }
-

@@ -117,11 +117,8 @@ export const competitorBacklinkSchema = z.object({
 export const competitorResearchSchema = z.object({
   id: z.string().min(1),
   domain: z.string().min(1).max(253),
-  provider: z.enum(["honeyb", "csv"]),
   checkedAt: z.iso.datetime(),
   total: z.number().int().min(0).nullable(),
-  nextCursor: z.string().max(32768).nullable(),
-  costMicroUsd: z.number().int().min(0),
   backlinks: z.array(competitorBacklinkSchema).max(10000),
 });
 
