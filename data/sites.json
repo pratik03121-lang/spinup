@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T10:54:26.814Z",
+  "updated_at": "2026-12-30T11:02:35.622Z",
   "sites": [
     {
       "offPage": {
@@ -2158,7 +2158,7 @@
       "slug": "demo-midnight-brass",
       "clientName": "Midnight Brass Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "midnight-brass",
       "domains": [
         "demo-midnight-brass.localhost"
@@ -2899,8 +2899,8 @@
       },
       "notes": "Auto-created demo site for theme Midnight Brass (midnight-brass).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -2911,7 +2911,7 @@
       "slug": "demo-velvet-lounge",
       "clientName": "Velvet Lounge Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "velvet-lounge",
       "domains": [
         "demo-velvet-lounge.localhost"
@@ -3652,8 +3652,8 @@
       },
       "notes": "Auto-created demo site for theme Velvet Lounge (velvet-lounge).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -3664,7 +3664,7 @@
       "slug": "demo-citrus-market",
       "clientName": "Citrus Market Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "citrus-market",
       "domains": [
         "demo-citrus-market.localhost"
@@ -4405,8 +4405,8 @@
       },
       "notes": "Auto-created demo site for theme Citrus Market (citrus-market).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -4417,7 +4417,7 @@
       "slug": "demo-kyoto-tea",
       "clientName": "Kyoto Tea Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "kyoto-tea",
       "domains": [
         "demo-kyoto-tea.localhost"
@@ -5158,8 +5158,8 @@
       },
       "notes": "Auto-created demo site for theme Kyoto Tea (kyoto-tea).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -5170,7 +5170,7 @@
       "slug": "demo-neon-diner",
       "clientName": "Neon Diner Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "neon-diner",
       "domains": [
         "demo-neon-diner.localhost"
@@ -5911,8 +5911,8 @@
       },
       "notes": "Auto-created demo site for theme Neon Diner (neon-diner).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -5923,7 +5923,7 @@
       "slug": "demo-riviera-blue",
       "clientName": "Riviera Blue Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "riviera-blue",
       "domains": [
         "demo-riviera-blue.localhost"
@@ -6664,8 +6664,8 @@
       },
       "notes": "Auto-created demo site for theme Riviera Blue (riviera-blue).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -6676,7 +6676,7 @@
       "slug": "demo-clay-oven",
       "clientName": "Clay Oven Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "clay-oven",
       "domains": [
         "demo-clay-oven.localhost"
@@ -7417,8 +7417,8 @@
       },
       "notes": "Auto-created demo site for theme Clay Oven (clay-oven).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -7429,7 +7429,7 @@
       "slug": "demo-nordic-roast",
       "clientName": "Nordic Roast Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "nordic-roast",
       "domains": [
         "demo-nordic-roast.localhost"
@@ -8170,8 +8170,8 @@
       },
       "notes": "Auto-created demo site for theme Nordic Roast (nordic-roast).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -8182,7 +8182,7 @@
       "slug": "demo-orchid-room",
       "clientName": "Orchid Room Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "orchid-room",
       "domains": [
         "demo-orchid-room.localhost"
@@ -8923,8 +8923,8 @@
       },
       "notes": "Auto-created demo site for theme Orchid Room (orchid-room).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -8935,7 +8935,7 @@
       "slug": "demo-paper-ink-copy",
       "clientName": "Paper & Ink copy Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "paper-ink-copy",
       "domains": [
         "demo-paper-ink-copy.localhost"
@@ -9676,8 +9676,8 @@
       },
       "notes": "Auto-created demo site for theme Paper & Ink copy (paper-ink-copy).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -9688,7 +9688,7 @@
       "slug": "demo-union-supply",
       "clientName": "Union Supply Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "union-supply",
       "domains": [
         "demo-union-supply.localhost"
@@ -10429,8 +10429,8 @@
       },
       "notes": "Auto-created demo site for theme Union Supply (union-supply).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -10441,7 +10441,7 @@
       "slug": "demo-market-basket",
       "clientName": "Market Basket Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "market-basket",
       "domains": [
         "demo-market-basket.localhost"
@@ -11182,8 +11182,8 @@
       },
       "notes": "Auto-created demo site for theme Market Basket (market-basket).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -11194,7 +11194,7 @@
       "slug": "demo-soho-atelier",
       "clientName": "Soho Atelier Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "soho-atelier",
       "domains": [
         "demo-soho-atelier.localhost"
@@ -11935,8 +11935,8 @@
       },
       "notes": "Auto-created demo site for theme Soho Atelier (soho-atelier).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -11947,7 +11947,7 @@
       "slug": "demo-wildflower-lane",
       "clientName": "Wildflower Lane Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "wildflower-lane",
       "domains": [
         "demo-wildflower-lane.localhost"
@@ -12688,8 +12688,8 @@
       },
       "notes": "Auto-created demo site for theme Wildflower Lane (wildflower-lane).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -12700,7 +12700,7 @@
       "slug": "demo-civic-partners",
       "clientName": "Civic Partners Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "civic-partners",
       "domains": [
         "demo-civic-partners.localhost"
@@ -13441,8 +13441,8 @@
       },
       "notes": "Auto-created demo site for theme Civic Partners (civic-partners).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -13453,7 +13453,7 @@
       "slug": "demo-field-works",
       "clientName": "Field Works Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "field-works",
       "domains": [
         "demo-field-works.localhost"
@@ -14194,8 +14194,8 @@
       },
       "notes": "Auto-created demo site for theme Field Works (field-works).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -14206,7 +14206,7 @@
       "slug": "demo-hudson-table",
       "clientName": "Hudson Table Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "hudson-table",
       "domains": [
         "demo-hudson-table.localhost"
@@ -14947,8 +14947,8 @@
       },
       "notes": "Auto-created demo site for theme Hudson Table (hudson-table).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -14959,7 +14959,7 @@
       "slug": "demo-pacific-kitchen",
       "clientName": "Pacific Kitchen Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "pacific-kitchen",
       "domains": [
         "demo-pacific-kitchen.localhost"
@@ -15700,8 +15700,8 @@
       },
       "notes": "Auto-created demo site for theme Pacific Kitchen (pacific-kitchen).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -15712,7 +15712,7 @@
       "slug": "demo-morning-press",
       "clientName": "Morning Press Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "morning-press",
       "domains": [
         "demo-morning-press.localhost"
@@ -16453,8 +16453,8 @@
       },
       "notes": "Auto-created demo site for theme Morning Press (morning-press).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -16465,7 +16465,7 @@
       "slug": "demo-sunroom-bakery",
       "clientName": "Sunroom Bakery Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "sunroom-bakery",
       "domains": [
         "demo-sunroom-bakery.localhost"
@@ -17206,8 +17206,8 @@
       },
       "notes": "Auto-created demo site for theme Sunroom Bakery (sunroom-bakery).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -17218,7 +17218,7 @@
       "slug": "demo-after-hours",
       "clientName": "After Hours Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "after-hours",
       "domains": [
         "demo-after-hours.localhost"
@@ -17959,8 +17959,8 @@
       },
       "notes": "Auto-created demo site for theme After Hours (after-hours).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -17971,7 +17971,7 @@
       "slug": "demo-tap-district",
       "clientName": "Tap District Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "tap-district",
       "domains": [
         "demo-tap-district.localhost"
@@ -18712,8 +18712,8 @@
       },
       "notes": "Auto-created demo site for theme Tap District (tap-district).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -18724,7 +18724,7 @@
       "slug": "demo-elixir-kava",
       "clientName": "Elixir Kava Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "elixir-kava",
       "domains": [
         "demo-elixir-kava.localhost"
@@ -19465,8 +19465,8 @@
       },
       "notes": "Auto-created demo site for theme Elixir Kava (elixir-kava).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -19477,7 +19477,7 @@
       "slug": "demo-atelier-showcase",
       "clientName": "Atelier Showcase Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "atelier-showcase",
       "domains": [
         "demo-atelier-showcase.localhost"
@@ -20218,8 +20218,8 @@
       },
       "notes": "Auto-created demo site for theme Atelier Showcase (atelier-showcase).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -20230,7 +20230,7 @@
       "slug": "demo-meridian-catalog",
       "clientName": "Meridian Catalog Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "meridian-catalog",
       "domains": [
         "demo-meridian-catalog.localhost"
@@ -20971,8 +20971,8 @@
       },
       "notes": "Auto-created demo site for theme Meridian Catalog (meridian-catalog).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -20983,7 +20983,7 @@
       "slug": "demo-veranda-gallery",
       "clientName": "Veranda Gallery Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "veranda-gallery",
       "domains": [
         "demo-veranda-gallery.localhost"
@@ -21724,8 +21724,8 @@
       },
       "notes": "Auto-created demo site for theme Veranda Gallery (veranda-gallery).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -21736,7 +21736,7 @@
       "slug": "demo-forma-portfolio",
       "clientName": "Forma Portfolio Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "forma-portfolio",
       "domains": [
         "demo-forma-portfolio.localhost"
@@ -22477,8 +22477,8 @@
       },
       "notes": "Auto-created demo site for theme Forma Portfolio (forma-portfolio).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -22489,7 +22489,7 @@
       "slug": "demo-commerce-noir",
       "clientName": "Commerce Noir Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "commerce-noir",
       "domains": [
         "demo-commerce-noir.localhost"
@@ -23230,8 +23230,8 @@
       },
       "notes": "Auto-created demo site for theme Commerce Noir (commerce-noir).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -23242,7 +23242,7 @@
       "slug": "demo-market-direct",
       "clientName": "Market Direct Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "market-direct",
       "domains": [
         "demo-market-direct.localhost"
@@ -23983,8 +23983,8 @@
       },
       "notes": "Auto-created demo site for theme Market Direct (market-direct).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -23995,7 +23995,7 @@
       "slug": "demo-studio-shop",
       "clientName": "Studio Shop Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "studio-shop",
       "domains": [
         "demo-studio-shop.localhost"
@@ -24736,8 +24736,8 @@
       },
       "notes": "Auto-created demo site for theme Studio Shop (studio-shop).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -24748,7 +24748,7 @@
       "slug": "demo-cobalt-cart",
       "clientName": "Cobalt Cart Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "cobalt-cart",
       "domains": [
         "demo-cobalt-cart.localhost"
@@ -25489,8 +25489,8 @@
       },
       "notes": "Auto-created demo site for theme Cobalt Cart (cobalt-cart).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -25501,7 +25501,7 @@
       "slug": "demo-saffron-table",
       "clientName": "Saffron Table Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "saffron-table",
       "domains": [
         "demo-saffron-table.localhost"
@@ -26242,8 +26242,8 @@
       },
       "notes": "Auto-created demo site for theme Saffron Table (saffron-table).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -26254,7 +26254,7 @@
       "slug": "demo-forma-advisory",
       "clientName": "Forma Advisory Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "forma-advisory",
       "domains": [
         "demo-forma-advisory.localhost"
@@ -26995,8 +26995,8 @@
       },
       "notes": "Auto-created demo site for theme Forma Advisory (forma-advisory).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -27007,7 +27007,7 @@
       "slug": "demo-maple-roast",
       "clientName": "Maple Roast Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "maple-roast",
       "domains": [
         "demo-maple-roast.localhost"
@@ -27748,8 +27748,8 @@
       },
       "notes": "Auto-created demo site for theme Maple Roast (maple-roast).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -27760,7 +27760,7 @@
       "slug": "demo-linen-room",
       "clientName": "Linen Room Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "linen-room",
       "domains": [
         "demo-linen-room.localhost"
@@ -28501,8 +28501,8 @@
       },
       "notes": "Auto-created demo site for theme Linen Room (linen-room).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -28513,7 +28513,7 @@
       "slug": "demo-orchard-supply",
       "clientName": "Orchard Supply Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "orchard-supply",
       "domains": [
         "demo-orchard-supply.localhost"
@@ -29254,8 +29254,8 @@
       },
       "notes": "Auto-created demo site for theme Orchard Supply (orchard-supply).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -29266,7 +29266,7 @@
       "slug": "demo-afterglow-cellar",
       "clientName": "Afterglow Cellar Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "afterglow-cellar",
       "domains": [
         "demo-afterglow-cellar.localhost"
@@ -30007,8 +30007,8 @@
       },
       "notes": "Auto-created demo site for theme Afterglow Cellar (afterglow-cellar).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -30019,7 +30019,7 @@
       "slug": "demo-olive-terrace",
       "clientName": "Olive Terrace Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "olive-terrace",
       "domains": [
         "demo-olive-terrace.localhost"
@@ -30760,8 +30760,8 @@
       },
       "notes": "Auto-created demo site for theme Olive Terrace (olive-terrace).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -30772,7 +30772,7 @@
       "slug": "demo-meridian-works",
       "clientName": "Meridian Works Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "meridian-works",
       "domains": [
         "demo-meridian-works.localhost"
@@ -31513,8 +31513,8 @@
       },
       "notes": "Auto-created demo site for theme Meridian Works (meridian-works).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -31525,7 +31525,7 @@
       "slug": "demo-daybreak-coffee",
       "clientName": "Daybreak Coffee Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "daybreak-coffee",
       "domains": [
         "demo-daybreak-coffee.localhost"
@@ -32266,8 +32266,8 @@
       },
       "notes": "Auto-created demo site for theme Daybreak Coffee (daybreak-coffee).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -32278,7 +32278,7 @@
       "slug": "demo-thread-avenue",
       "clientName": "Thread Avenue Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "thread-avenue",
       "domains": [
         "demo-thread-avenue.localhost"
@@ -33019,8 +33019,8 @@
       },
       "notes": "Auto-created demo site for theme Thread Avenue (thread-avenue).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -33031,7 +33031,7 @@
       "slug": "demo-harvest-basket",
       "clientName": "Harvest Basket Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "harvest-basket",
       "domains": [
         "demo-harvest-basket.localhost"
@@ -33772,8 +33772,8 @@
       },
       "notes": "Auto-created demo site for theme Harvest Basket (harvest-basket).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     },
     {
       "offPage": {
@@ -33784,7 +33784,7 @@
       "slug": "demo-copper-hour",
       "clientName": "Copper Hour Demo",
       "isDemo": true,
-      "status": "published",
+      "status": "draft",
       "themeId": "copper-hour",
       "domains": [
         "demo-copper-hour.localhost"
@@ -34525,8 +34525,8 @@
       },
       "notes": "Auto-created demo site for theme Copper Hour (copper-hour).",
       "createdAt": "2026-12-30T10:54:26.814Z",
-      "updatedAt": "2026-12-30T10:54:26.814Z",
-      "publishedAt": "2026-12-30T10:54:26.814Z"
+      "updatedAt": "2026-12-30T11:02:35.622Z",
+      "publishedAt": null
     }
   ]
 }
