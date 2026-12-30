@@ -156,21 +156,30 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     }
 
     const [sitesSeeded] = await tx`select value from spinup_private.meta where key = 'sites_seeded'`;
-    if (!sitesSeeded) {
-      const [existing] = await tx`select count(*)::int as count from spinup_private.sites`;
-      if ((existing?.count ?? 0) === 0) {
-        const raw = await readSeedJson(SITES_SEED_FILE);
-        if (raw) {
-          const parsed = sitesDatabaseSchema.safeParse(raw);
-          if (parsed.success) {
-            for (const site of parsed.data.sites) {
+    const rawSites = await readSeedJson(SITES_SEED_FILE);
+    if (rawSites) {
+      const parsedSites = sitesDatabaseSchema.safeParse(rawSites);
+      if (parsedSites.success) {
+        if (!sitesSeeded) {
+          const [existing] = await tx`select count(*)::int as count from spinup_private.sites`;
+          if ((existing?.count ?? 0) === 0) {
+            for (const site of parsedSites.data.sites) {
               await tx`insert into spinup_private.sites (id, slug, site)
                 values (${site.id}, ${site.slug}, ${JSON.stringify(site)}::text::jsonb)
                 on conflict (id) do nothing`;
             }
           }
+        } else {
+          // Sync any missing seed sites into already-seeded databases (safe: never overwrites).
+          for (const site of parsedSites.data.sites) {
+            await tx`insert into spinup_private.sites (id, slug, site)
+              values (${site.id}, ${site.slug}, ${JSON.stringify(site)}::text::jsonb)
+              on conflict (id) do nothing`;
+          }
         }
       }
+    }
+    if (!sitesSeeded) {
       await tx`insert into spinup_private.meta (key, value)
         values ('sites_seeded', '1')
         on conflict (key) do nothing`;
