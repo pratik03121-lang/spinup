@@ -314,6 +314,13 @@ export type Site = {
   domains: string[];
   domainMeta?: import("./domains").DomainMetaMap;
   gscProperty?: string;
+  // Phase C: multi-location / franchise (optional, additive)
+  organizationId?: string;
+  brandId?: string;
+  locationCode?: string;
+  isLocation?: boolean;
+  /** Per-field inheritance marker for brand-managed sites. */
+  inheritance?: Record<string, "inherited" | "overridden" | "locked">;
   business: SiteBusiness;
   pages: SitePage[];
   seo: SiteSeo;

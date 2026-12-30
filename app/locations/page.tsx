@@ -1,17 +1,14 @@
-import { ArrowUpRight, MapPin } from "@/components/icons";
+﻿import { ArrowUpRight, MapPin } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { LocationCard } from "@/components/location-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TrackedLink } from "@/components/tracked-link";
 import { buildLocationsItemListJsonLd, buildWebsiteJsonLd } from "@/lib/jsonld";
-import {
-  getCityGroups,
-  getLocationStats,
-  publishedLocations,
-} from "@/lib/locations";
+import { getCityGroups, getLocationStats, publishedLocations } from "@/lib/locations";
 import { buildPageMetadata } from "@/lib/seo";
 import { PLATFORM_EMAIL } from "@/lib/site";
+import { readSites } from "@/lib/sites/store";
 
 const stats = getLocationStats();
 const cityGroups = getCityGroups();
@@ -25,7 +22,8 @@ export const metadata = buildPageMetadata({
   absoluteTitle: true,
 });
 
-export default function LocationsPage() {
+export default async function LocationsPage() {
+  const managed = (await readSites()).filter((s) => s.status === "published");
   return (
     <>
       <SiteHeader />
@@ -39,8 +37,7 @@ export default function LocationsPage() {
                 The location directory
               </p>
               <span className="directory-hero__count">
-                {String(stats.locations).padStart(2, "0")} places ·{" "}
-                {String(stats.cities).padStart(2, "0")} city
+                {String(stats.locations).padStart(2, "0")} places · {String(stats.cities).padStart(2, "0")} city
               </span>
             </div>
 
@@ -70,20 +67,44 @@ export default function LocationsPage() {
 
         <section className="section section--tight" aria-labelledby="all-locations">
           <div className="container">
-            <h2 className="sr-only" id="all-locations">
-              All locations
-            </h2>
+            <h2 className="sr-only" id="all-locations">All locations</h2>
             <div className="directory-grid">
               {publishedLocations.map((location, index) => (
-                <LocationCard
-                  key={location.id}
-                  location={location}
-                  priority={index < 2}
-                />
+                <LocationCard key={location.id} location={location} priority={index < 2} />
               ))}
             </div>
           </div>
         </section>
+
+        {managed.length > 0 && (
+          <section className="section section--tight" aria-labelledby="managed-locations">
+            <div className="container">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">Live managed sites</p>
+                  <h2 className="display section-heading__title" id="managed-locations">Published from the platform.</h2>
+                </div>
+                <p className="section-heading__intro">Real tenant sites published through SpinUp. Each has its own pages, theme, local business data, and domain mapping.</p>
+              </div>
+              <div className="directory-grid">
+                {managed.map((site) => (
+                  <a key={site.id} className="location-card" href={`/sites/${site.slug}`}>
+                    <div className="location-card__media">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={site.business.primaryImage || "/images/placeholder-venue.webp"} alt={site.business.primaryImageAlt || site.business.name} loading="lazy" />
+                    </div>
+                    <div className="location-card__body">
+                      <p className="location-card__meta">{site.business.category}{site.business.address.city ? ` · ${site.business.address.city}` : ""}</p>
+                      <h3 className="location-card__name">{site.business.name}</h3>
+                      <p className="location-card__copy">{site.business.shortDescription || site.seo.description}</p>
+                      <span className="text-link">View site <ArrowUpRight size={14} /></span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="section section--tint">
           <div className="container">

@@ -9,6 +9,7 @@ import { changeInbox, findSiteByDomain, getPublishedSiteBySlug } from "@/lib/sit
 import { requestHostname } from "@/lib/sites/request";
 import { isSmtpConfigured, sendLeadNotificationEmail } from "@/lib/client/email";
 import { SITE_URL } from "@/lib/site";
+import { dispatchWebhookEvent } from "@/lib/integrations/webhooks";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const optionalDate = z.string().trim().max(10).regex(/^$|^\d{4}-\d{2}-\d{2}$/).default("");
@@ -40,26 +41,31 @@ async function notifyNewLead(site: Awaited<ReturnType<typeof getPublishedSiteByS
       });
     } catch { logFailure("Lead notification email"); }
   }
+  const payload = {
+    type: "lead.created",
+    eventId: entry.id,
+    site: { id: site.id, slug: site.slug, name: site.business.name },
+    lead: {
+      id: entry.id, kind: entry.kind, status: "new", page: entry.page,
+      name: entry.name, email: entry.email, phone: entry.phone, message: entry.message,
+      service: entry.service, preferredDate: entry.preferredDate, preferredTime: entry.preferredTime,
+      createdAt: entry.createdAt,
+    },
+  };
   if (settings.webhookUrl) {
     try {
       const response = await fetch(settings.webhookUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
         signal: AbortSignal.timeout(5000),
-        body: JSON.stringify({
-          type: "lead.created",
-          site: { id: site.id, slug: site.slug, name: site.business.name },
-          lead: {
-            id: entry.id, kind: entry.kind, status: "new", page: entry.page,
-            name: entry.name, email: entry.email, phone: entry.phone, message: entry.message,
-            service: entry.service, preferredDate: entry.preferredDate, preferredTime: entry.preferredTime,
-            createdAt: entry.createdAt,
-          },
-        }),
+        body: JSON.stringify(payload),
       });
       if (!response.ok) logFailure("Lead webhook");
     } catch { logFailure("Lead webhook"); }
   }
+  try {
+    await dispatchWebhookEvent(site.id, "lead.created", payload);
+  } catch { logFailure("Integration webhook dispatch"); }
 }
 
 export async function submitLead(slug: string, page: string, kind: string, _: { ok: boolean; message: string }, data: FormData) {

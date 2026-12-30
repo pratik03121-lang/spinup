@@ -396,6 +396,12 @@ export const siteSchema = z
     business: siteBusinessSchema,
     pages: z.array(pageSchema).min(1),
     gscProperty: z.string().trim().max(300).optional(),
+    // Phase C: multi-location / franchise (optional, additive)
+    organizationId: z.string().max(80).optional(),
+    brandId: z.string().max(80).optional(),
+    locationCode: z.string().max(80).optional(),
+    isLocation: z.boolean().optional(),
+    inheritance: z.record(z.string(), z.enum(["inherited", "overridden", "locked"])).optional(),
     seo: z.object({
       googleVerification: z.string().max(256).optional(),
       bingVerification: z.string().max(256).optional(),
