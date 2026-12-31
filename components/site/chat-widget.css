@@ -143,3 +143,26 @@
 .spin-chat__handoff{margin:0 .85rem .25rem}
 .spin-chat__launcher{display:flex;align-items:center;gap:.44rem}
 .spin-chat__launcher[aria-expanded=true]{min-width:2.6rem;justify-content:center;padding:.42rem;font-size:1.23rem}
+.spin-chat__launcher,.spin-chat__launcher[aria-expanded=true]{
+  width:3.35rem;height:3.35rem;min-width:0;padding:0;justify-content:center;border-radius:50%;
+}
+.spin-chat__launcher-icon{
+  position:relative;width:1.24rem;height:.99rem;border-radius:50%;background:currentColor;
+}
+.spin-chat__launcher-icon::after{
+  content:"";position:absolute;bottom:-.13rem;left:.18rem;width:.4rem;height:.4rem;
+  background:currentColor;clip-path:polygon(0 0,100% 0,0 100%);
+}
+.spin-chat__transcript{display:flex;flex-direction:column;align-items:stretch}
+.spin-chat__transcript::before{content:"";flex:1 0 0}
+.spin-chat__transcript>*{flex-shrink:0}
+.spin-chat__transcript .spin-chat__topics{justify-content:flex-end;padding:.7rem 0 .1rem}
+.spin-chat__transcript .spin-chat__topics button{background:#fff;color:var(--chat-accent);border-color:color-mix(in srgb,var(--chat-accent) 35%,white)}
+.spin-chat__typing{display:flex;gap:.25rem;align-items:center;padding:.66rem .72rem;border-radius:.2rem .85rem .85rem;background:#fff;border:1px solid #e2e9ed}
+.spin-chat__typing i{display:block;width:.3rem;height:.3rem;border-radius:50%;background:var(--chat-muted)}
+@media(prefers-reduced-motion:no-preference){
+  .spin-chat__typing i{animation:spin-chat-dot 550ms ease-in-out infinite alternate}
+  .spin-chat__typing i:nth-child(2){animation-delay:75ms}
+  .spin-chat__typing i:nth-child(3){animation-delay:150ms}
+  @keyframes spin-chat-dot{from{opacity:.4;transform:translateY(0)}to{opacity:1;transform:translateY(-3px)}}
+}

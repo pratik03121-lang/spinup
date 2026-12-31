@@ -10,6 +10,7 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   const [allTopics,setAllTopics]=useState(false);
   const [input,setInput]=useState("");
   const [messages,setMessages]=useState<{id:number;prompt:string;answer:Answer;at:string}[]>([]);
+  const [pending,setPending]=useState<number|null>(null);
   const nextMessage=useRef(0);
   const launcher=useRef<HTMLButtonElement>(null);
   const closeButton=useRef<HTMLButtonElement>(null);
@@ -20,20 +21,29 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   const shownTopics=allTopics?topics:initialTopics;
   const greeting=welcome.replace(/\s*Please (?:don’t|don't|do not) enter personal information here[.!]?/gi,"").trim();
   useEffect(()=>{if(open)closeButton.current?.focus();},[open]);
-  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages,open]);
+  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages,open,pending,allTopics]);
+  useEffect(()=>{
+    if(pending===null)return;
+    const delay=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:420;
+    const timer=window.setTimeout(()=>setPending(null),delay);
+    return ()=>window.clearTimeout(timer);
+  },[pending]);
   function close(){setOpen(false);launcher.current?.focus();}
   function reply(topic:Topic|"private"|null,question?:string){
+    if(pending!==null)return;
     const answer=topic==="private"
       ? {text:"Please keep personal details out of chat. Use a contact or booking link if you need to share them."}
       : (topic&&answers[topic])||{text:"I can’t answer that from this website. Try one of the topics below."};
     const prompt=topic==="private"?"Private details omitted":question?.trim()||(topic?topicLabels[topic]:"Question about this website");
     const id=nextMessage.current++;
     const at=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date());
+    setPending(id);
+    setAllTopics(false);
     setMessages(previous=>[...previous.slice(-9),{id,prompt,answer,at}]);
   }
   function ask(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!input.trim()) return;
+    if(!input.trim()||pending!==null) return;
     reply(matchQuestion(input,topics),input);
     setInput("");
   }
@@ -46,6 +56,7 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
         {messages.map(({id,prompt,answer,at})=><div key={id} className="spin-chat__exchange">
           <div className="spin-chat__prompt"><p>{prompt}</p><time>{at}</time></div>
           <div className="spin-chat__incoming"><span className="spin-chat__mini-avatar" aria-hidden="true">✦</span>
+          {pending===id?<div className="spin-chat__typing" role="status" aria-label="Preparing reply"><i/><i/><i/></div>:
           <div className="spin-chat__answer"><p>{answer.text}</p>
             {answer.schedule?.length ? <details className="spin-chat__hours">
               <summary>Weekly hours</summary>
@@ -57,17 +68,17 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
             </details>)}
             {answer.links?.map(item=><a key={item.href} href={item.href}>{item.label} <span aria-hidden="true">↗</span></a>)}
             <time>{at}</time>
-          </div></div>
+          </div>}</div>
         </div>)}
-      </div>
-      {topics.length>0&&<div className="spin-chat__topics">
-        {(messages.length&&!allTopics?[]:shownTopics).map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}
+      {topics.length>0&&pending===null&&<div className="spin-chat__topics">
+        {shownTopics.map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}
         {(messages.length>0||topics.length>initialTopics.length)&&<button type="button" className="spin-chat__more" aria-expanded={allTopics}
           onClick={()=>setAllTopics(!allTopics)}>{allTopics?"Hide topics":messages.length?"Suggested topics":"More topics"}</button>}
       </div>}
+      </div>
       {topics.length>0&&<form onSubmit={ask}>
         <input value={input} onChange={event=>setInput(event.target.value)} maxLength={240} autoComplete="off" aria-label="Ask about this website" placeholder="Type a message…"/>
-        <button type="submit" aria-label="Send question" disabled={!input.trim()}>↑</button>
+        <button type="submit" aria-label="Send question" disabled={!input.trim()||pending!==null}>↑</button>
       </form>}
   </>;
   return <div className="spin-chat" onKeyDown={event=>{if(event.key==="Escape"&&open)close();}}>
@@ -80,6 +91,6 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
       <p className="spin-chat__notice">Please don’t share personal information.</p>
     </section>}
     <button ref={launcher} className="spin-chat__launcher" type="button" aria-expanded={open} aria-controls={open?"spin-chat-panel":undefined}
-      onClick={()=>open?close():setOpen(true)} aria-label={open?"Close assistant":"Chat with us"}><span aria-hidden="true">{open?"×":"✦"}</span>{!open&&"Chat with us"}</button>
+      onClick={()=>open?close():setOpen(true)} aria-label={open?"Close assistant":"Chat with us"}><span aria-hidden="true" className={open?undefined:"spin-chat__launcher-icon"}>{open?"×":""}</span></button>
   </div>;
 }
