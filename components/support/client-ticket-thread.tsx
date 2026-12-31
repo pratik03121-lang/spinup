@@ -40,16 +40,28 @@ export function ClientTicketThread({ ticket }: { ticket: SupportTicket }) {
                 <span style={{ color: "#64748b", fontSize: "0.74rem" }}>{formatDate(message.createdAt)}</span>
               </div>
               <p style={{ margin: 0, whiteSpace: "pre-wrap", color: "#334155", fontSize: "0.86rem", lineHeight: 1.65 }}>{message.body}</p>
+              {message.attachments?.length ? (
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.65rem" }}>
+                  {message.attachments.map((file) => (
+                    <a key={file.id} href={file.url} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.45rem 0.7rem", border: "1px solid #cfe3ea", borderRadius: 10, background: "#fff", color: "#0e7490", fontSize: "0.76rem", textDecoration: "none" }}>
+                      📎 {file.name}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
             </article>
           ))}
         </div>
       </section>
 
-      <form action={replyAction} className="client-launch-section">
+      <form action={replyAction} className="client-launch-section" encType="multipart/form-data">
         <legend><span>Reply</span>Send a message</legend>
         <input type="hidden" name="ticketId" value={ticket.id} />
         <label className="client-form-label" htmlFor="support-reply">Your reply</label>
-        <textarea id="support-reply" name="message" className="client-form-input client-form-textarea" rows={6} minLength={1} maxLength={5000} required placeholder="Add more details or reply to support..." disabled={ticket.status === "closed"} />
+        <textarea id="support-reply" name="message" className="client-form-input client-form-textarea" rows={6} minLength={0} maxLength={5000} placeholder="Add more details or reply to support..." disabled={ticket.status === "closed"} />
+        <label className="client-form-label" htmlFor="support-reply-attachments">Attachments (optional)</label>
+        <input id="support-reply-attachments" name="attachments" className="client-form-input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf" disabled={ticket.status === "closed"} />
+        <p className="client-workspace-hint">Screenshots or files (images/PDF, up to 5 files, 8 MB each).</p>
         {replyState.message ? <p className={`client-form-status ${replyState.ok ? "is-success" : "is-error"}`} role="status">{replyState.message}</p> : null}
         <div className="client-launch-form__footer">
           <button type="submit" className="client-welcome__continue" disabled={replyPending || ticket.status === "closed"}>

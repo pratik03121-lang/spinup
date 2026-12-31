@@ -13,6 +13,14 @@ export type SupportSource = (typeof SUPPORT_SOURCES)[number];
 export const SUPPORT_AUTHOR_TYPES = ["client", "admin", "employee", "system"] as const;
 export type SupportAuthorType = (typeof SUPPORT_AUTHOR_TYPES)[number];
 
+export type SupportAttachment = {
+  id: string;
+  name: string;
+  url: string;
+  contentType: string;
+  size: number;
+};
+
 export type SupportMessage = {
   id: string;
   ticketId: string;
@@ -21,6 +29,7 @@ export type SupportMessage = {
   authorName?: string;
   body: string;
   isInternal: boolean;
+  attachments?: SupportAttachment[];
   createdAt: string;
 };
 

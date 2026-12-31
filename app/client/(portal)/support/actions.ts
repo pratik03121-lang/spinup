@@ -11,6 +11,7 @@ import { SUPPORT_CATEGORIES, SUPPORT_PRIORITIES } from "@/lib/support/types";
 import type { SupportActionState, SupportCategory, SupportPriority } from "@/lib/support/types";
 import { SITE_URL } from "@/lib/site";
 import { emitEvent } from "@/lib/notifications/emit";
+import { saveSupportAttachments } from "@/lib/support/attachments";
 
 function text(data: FormData, key: string, max: number): string {
   const value = data.get(key);
@@ -46,10 +47,17 @@ export async function createSupportTicketAction(
   const priority: SupportPriority = isPriority(priorityRaw) ? priorityRaw : "normal";
 
   if (subject.length < 3) return { ok: false, message: "Please enter a subject (at least 3 characters)." };
-  if (description.length < 10) return { ok: false, message: "Please describe the issue (at least 10 characters)." };
+  let attachments: Awaited<ReturnType<typeof saveSupportAttachments>> = [];
+  try {
+    attachments = await saveSupportAttachments(data);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Attachment upload failed." };
+  }
+  if (description.length < 10 && attachments.length === 0) return { ok: false, message: "Please describe the issue (at least 10 characters) or attach a screenshot/file." };
   if (/password|card number|cvv|bank account/i.test(`${subject}\n${description}`)) {
     return { ok: false, message: "Do not share passwords or payment card details in support tickets." };
   }
+  const messageBody = description.length > 0 ? description : "Attachment uploaded.";
 
   const now = new Date().toISOString();
   const id = `sup_${randomUUID()}`;
@@ -77,8 +85,9 @@ export async function createSupportTicketAction(
         authorType: "client" as const,
         authorId: account.id,
         authorName: account.email,
-        body: description,
+        body: messageBody,
         isInternal: false,
+        attachments,
         createdAt: now,
       },
     ],
@@ -93,7 +102,7 @@ export async function createSupportTicketAction(
       category,
       priority,
       clientEmail: account.email,
-      message: description,
+      message: attachments.length ? `${messageBody}\n\nAttachments: ${attachments.length}` : messageBody,
       adminUrl: `${SITE_URL}/admin/support/${id}`,
     });
   } catch {
@@ -134,7 +143,13 @@ export async function replyToSupportTicketAction(
   const ticketId = text(data, "ticketId", 120);
   const body = text(data, "message", 5000);
   if (!ticketId) return { ok: false, message: "Missing ticket." };
-  if (body.length < 1) return { ok: false, message: "Please enter a reply." };
+  let attachments: Awaited<ReturnType<typeof saveSupportAttachments>> = [];
+  try {
+    attachments = await saveSupportAttachments(data);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Attachment upload failed." };
+  }
+  if (body.length < 1 && attachments.length === 0) return { ok: false, message: "Please enter a reply or attach a file." };
   if (body.length > 5000) return { ok: false, message: "Reply is too long." };
 
   const ticket = await getSupportTicket(ticketId);
@@ -152,8 +167,9 @@ export async function replyToSupportTicketAction(
     authorType: "client",
     authorId: account.id,
     authorName: account.email,
-    body,
+    body: body || "Attachment uploaded.",
     isInternal: false,
+    attachments,
     createdAt: now,
   }, (current) => ({
     ...current,
@@ -167,7 +183,7 @@ export async function replyToSupportTicketAction(
       siteName: ticket.siteName,
       subject: ticket.subject,
       clientEmail: account.email,
-      reply: body,
+      reply: attachments.length ? `${body || "Attachment uploaded."}\n\nAttachments: ${attachments.length}` : body,
       adminUrl: `${SITE_URL}/admin/support/${ticketId}`,
     });
   } catch {

@@ -10,6 +10,7 @@ import type { SupportActionState, SupportCategory, SupportPriority, SupportStatu
 import { SITE_URL } from "@/lib/site";
 import { recordAudit } from "@/lib/sites/audit-log";
 import { emitEvent } from "@/lib/notifications/emit";
+import { saveSupportAttachments } from "@/lib/support/attachments";
 
 function text(data: FormData, key: string, max: number): string {
   const value = data.get(key);
@@ -43,7 +44,14 @@ export async function replyToSupportTicketAdminAction(
   const isInternal = text(data, "isInternal", 10) === "on";
   const statusRaw = text(data, "status", 40);
   const nextStatus = oneOf(statusRaw, SUPPORT_STATUSES) as SupportStatus | undefined;
-  if (!ticketId || body.length < 1) return { ok: false, message: "Enter a reply." };
+  if (!ticketId) return { ok: false, message: "Missing ticket." };
+  let attachments: Awaited<ReturnType<typeof saveSupportAttachments>> = [];
+  try {
+    attachments = await saveSupportAttachments(data);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Attachment upload failed." };
+  }
+  if (body.length < 1 && attachments.length === 0) return { ok: false, message: "Enter a reply or attach a file." };
 
   const ticket = await getSupportTicket(ticketId);
   if (!ticket) return { ok: false, message: "Ticket not found." };
@@ -54,8 +62,9 @@ export async function replyToSupportTicketAdminAction(
     ticketId,
     authorType: "admin",
     authorName: "SPINUP Support",
-    body,
+    body: body || "Attachment uploaded.",
     isInternal,
+    attachments,
     createdAt: now,
   }, (current) => ({
     ...current,
@@ -70,7 +79,7 @@ export async function replyToSupportTicketAdminAction(
         ticketId: `#${ticketNumber(ticketId)}`,
         siteName: ticket.siteName,
         subject: ticket.subject,
-        reply: body,
+        reply: attachments.length ? `${body || "Attachment uploaded."}\n\nAttachments: ${attachments.length}` : (body || "Attachment uploaded."),
         portalUrl: `${SITE_URL}/client/support/${ticketId}`,
       });
     } catch {

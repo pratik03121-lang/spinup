@@ -67,6 +67,15 @@ export function AdminSupportTicket({
                 <span style={{ color: "#64748b", fontSize: "0.85rem" }}>{formatDate(message.createdAt)}</span>
               </div>
               <p style={{ whiteSpace: "pre-wrap", margin: "0.5rem 0 0" }}>{message.body}</p>
+              {message.attachments?.length ? (
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.65rem" }}>
+                  {message.attachments.map((file) => (
+                    <a key={file.id} href={file.url} target="_blank" rel="noreferrer" className="admin-button" style={{ textDecoration: "none" }}>
+                      Attachment: {file.name}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
             </article>
           ))}
         </div>
@@ -74,7 +83,7 @@ export function AdminSupportTicket({
 
       <section className="admin-panel">
         <h2>Reply</h2>
-        <form action={replyAction} className="admin-form-grid">
+        <form action={replyAction} className="admin-form-grid" encType="multipart/form-data">
           <input type="hidden" name="ticketId" value={ticket.id} />
           <label>Status after reply
             <select name="status" className="admin-input" defaultValue="waiting_on_client">
@@ -82,7 +91,11 @@ export function AdminSupportTicket({
             </select>
           </label>
           <label style={{ gridColumn: "1 / -1" }}>Message
-            <textarea name="message" className="admin-input" rows={7} required minLength={1} maxLength={5000} placeholder="Reply to the client, or add an internal note..." />
+            <textarea name="message" className="admin-input" rows={7} minLength={0} maxLength={5000} placeholder="Reply to the client, or add an internal note..." />
+          </label>
+          <label style={{ gridColumn: "1 / -1" }}>Attachments (optional)
+            <input name="attachments" className="admin-input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf" />
+            <span style={{ display: "block", color: "#64748b", fontSize: "0.82rem", marginTop: "0.35rem" }}>Images/PDF, up to 5 files, 8 MB each.</span>
           </label>
           <label style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             <input type="checkbox" name="isInternal" /> Internal note (staff only, not emailed)

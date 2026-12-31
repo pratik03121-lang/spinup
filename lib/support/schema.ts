@@ -7,6 +7,14 @@ import {
   SUPPORT_STATUSES,
 } from "./types";
 
+export const supportAttachmentSchema = z.object({
+  id: z.string().min(1).max(120),
+  name: z.string().min(1).max(255),
+  url: z.string().regex(/^\/uploads\/[a-z0-9-]+\.(webp|avif|jpe?g|png|gif|svg|pdf)$/),
+  contentType: z.string().min(1).max(120),
+  size: z.number().int().min(0).max(10 * 1024 * 1024),
+});
+
 export const supportMessageSchema = z.object({
   id: z.string().min(1).max(120),
   ticketId: z.string().min(1).max(120),
@@ -15,6 +23,7 @@ export const supportMessageSchema = z.object({
   authorName: z.string().max(200).optional(),
   body: z.string().trim().min(1).max(5000),
   isInternal: z.boolean().default(false),
+  attachments: z.array(supportAttachmentSchema).max(5).default([]),
   createdAt: z.string().min(1),
 });
 
