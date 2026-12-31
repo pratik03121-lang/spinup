@@ -1,9 +1,9 @@
-import { formatOpeningDay, getOpenStatus } from "../hours";
+import { addDaysToDateKey, formatOpeningDay, formatPeriods, getEffectivePeriodsForDate, getOpenStatus, getZonedNow, isTemporaryClosureActive } from "../hours";
 import { chatTopics } from "./config";
 import type { Site } from "../sites/types";
 
 export type Topic = typeof chatTopics[number];
-export type Answer = { text: string; title?:string; status?:"open"|"closed"|"temporary"; today?:string; faqs?:{question:string;answer:string}[]; schedule?: { day:string; hours:string }[]; menu?: { title:string; items:{name:string;price?:string}[] }[]; links?: { label:string; href:string }[] };
+export type Answer = { tomorrow?:{day:string;hours:string}; text: string; title?:string; status?:"open"|"closed"|"temporary"; today?:string; faqs?:{question:string;answer:string}[]; schedule?: { day:string; hours:string }[]; menu?: { title:string; items:{name:string;price?:string}[] }[]; links?: { label:string; href:string }[] };
 export const topicLabels:Record<Topic,string> = {
   hours:"Opening hours",location:"Directions",contact:"Contact",services:"Menu & services",
   booking:"Booking",faq:"FAQs",about:"About the business",
@@ -45,6 +45,12 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
     ...(/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(b.contact.email)?[{label:"Email",href:"mailto:"+b.contact.email}]:[]),
   ];
   const hours=getOpenStatus(b,now);
+  const nextDate=addDaysToDateKey(getZonedNow(b.hours.timezone,now).dateKey,1);
+  const nextHours=getEffectivePeriodsForDate(b,nextDate);
+  const tomorrow={
+    day:new Intl.DateTimeFormat("en",{weekday:"long",timeZone:"UTC"}).format(new Date(nextDate+"T12:00:00Z")),
+    hours:isTemporaryClosureActive(b,nextDate)||nextHours.closed?"Closed":formatPeriods(nextHours.periods),
+  };
   const bookingLinks=chat.bookingEnabled&&chat.bookingMode==="external_link"?link(b.contact.reservationUrl,b.contact.reservationLabel||"Open booking",base):[];
   const missing="That information isn’t available on this website.";
   const menu=b.menu.sections.filter(section=>section.items.length).slice(0,8).map(section=>({
@@ -53,7 +59,7 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
   const catalog=site.pages.find(page=>page.slug==="menu"||page.slug==="services")?.slug;
   const menuLinks=link(b.catalogUrl||(catalog?"/"+catalog:""),"View full menu or services",base);
   const answers:Record<Topic,Answer>={
-    hours:{title:hours.label,status:hours.state,text:hours.detail,today:hours.todayHours!=="Closed today"?hours.todayHours:undefined,schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
+    hours:{tomorrow,title:hours.label,status:hours.state,text:hours.detail,today:hours.todayHours!=="Closed today"?hours.todayHours:undefined,schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
     location:{title:"Find us",text:where.join(", ")||missing,links:[...link(b.contact.googleMapsUrl,"Google Maps",base),...link(b.contact.appleMapsUrl,"Apple Maps",base)]},
     contact:{title:"Contact",text:contact.join("\n")||missing,links:contactLinks},
     services:{title:"Menu & services",text:menu.length?"Here’s what’s listed on the website. Choose a category to see its items.":b.menu.intro||missing,menu,links:menuLinks},
@@ -62,4 +68,46 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
     about:{text:b.shortDescription||missing},
   };
   return Object.fromEntries(chatTopics.filter(topic=>chat.allowedTopics.includes(topic)).map(topic=>[topic,answers[topic]]));
+}
+
+const dessertCategory=/dessert|sweets|^to finish$/i;
+
+type PublicAnswers=Partial<Record<Topic,Answer>>;
+const contextualTopics:Record<Topic,Topic[]> = {
+  hours:["location","booking","contact"],services:["booking","hours","location"],
+  booking:["hours","location","contact"],location:["hours","booking","contact"],
+  contact:["hours","location","booking"],faq:["contact","hours","booking"],about:["services","hours","location"],
+};
+
+export function resolveQuestion(input:string,answers:PublicAnswers,previous?:Topic) {
+  const matched=matchQuestion(input,Object.keys(answers) as Topic[]);
+  if(matched==="private")return {topic:matched,answer:undefined};
+  const text=input.toLowerCase().normalize("NFKC").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+  const hours=answers.hours;
+  if(hours?.tomorrow&&/\btomorrow\b/.test(text)&&
+    (matched==="hours"||(!matched&&(previous==="hours"||text==="tomorrow")&&/^(?:(?:and|what about|how about) )?tomorrow$/.test(text)))) {
+    return {topic:"hours" as const,answer:{title:`Tomorrow · ${hours.tomorrow.day}`,text:hours.tomorrow.hours,schedule:hours.schedule}};
+  }
+  const services=answers.services;
+  if(services&&(!matched||matched==="services")) {
+    const group=services.menu?.find(item=>{
+      const label=item.title.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+      return (label.length>=3&&` ${text} `.includes(` ${label} `)) || (/\b(?:desserts?|sweets)\b/.test(text)&&dessertCategory.test(item.title));
+    });
+    if(group)return {topic:"services" as const,answer:{title:group.title,text:"",menu:[group],links:services.links}};
+  }
+  return {topic:matched,answer:matched?answers[matched]:undefined};
+}
+
+export function suggestedQuestions(answers:PublicAnswers,previous?:Topic) {
+  const available=Object.keys(answers) as Topic[];
+  const topics=(previous?contextualTopics[previous]:["hours","services","booking"] as Topic[])
+    .filter(topic=>available.includes(topic));
+  const suggestions=topics.map(topic=>({title:topic==="location"?"Get directions":topic==="booking"?"Booking options":topicLabels[topic],topic,question:undefined as string|undefined}));
+  if(previous==="hours"&&answers.hours?.tomorrow) suggestions.unshift({title:"Tomorrow’s hours",topic:"hours",question:"What are your hours tomorrow?"});
+  if(previous==="services") {
+    const dessert=answers.services?.menu?.find(group=>dessertCategory.test(group.title));
+    if(dessert) suggestions.unshift({title:"Show desserts",topic:"services",question:"Show desserts"});
+  }
+  return suggestions.length?suggestions.slice(0,3):available.slice(0,3).map(topic=>({title:topicLabels[topic],topic,question:undefined}));
 }

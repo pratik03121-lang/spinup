@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { matchQuestion, topicLabels, type Answer, type Topic } from "@/lib/chat/assistant";
+import { resolveQuestion, suggestedQuestions, topicLabels, type Answer, type Topic } from "@/lib/chat/assistant";
 import { LiveChat } from "./live-chat";
 import "./chat-widget.css";
 
 export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:string;answers:Partial<Record<Topic,Answer>>;live?:{slug:string;handoff:string;offline:string}}) {
   const [open,setOpen]=useState(false);
+  const [lastTopic,setLastTopic]=useState<Topic>();
   const [allTopics,setAllTopics]=useState(false);
   const [input,setInput]=useState("");
   const [messages,setMessages]=useState<{id:number;prompt:string;answer:Answer;at:string}[]>([]);
@@ -16,9 +17,8 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   const closeButton=useRef<HTMLButtonElement>(null);
   const log=useRef<HTMLDivElement>(null);
   const topics=Object.keys(answers) as Topic[];
-  const featured=["hours","services","booking"].filter(topic=>topics.includes(topic as Topic)) as Topic[];
-  const initialTopics=featured.length?featured:topics.slice(0,3);
-  const shownTopics=allTopics?topics:initialTopics;
+  const suggestions=suggestedQuestions(answers,lastTopic);
+  const shownTopics=allTopics?topics.map(topic=>({topic,title:topicLabels[topic],question:undefined})):suggestions;
   const greeting=welcome.replace(/\s*Please (?:don’t|don't|do not) enter personal information here[.!]?/gi,"").trim();
   useEffect(()=>{if(open)closeButton.current?.focus();},[open]);
   useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages,open,pending,allTopics]);
@@ -29,14 +29,15 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
     return ()=>window.clearTimeout(timer);
   },[pending]);
   function close(){setOpen(false);launcher.current?.focus();}
-  function reply(topic:Topic|"private"|null,question?:string){
+  function reply(topic:Topic|"private"|null,question?:string,matchedAnswer?:Answer){
     if(pending!==null)return;
     const answer=topic==="private"
       ? {text:"Please keep personal details out of chat. Use a contact or booking link if you need to share them."}
-      : (topic&&answers[topic])||{text:"I can’t answer that from this website. Try one of the topics below."};
+      : matchedAnswer||(topic&&answers[topic])||{text:"I can’t answer that from this website. Try one of the topics below."};
     const prompt=topic==="private"?"Private details omitted":question?.trim()||(topic?topicLabels[topic]:"Question about this website");
     const id=nextMessage.current++;
     const at=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date());
+    if(topic&&topic!=="private")setLastTopic(topic);
     setPending(id);
     setAllTopics(false);
     setMessages(previous=>[...previous.slice(-9),{id,prompt,answer,at}]);
@@ -44,7 +45,8 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   function ask(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!input.trim()||pending!==null) return;
-    reply(matchQuestion(input,topics),input);
+    const result=resolveQuestion(input,answers,lastTopic);
+    reply(result.topic,input,result.answer);
     setInput("");
   }
   const botPanel=<>
@@ -79,8 +81,12 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
           </div>}</div>
         </div>)}
       {topics.length>0&&pending===null&&<div className="spin-chat__topics">
-        {shownTopics.map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}
-        {(messages.length>0||topics.length>initialTopics.length)&&<button type="button" className="spin-chat__more" aria-expanded={allTopics}
+        {shownTopics.map(item=><button type="button" key={item.title} onClick={()=>{
+          if(!item.question){reply(item.topic);return;}
+          const result=resolveQuestion(item.question,answers,lastTopic);
+          reply(result.topic,item.question,result.answer);
+        }}>{item.title}</button>)}
+        {(messages.length>0||topics.length>suggestions.length)&&<button type="button" className="spin-chat__more" aria-expanded={allTopics}
           onClick={()=>setAllTopics(!allTopics)}>{allTopics?"Hide topics":messages.length?"Suggested topics":"More topics"}</button>}
       </div>}
       </div>
