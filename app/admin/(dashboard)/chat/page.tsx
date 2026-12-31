@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { assertAdmin } from "@/lib/admin/auth";
 import { liveStore } from "@/lib/chat/live-store";
 import { readSites } from "@/lib/sites/store";
@@ -8,14 +9,20 @@ import "./website-chat.css";
 const statusLabels={waiting:"Waiting for reply",open:"Open",closed:"Closed"} as const;
 const formatTime=(date:string)=>new Date(date).toISOString().slice(0,16).replace("T"," ")+" UTC";
 
-export default async function WebsiteChatPage({searchParams}:{searchParams:Promise<{chat?:string}>}) {
+export default async function WebsiteChatPage({searchParams}:{searchParams:Promise<{chat?:string;site?:string}>}) {
   await assertAdmin();
-  const {chat:id}=await searchParams;
-  const [chats,sites]=await Promise.all([liveStore.available?liveStore.list():[],readSites()]);
+  const {chat:id,site:siteId}=await searchParams;
+  const sites=await readSites();
+  const scopedSite=siteId===undefined?undefined:sites.find(site=>site.id===siteId);
+  if(siteId!==undefined&&!scopedSite) notFound();
+  const chats=liveStore.available?await liveStore.list(scopedSite?.id):[];
   const siteNames=new Map(sites.map(site=>[site.id,site.business.name]));
   const selected=chats.find(chat=>chat.id===id)??(!id?chats[0]:undefined);
   return <div className="admin-page">
-    <h1>Website live chat</h1>
+    {scopedSite&&<div className="admin-crumbs">
+      <Link href={`/admin/sites/${encodeURIComponent(scopedSite.id)}?tab=assistant`}>← Website assistant settings</Link>
+    </div>}
+    <h1>{scopedSite?`${scopedSite.business.name} — Live chat`:"Website live chat"}</h1>
     {liveStore.available?<><ChatRefresh/>
       <div className="website-chat-inbox">
         <nav className="website-chat-list" aria-label="Conversations">
@@ -23,14 +30,14 @@ export default async function WebsiteChatPage({searchParams}:{searchParams:Promi
           {chats.length?<ul>{chats.map(chat=>{
             const time=chat.messages.at(-1)?.at??chat.createdAt;
             return <li key={chat.id}>
-              <Link href={"/admin/chat?chat="+chat.id} aria-current={selected?.id===chat.id?"page":undefined}>
+              <Link href={{pathname:"/admin/chat",query:{chat:chat.id,...(scopedSite?{site:scopedSite.id}:{})}}} aria-current={selected?.id===chat.id?"page":undefined}>
                 <strong>{siteNames.get(chat.siteId)??"Website"}</strong>
                 <span className="website-chat-status" data-state={chat.state}>{statusLabels[chat.state]}</span>
                 <time dateTime={time}>{formatTime(time)}</time>
                 {chat.messages.length>0&&<span className="website-chat-snippet">{chat.messages.at(-1)?.text}</span>}
               </Link>
             </li>;
-          })}</ul>:<p>No visitor chats yet.</p>}
+          })}</ul>:<p>{scopedSite?"No visitor chats for this site yet.":"No visitor chats yet."}</p>}
         </nav>
         <section className="website-chat-detail" aria-label="Selected conversation">
           {selected?<><header>

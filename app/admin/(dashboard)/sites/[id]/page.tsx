@@ -186,6 +186,13 @@ export default async function SiteEditorPage({
           </Link>
         ))}
       </nav>
+      {tab === "assistant" && (
+        <div className="admin-actions">
+          <Link className="admin-button admin-button--primary" href={{pathname:"/admin/chat",query:{site:site.id}}}>
+            Open live chat inbox
+          </Link>
+        </div>
+      )}
 
       {locked === "theme" && (
         <div className="admin-alert admin-alert--info" role="status" style={{ marginBottom: "1rem" }}>

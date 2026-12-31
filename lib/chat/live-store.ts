@@ -36,9 +36,9 @@ function local<T>(change:(rows:LiveConversation[])=>T,write:boolean):Promise<T> 
 
 export const liveStore = {
   available: !needsClientDatabase,
-  list: () => hasClientDatabase ? websiteChatStore.list() : local(rows=>{
+  list: (siteId?:string) => hasClientDatabase ? websiteChatStore.list(siteId) : local(rows=>{
     const rank={waiting:0,open:1,closed:2};
-    return rows.sort((a,b)=>rank[a.state]-rank[b.state]||b.createdAt.localeCompare(a.createdAt)).slice(0,200);
+    return rows.filter(row=>siteId===undefined||row.siteId===siteId).sort((a,b)=>rank[a.state]-rank[b.state]||b.createdAt.localeCompare(a.createdAt)).slice(0,200);
   },false),
   get: (id:string) => hasClientDatabase ? websiteChatStore.get(id) : local(rows=>rows.find(row=>row.id===id),false),
   create: (chat:LiveConversation) => hasClientDatabase ? websiteChatStore.create(chat) : local(rows=>{
