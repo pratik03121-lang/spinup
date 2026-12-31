@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { assertAdmin } from "@/lib/admin/auth";
+import { liveChatRevision } from "@/lib/chat/live-revision";
 import { liveStore } from "@/lib/chat/live-store";
 import { readSites } from "@/lib/sites/store";
 import { VisitorChatControls, ChatRefresh, ChatTranscript } from "@/components/admin/visitor-chat-controls";
@@ -23,19 +24,19 @@ export default async function WebsiteChatPage({searchParams}:{searchParams:Promi
       <Link href={`/admin/sites/${encodeURIComponent(scopedSite.id)}?tab=assistant`}>← Website assistant settings</Link>
     </div>}
     <h1>{scopedSite?`${scopedSite.business.name} — Live chat`:"Website live chat"}</h1>
-    {liveStore.available?<><ChatRefresh/>
+    {liveStore.available?<><ChatRefresh revision={liveChatRevision(chats)} siteId={scopedSite?.id}/>
       <div className="website-chat-inbox">
         <nav className="website-chat-list" aria-label="Conversations">
           <h2>Conversations <small>{chats.length}</small></h2>
           {chats.length?<ul>{chats.map(chat=>{
             const time=chat.messages.at(-1)?.at??chat.createdAt;
             return <li key={chat.id}>
-              <Link href={{pathname:"/admin/chat",query:{chat:chat.id,...(scopedSite?{site:scopedSite.id}:{})}}} aria-current={selected?.id===chat.id?"page":undefined}>
+              <a href={`/admin/chat?chat=${encodeURIComponent(chat.id)}${scopedSite?"&site="+encodeURIComponent(scopedSite.id):""}`} aria-current={selected?.id===chat.id?"page":undefined}>
                 <strong>{siteNames.get(chat.siteId)??"Website"}</strong>
                 <span className="website-chat-status" data-state={chat.state}>{statusLabels[chat.state]}</span>
                 <time dateTime={time}>{formatTime(time)}</time>
                 {chat.messages.length>0&&<span className="website-chat-snippet">{chat.messages.at(-1)?.text}</span>}
-              </Link>
+              </a>
             </li>;
           })}</ul>:<p>{scopedSite?"No visitor chats for this site yet.":"No visitor chats yet."}</p>}
         </nav>

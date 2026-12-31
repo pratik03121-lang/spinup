@@ -5,21 +5,36 @@ import { useRouter } from "next/navigation";
 import { operateLiveChat } from "@/app/admin/live-chat-actions";
 import { FormStatus } from "./fields";
 
-export function ChatRefresh() {
+export function ChatRefresh({revision,siteId}:{revision:string;siteId?:string}) {
   const router=useRouter();
   const [refreshing,startRefresh]=useTransition();
-  const refresh=useEffectEvent(()=>{
-    if(!refreshing&&document.visibilityState==="visible")startRefresh(()=>router.refresh());
+  const refresh=useEffectEvent((next:string)=>{
+    if(!refreshing&&next!==revision)startRefresh(()=>router.refresh());
   });
   useEffect(()=>{
-    const onVisible=()=>refresh();
-    const timer=setInterval(onVisible,2000);
-    document.addEventListener("visibilitychange",onVisible);
+    let active=true;
+    let controller:AbortController|undefined;
+    async function check() {
+      if(!active||controller||document.visibilityState!=="visible")return;
+      controller=new AbortController();
+      try {
+        const path=siteId?`/api/admin/chat-revision?site=${encodeURIComponent(siteId)}`:"/api/admin/chat-revision";
+        const response=await fetch(path,{cache:"no-store",signal:controller.signal});
+        if(!response.ok||!active)return;
+        const result=await response.json();
+        if(active&&typeof result.revision==="string")refresh(result.revision);
+      } catch { /* The next poll retries. */ }
+      finally {controller=undefined;}
+    }
+    const timer=setInterval(check,2000);
+    document.addEventListener("visibilitychange",check);
     return ()=>{
+      active=false;
       clearInterval(timer);
-      document.removeEventListener("visibilitychange",onVisible);
+      controller?.abort();
+      document.removeEventListener("visibilitychange",check);
     };
-  },[]);
+  },[siteId]);
   return null;
 }
 

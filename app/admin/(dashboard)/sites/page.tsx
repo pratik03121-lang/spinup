@@ -1,6 +1,5 @@
 import { readClientAccounts } from "@/lib/client/store";
 import { developmentStage } from "@/lib/export/content";
-import Link from "next/link";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { SiteDemoListButton } from "@/components/admin/site-demo-toggle";
 import { deleteSiteAction, duplicateSiteAction } from "@/app/admin/actions";
@@ -47,12 +46,12 @@ export default async function AdminSitesPage({
           </p>
         </div>
         <div className="admin-actions">
-          <Link href="/admin/sites/new" className="admin-button admin-button--primary">
+          <a href="/admin/sites/new" className="admin-button admin-button--primary">
             New site
-          </Link>
-          <Link href="/admin/themes" className="admin-button">
+          </a>
+          <a href="/admin/themes" className="admin-button">
             Themes
-          </Link>
+          </a>
         </div>
       </header>
 
@@ -93,12 +92,12 @@ export default async function AdminSitesPage({
                   <tr key={site.id}>
                     <td><input type="checkbox" className="bulk-site-checkbox" value={site.id} aria-label={`Select ${site.business.name}`} /></td>
                     <td>
-                      <Link href={`/admin/sites/${site.id}`} className="admin-table__strong">
+                      <a href={`/admin/sites/${site.id}`} className="admin-table__strong">
                         {site.business.name}
-                      </Link>
+                      </a>
                       <span className="admin-table__sub">{site.clientName}</span>
                     </td>
-                    <td><Link href={"/admin/sites/"+site.id+"?tab=layout"} className="admin-text-link">{theme?.name ?? "Missing theme"} · Layout &amp; CTA</Link><small className="admin-table__sub">{site.technology ?? "nextjs"} · {theme && developmentStage(site,theme,accounts.find(c=>c.siteId===site.id)?.launchStage)}</small></td>
+                    <td><a href={"/admin/sites/"+site.id+"?tab=layout"} className="admin-text-link">{theme?.name ?? "Missing theme"} · Layout &amp; CTA</a><small className="admin-table__sub">{site.technology ?? "nextjs"} · {theme && developmentStage(site,theme,accounts.find(c=>c.siteId===site.id)?.launchStage)}</small></td>
                     <td>
                       <span className={`admin-pill admin-pill--${site.status}`}>{site.status}</span>
                       {site.isDemo && <span className="admin-pill admin-pill--published">Employee demo</span>}
@@ -118,12 +117,12 @@ export default async function AdminSitesPage({
                     <td>{site.pages.length}</td>
                     <td>{formatDate(site.updatedAt)}</td>
                     <td className="admin-table__actions">
-                      <Link href={`/admin/sites/${site.id}`} className="admin-text-link">
+                      <a href={`/admin/sites/${site.id}`} className="admin-text-link">
                         Edit
-                      </Link>
-                      <Link href={`/sites/${site.slug}`} className="admin-text-link">
+                      </a>
+                      <a href={`/sites/${site.slug}`} className="admin-text-link">
                         Preview
-                      </Link>
+                      </a>
                       <SiteDemoListButton siteId={site.id} isDemo={site.isDemo} status={site.status} />
                       <form action={duplicateSiteAction} style={{ display: "inline" }}>
                         <input type="hidden" name="siteId" value={site.id} />

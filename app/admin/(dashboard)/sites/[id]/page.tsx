@@ -36,7 +36,6 @@ import { buildSeoReport } from "@/lib/sites/seo-report";
 import { planFor } from "@/lib/sites/plans";
 import {
   getSite,
-  getThemeOrFallback,
   listMedia,
   readThemes,
   siteBaseUrl,
@@ -107,12 +106,12 @@ export default async function SiteEditorPage({
   const site = await getSite(id);
   if (!site) notFound();
 
-  const [themes, media, theme] = await Promise.all([
+  const [themes, media, clientAccounts] = await Promise.all([
     readThemes(),
-    listMedia(),
-    getThemeOrFallback(site.themeId),
+    ["settings","business","seo"].includes(tab) ? listMedia() : Promise.resolve([]),
+    clientsForSite(site.id),
   ]);
-  const clientAccounts = await clientsForSite(site.id);
+  const theme=themes.find(item=>item.id===site.themeId)??themes[0];
 
   const publicUrl =
     site.status === "published" && site.domains[0]
@@ -176,21 +175,21 @@ export default async function SiteEditorPage({
 
       <nav className="admin-tabs" aria-label="Site editor sections">
         {TABS.map((entry) => (
-          <Link
+          <a
             key={entry.key}
             href={`/admin/sites/${site.id}?tab=${entry.key}`}
             className={`admin-tab${tab === entry.key ? " is-active" : ""}`}
             aria-current={tab === entry.key ? "page" : undefined}
           >
             {entry.label}
-          </Link>
+          </a>
         ))}
       </nav>
       {tab === "assistant" && (
         <div className="admin-actions">
-          <Link className="admin-button admin-button--primary" href={{pathname:"/admin/chat",query:{site:site.id}}}>
+          <a className="admin-button admin-button--primary" href={`/admin/chat?site=${encodeURIComponent(site.id)}`}>
             Open live chat inbox
-          </Link>
+          </a>
         </div>
       )}
 
