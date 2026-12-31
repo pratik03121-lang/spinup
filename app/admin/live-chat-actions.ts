@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertAdmin } from "@/lib/admin/auth";
 import { liveStore } from "@/lib/chat/live-store";
-import { matchQuestion } from "@/lib/chat/assistant";
+import { containsPrivateDetails, normalizeChatText } from "@/lib/chat/assistant";
 import { recordAudit } from "@/lib/sites/audit-log";
 import type { ActionState } from "./actions";
 
@@ -14,8 +14,8 @@ export async function operateLiveChat(_previous:ActionState,data:FormData):Promi
   const action=data.get("operation");
   if(!id.success||!liveStore.available|| (action!=="reply"&&action!=="close"&&action!=="reopen")) return {ok:false,message:"Invalid chat action."};
   const message=z.string().trim().min(1).max(600).safeParse(data.get("message"));
-  const raw=message.success?message.data:"";
-  if(action==="reply"&&(!message.success||matchQuestion(raw,[])==="private")) {
+  const raw=message.success?normalizeChatText(message.data):"";
+  if(action==="reply"&&(!raw||raw.length>600||containsPrivateDetails(raw))) {
     return {ok:false,message:"Enter a reply without contact details or personal information."};
   }
   try {

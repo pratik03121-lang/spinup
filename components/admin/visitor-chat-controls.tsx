@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useEffectEvent, useLayoutEffect, useRef, useTransition } from "react";
+import { useActionState, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { operateLiveChat } from "@/app/admin/live-chat-actions";
 import { FormStatus } from "./fields";
@@ -58,12 +58,17 @@ export function ChatTranscript({messages}:{messages:{role:"visitor"|"admin";text
 }
 
 export function VisitorChatControls({id,closed}:{id:string;closed:boolean}) {
-  const [state,action,pending]=useActionState(operateLiveChat,{ok:false});
+  const [draft,setDraft]=useState("");
+  const [state,action,pending]=useActionState(async (previous:Awaited<ReturnType<typeof operateLiveChat>>,data:FormData)=>{
+    const result=await operateLiveChat(previous,data);
+    if(result.ok&&data.get("operation")==="reply")setDraft("");
+    return result;
+  },{ok:false});
   return <div className="website-chat-composer">
     {!closed&&<form action={action} className="admin-form">
       <input type="hidden" name="id" value={id}/>
       <input type="hidden" name="operation" value="reply"/>
-      <label>Reply<textarea name="message" placeholder="Keep personal and contact details out of chat" maxLength={600} required/></label>
+      <label>Reply<textarea name="message" value={draft} readOnly={pending} onChange={event=>setDraft(event.target.value)} placeholder="Keep personal and contact details out of chat" maxLength={600} required/></label>
       <button className="admin-button" disabled={pending}>Send reply</button>
     </form>}
     <form action={action}>

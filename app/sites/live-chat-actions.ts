@@ -2,7 +2,7 @@
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { matchQuestion } from "@/lib/chat/assistant";
+import { containsPrivateDetails, normalizeChatText } from "@/lib/chat/assistant";
 import { liveStore } from "@/lib/chat/live-store";
 import { visitorMessages, type LiveConversation } from "@/lib/chat/live-schema";
 import { getPublishedSiteBySlug } from "@/lib/sites/store";
@@ -48,10 +48,9 @@ export async function replyToLiveChat(slug:string,id:string,token:string,message
   if(!credentials.safeParse({id,token}).success) return {error:"This chat is unavailable."};
   const parsed=z.string().trim().min(1).max(600).safeParse(message);
   if(!parsed.success) return {error:"Enter a message of 1–600 characters."};
-  const text=parsed.data.normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"");
-  if(!text.trim()||text.length>600) return {error:"Enter a message of 1–600 characters."};
-  if(matchQuestion(text,[])==="private" ||
-     /\b(?:name|email|phone|address|card number|passport)\s*[:=]|\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr)\b/i.test(text)) {
+  const text=normalizeChatText(parsed.data);
+  if(!text||text.length>600) return {error:"Enter a message of 1–600 characters."};
+  if(containsPrivateDetails(text)) {
     return {error:"Please remove personal or contact details before sending."};
   }
   const site=await enabled(slug);

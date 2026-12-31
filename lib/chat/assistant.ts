@@ -19,8 +19,16 @@ const keywords:Record<Topic,RegExp> = {
   about:/\b(about|history|business|company|who are you)\b/g,
 };
 
+export function normalizeChatText(input:string):string {
+  return input.normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"").trim();
+}
+
+export function containsPrivateDetails(input:string):boolean {
+  return /[^\s@]+@[^\s@]+\.[^\s@]+|(?:\+?\d[\d ().-]{6,}\d)|\b(?:my name is|my address is|i live at)\b|\b(?:name|email|phone|address|card number|passport)\s*[:=]|\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr)\b/i.test(normalizeChatText(input));
+}
+
 export function matchQuestion(input:string, topics:Topic[]): Topic | "private" | null {
-  if(/[^\s@]+@[^\s@]+\.[^\s@]+|(?:\+?\d[\d ().-]{6,}\d)|\b(?:my name is|my address is|i live at)\b/i.test(input)) return "private";
+  if(containsPrivateDetails(input)) return "private";
   const text=input.toLowerCase().normalize("NFKC").replace(/[^\w\s-]/g," ").replace(/\s+/g," ").trim();
   const ranked=topics.map(topic=>({topic,score:[...text.matchAll(keywords[topic])].length})).sort((a,b)=>b.score-a.score);
   if(!ranked[0]?.score || ranked[0].score===ranked[1]?.score) return null;

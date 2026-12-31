@@ -186,3 +186,13 @@
 .spin-chat__actions a:first-child{background:var(--chat-accent);color:var(--chat-on-accent);border-color:transparent}
 .spin-chat__actions a:hover{text-decoration:underline}
 .spin-chat__log .spin-chat__answer time{margin-top:.6rem}
+
+/* Preserve access to the composer when a mobile keyboard shortens the viewport. */
+@media (max-height: 540px) {
+  .spin-chat{bottom:max(.5rem,env(safe-area-inset-bottom));gap:.35rem}
+  .spin-chat__panel{height:calc(100dvh - 4.5rem)}
+  .spin-chat__panel header{padding:.5rem .75rem}
+  .spin-chat__panel .spin-chat__transcript{padding:.48rem .75rem}
+  .spin-chat__panel form{padding:.4rem .75rem}
+  .spin-chat__notice{padding-bottom:.35rem}
+}
