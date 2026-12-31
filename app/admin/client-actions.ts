@@ -466,23 +466,29 @@ export async function updateClientAddonRequestAction(
     const clientId = field(data, "clientId");
     const requestId = field(data, "requestId");
     const status = field(data, "status");
-    if (!["requested", "in_progress", "complete"].includes(status)) {
+    if (!["requested", "in_progress", "complete", "approved", "rejected"].includes(status)) {
       return { ok: false, message: "Choose a valid add-on request status." };
     }
     const account = await getClientAccount(clientId);
     if (!account) return { ok: false, message: "Client account not found." };
-    if (!account.addonRequests.some((request) => request.id === requestId)) {
+    const request = account.addonRequests.find((item) => item.id === requestId);
+    if (!request) {
       return { ok: false, message: "Add-on request not found." };
     }
+    const allowed = request.addon === "website-assistant"
+      ? ["requested", "in_progress", "approved", "rejected"]
+      : ["requested", "in_progress", "complete"];
+    if (!allowed.includes(status)) return { ok: false, message: "This status is unavailable for the add-on." };
     await updateClientAccount(clientId, (current) => ({
       ...current,
       addonRequests: current.addonRequests.map((request) =>
-        request.id === requestId ? { ...request, status: status as "requested" | "in_progress" | "complete" } : request,
+        request.id === requestId ? { ...request, status: status as typeof request.status } : request,
       ),
     }));
     invalidateAdminClientPages(clientId);
     revalidatePath(`/admin/sites/${account.siteId}`);
     revalidatePath("/client");
+    await auditAdmin("addon.reviewed", "addon_request", requestId, `Updated add-on request to ${status}`);
     return { ok: true, message: "Add-on request status saved." };
   } catch (error) {
     return fail(error);

@@ -25,6 +25,8 @@ import { listSeoSnapshots } from "@/lib/sites/seo-history";
 import { listVersions } from "@/lib/sites/history";
 import { clientsForSite } from "@/lib/client/store";
 import { readEmployeeAccounts } from "@/lib/employee/store";
+import { ChatConfigForm } from "@/components/admin/chat-config-form";
+import { defaultChatConfig } from "@/lib/chat/config";
 import { defaultForms } from "@/lib/sites/forms";
 import { requireAdmin } from "@/lib/admin/auth";
 import { readInbox } from "@/lib/sites/store";
@@ -54,6 +56,7 @@ const TABS = [
   { key: "layout", label: "Industry layout & CTA" },
   { key: "seo", label: "SEO, AI, GEO & AEO" },
   { key: "report", label: "SEO report" },
+  { key: "assistant", label: "Website assistant" },
   { key: "forms", label: "Forms & inbox" },
   { key: "deployment", label: "Deployment & Export" },
   { key: "theme", label: "Design" },
@@ -252,6 +255,7 @@ export default async function SiteEditorPage({
         <BusinessForm siteId={site.id} business={site.business} media={media} />
       )}
 
+      {tab === "assistant" && <ChatConfigForm key={site.id} siteId={site.id} config={site.chat ?? defaultChatConfig} />}
       {tab === "forms" && <SiteInbox key={site.id} id={site.id} settings={site.forms ?? defaultForms} leads={await readInbox(site.id)} timezone={site.business.hours.timezone} employees={(await readEmployeeAccounts()).filter((e) => e.isActive).map((e) => ({ id: e.id, label: `${e.firstName} ${e.lastName} (${e.email})` }))} />}
 
       {tab === "seo" && (

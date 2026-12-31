@@ -18,9 +18,9 @@ const launchSubmissionSchema = z.object({
 
 const addonRequestSchema = z.object({
   id: z.string().uuid(),
-  addon: z.enum(["backlinks", "guest-posts", "ai-seo", "geo"]),
+  addon: z.enum(["backlinks", "guest-posts", "ai-seo", "geo", "website-assistant"]),
   requestedAt: z.string().regex(isoTimestamp),
-  status: z.enum(["requested", "in_progress", "complete"]),
+  status: z.enum(["requested", "in_progress", "complete", "approved", "rejected"]),
 });
 
 export const clientAccountSchema = z.object({

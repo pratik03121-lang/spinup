@@ -37,13 +37,13 @@ export type ClientLaunchSubmission = {
   sections: ClientLaunchSection[];
 };
 
-export type ClientAddonKey = "backlinks" | "guest-posts" | "ai-seo" | "geo";
+export type ClientAddonKey = "backlinks" | "guest-posts" | "ai-seo" | "geo" | "website-assistant";
 
 export type ClientAddonRequest = {
   id: string;
   addon: ClientAddonKey;
   requestedAt: string;
-  status: "requested" | "in_progress" | "complete";
+  status: "requested" | "in_progress" | "complete" | "approved" | "rejected";
 };
 
 export type ClientAccountsDatabase = {

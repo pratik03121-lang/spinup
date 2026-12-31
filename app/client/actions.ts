@@ -30,7 +30,7 @@ const clientUploadExtensions: Record<string, string> = {
   "image/svg+xml": "svg",
 };
 
-const clientAddonKeys: ClientAddonKey[] = ["backlinks", "guest-posts", "ai-seo", "geo"];
+const clientAddonKeys: ClientAddonKey[] = ["backlinks", "guest-posts", "ai-seo", "geo", "website-assistant"];
 
 function normalizedEmail(value: FormDataEntryValue | null): string {
   return String(value ?? "").trim().toLowerCase();
@@ -249,7 +249,7 @@ export async function requestClientAddonAction(
     }
     const requestedAt = new Date().toISOString();
     await updateClientAccount(account.id, (current) => {
-      if (current.addonRequests.some((request) => request.addon === addon && request.status !== "complete")) {
+      if (current.addonRequests.some((request) => request.addon === addon && request.status !== "complete" && request.status !== "rejected")) {
         throw new Error("You already have an open request for this add-on.");
       }
       return {

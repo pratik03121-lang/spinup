@@ -292,6 +292,7 @@ export type SiteSeo = {
 };
 
 export type Site = {
+  chat?: import("../chat/config").ChatConfig;
   plan?: PlanKey;
   technology?: ThemeTechnology;
   deployment?: import("./deployment").Deployment;

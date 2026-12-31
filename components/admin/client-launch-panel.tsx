@@ -62,7 +62,10 @@ function AddonRequestControl({
       <select className="admin-input" name="status" defaultValue={request.status} aria-label={`${request.addon} request status`}>
         <option value="requested">Requested</option>
         <option value="in_progress">In progress</option>
-        <option value="complete">Complete</option>
+        {request.addon === "website-assistant" ? <>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </> : <option value="complete">Complete</option>}
       </select>
       <SubmitButton className="admin-button admin-button--small">Save status</SubmitButton>
       <FormStatus state={state} />

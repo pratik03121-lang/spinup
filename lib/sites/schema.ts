@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatConfigSchema } from "../chat/config";
 import { formsSchema } from "./forms";
 import { componentColors, sizes, palette } from "./design";
 import { industryKeys, kindKeys, type Industry, type BusinessKind } from "./industry";
@@ -368,6 +369,7 @@ export const siteSchema = z
     cta: siteCtaSchema.optional(),
     offPage: offPageSchema.optional(),
     forms: formsSchema.optional(),
+    chat: chatConfigSchema.optional(),
     labels: z.record(z.string(), z.string().max(240)).optional(),
     footerText: z.string().max(240).optional(),
     hideCredit: z.boolean().optional(),
