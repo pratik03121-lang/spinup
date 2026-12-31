@@ -28,11 +28,8 @@ export function ChatWidget({welcome,answers,live}:{welcome:string;answers:Partia
     reply(matchQuestion(input,topics));
     setInput("");
   }
-  return <div className="spin-chat" onKeyDown={event=>{if(event.key==="Escape"&&open)close();}}>
-    {open&&<section id="spin-chat-panel" className="spin-chat__panel" aria-label="Website assistant">
-      <header><strong>Website assistant</strong><button type="button" onClick={close} aria-label="Close assistant">×</button></header>
-      <p className="spin-chat__notice">I can answer questions about this website. Please don’t enter personal information here.</p>
-      <div ref={log} role="log" aria-live="polite" aria-label="Assistant replies" className="spin-chat__log">
+  const botPanel=<>
+      <div ref={log} role="log" aria-live="polite" aria-label="Assistant replies" className="spin-chat__log spin-chat__transcript">
         <p>{welcome}</p>
         {messages.map((message,index)=><div key={index}><p>{message.text}</p>
           {message.links?.map(item=><a key={item.href} href={item.href}>{item.label}</a>)}
@@ -43,7 +40,12 @@ export function ChatWidget({welcome,answers,live}:{welcome:string;answers:Partia
         <input ref={field} value={input} onChange={event=>setInput(event.target.value)} maxLength={240} autoComplete="off" aria-label="Ask about this website" placeholder="Ask about this website"/>
         <button type="submit" disabled={!input.trim()}>Ask</button>
       </form>}
-      {live&&<LiveChat {...live}/>}
+  </>;
+  return <div className="spin-chat" onKeyDown={event=>{if(event.key==="Escape"&&open)close();}}>
+    {open&&<section id="spin-chat-panel" className="spin-chat__panel" aria-label="Website assistant">
+      <header><strong>Website assistant</strong><button type="button" onClick={close} aria-label="Close assistant">×</button></header>
+      <p className="spin-chat__notice">Please don’t enter personal information here.</p>
+      {live?<LiveChat {...live}>{botPanel}</LiveChat>:botPanel}
     </section>}
     <button ref={launcher} className="spin-chat__launcher" type="button" aria-expanded={open} aria-controls={open?"spin-chat-panel":undefined}
       onClick={()=>open?close():setOpen(true)}>{open?"Close assistant":"Chat with us"}</button>

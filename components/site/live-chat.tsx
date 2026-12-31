@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { readLiveChat, replyToLiveChat, startLiveChat } from "@/app/sites/live-chat-actions";
-import { visitorMessages } from "@/lib/chat/live-schema";
 
-export function LiveChat({slug,handoff,offline}:{slug:string;handoff:string;offline:string}) {
+
+export function LiveChat({slug,handoff,offline,children}:{slug:string;handoff:string;offline:string;children:ReactNode}) {
   const [session,setSession]=useState<{id:string;token:string}>();
   const [chat,setChat]=useState<Awaited<ReturnType<typeof readLiveChat>>>();
   const [busy,setBusy]=useState(false);
+  const [input,setInput]=useState("");
+  const [sendError,setSendError]=useState("");
+  const log=useRef<HTMLDivElement>(null);
+  const composer=useRef<HTMLInputElement>(null);
   const [notice,setNotice]=useState("");
   const key="spinup:live:"+slug;
   useEffect(()=>{
@@ -50,25 +54,42 @@ export function LiveChat({slug,handoff,offline}:{slug:string;handoff:string;offl
     } catch {setNotice(offline);}
     finally {setBusy(false);}
   }
-  async function send(topic:string) {
-    if(!session)return;
+  const state=chat?.state;
+  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[chat?.messages.length]);
+  useEffect(()=>{if(state==="waiting"||state==="open")composer.current?.focus();},[state]);
+  async function send(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(!session||busy||!input.trim())return;
     setBusy(true);
+    setSendError("");
     try {
-      const result=await replyToLiveChat(slug,session.id,session.token,topic);
-      if(result)setChat(result);
-      else setNotice("Could not send this message.");
-    } catch {setNotice("Could not send this message.");}
+      const result=await replyToLiveChat(slug,session.id,session.token,input);
+      if(result.chat){setChat(result.chat);setInput("");}
+      else setSendError(result.error??"Could not send this message.");
+    } catch {setSendError("Could not send this message.");}
     finally {setBusy(false);}
   }
-  return <div className="spin-chat__live">
-    {!session&&<button type="button" disabled={busy} onClick={()=>void start()}>Talk to a person</button>}
+  if(!session) return <>
+    {children}
     {notice&&<p role="status">{notice}</p>}
-    {session&&chat&&<>
-      <p>{chat.state==="waiting"?handoff:chat.state==="closed"?"The operator closed this chat.":"You’re connected to an operator."}</p>
-      <div role="log" aria-live="polite" aria-label="Live chat replies" className="spin-chat__log">
-        {chat.messages.map((message,index)=><p key={index}><strong>{message.role==="admin"?"Operator":"You"}</strong> {message.text}</p>)}
-      </div>
-      {chat.state!=="closed"&&<div className="spin-chat__topics">{Object.entries(visitorMessages).filter(([id])=>id!=="help").map(([id,text])=><button type="button" key={id} disabled={busy} onClick={()=>void send(id)}>{text}</button>)}</div>}
-    </>}
-  </div>;
+    <button type="button" className="spin-chat__handoff" disabled={busy} onClick={()=>void start()}>{busy?"Connecting…":"Talk to a person"}</button>
+  </>;
+  return <>
+    <p className="spin-chat__state" role="status">{notice || (state==="waiting"?handoff:state==="closed"?"The operator closed this chat.":state==="open"?"Connected to an operator.":"Loading live chat…")}</p>
+    <div ref={log} role="log" aria-live="polite" aria-label="Live chat replies" className="spin-chat__log spin-chat__transcript">
+      {chat?.messages.map((message,index)=><p key={index} className={`spin-chat__message spin-chat__message--${message.role}`}>
+        <strong>{message.role==="admin"?"Operator":"You"}</strong><br/>{message.text}
+      </p>)}
+    </div>
+    {sendError&&<p role="alert" className="spin-chat__state">{sendError}</p>}
+    {state&&state!=="closed"&&<form onSubmit={send}>
+      <input ref={composer} value={input} onChange={event=>setInput(event.target.value)} aria-label="Message the operator"
+        placeholder="Message the operator" maxLength={600} autoComplete="off" />
+      <button type="submit" disabled={busy||!input.trim()}>Send</button>
+    </form>}
+    {state==="closed"&&<button className="spin-chat__handoff" type="button" onClick={()=>{
+      setSession(undefined);setChat(undefined);setSendError("");setNotice("");
+      try{sessionStorage.removeItem(key);}catch{}
+    }}>Back to assistant</button>}
+  </>;
 }

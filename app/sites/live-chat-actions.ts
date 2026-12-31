@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
+import { matchQuestion } from "@/lib/chat/assistant";
 import { liveStore } from "@/lib/chat/live-store";
 import { visitorMessages, type LiveConversation } from "@/lib/chat/live-schema";
 import { getPublishedSiteBySlug } from "@/lib/sites/store";
@@ -43,17 +44,28 @@ export async function readLiveChat(slug:string,id:string,token:string) {
   return publicChat(chat);
 }
 
-export async function replyToLiveChat(slug:string,id:string,token:string,key:string) {
-  if(!credentials.safeParse({id,token}).success||!Object.hasOwn(visitorMessages,key)||key==="help") return null;
+export async function replyToLiveChat(slug:string,id:string,token:string,message:string) {
+  if(!credentials.safeParse({id,token}).success) return {error:"This chat is unavailable."};
+  const parsed=z.string().trim().min(1).max(600).safeParse(message);
+  if(!parsed.success) return {error:"Enter a message of 1–600 characters."};
+  const text=parsed.data.normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"");
+  if(!text.trim()||text.length>600) return {error:"Enter a message of 1–600 characters."};
+  if(matchQuestion(text,[])==="private" ||
+     /\b(?:name|email|phone|address|card number|passport)\s*[:=]|\b\d{1,6}\s+(?:[\w.-]+\s+){1,5}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr)\b/i.test(text)) {
+    return {error:"Please remove personal or contact details before sending."};
+  }
   const site=await enabled(slug);
-  if(!site) return null;
+  if(!site) return {error:"Live chat is unavailable."};
+  let sent=false;
   try {
     const chat=await liveStore.update(id,current=>{
       if(current.siteId!==site.id||current.tokenHash!==digest(token)||current.state==="closed") throw new Error("Chat unavailable.");
       const last=current.messages.findLast(message=>message.role==="visitor");
       if(current.messages.length>=100 || (last&&Date.now()-Date.parse(last.at)<2500)) return current;
-      return {...current,messages:[...current.messages,{role:"visitor",text:visitorMessages[key as keyof typeof visitorMessages],at:new Date().toISOString()}]};
+      sent=true;
+      return {...current,messages:[...current.messages,{role:"visitor",text,at:new Date().toISOString()}]};
     });
-    return publicChat(chat);
-  } catch {return null;}
+    if(!sent) return {error:chat.messages.length>=100?"This chat has reached its message limit.":"Wait a moment before sending another message."};
+    return {chat:publicChat(chat)};
+  } catch {return {error:"Could not send the message. This chat may have closed or expired."};}
 }
