@@ -3,7 +3,7 @@ import { chatTopics } from "./config";
 import type { Site } from "../sites/types";
 
 export type Topic = typeof chatTopics[number];
-export type Answer = { text: string; links?: { label:string; href:string }[] };
+export type Answer = { text: string; schedule?: { day:string; hours:string }[]; links?: { label:string; href:string }[] };
 export const topicLabels:Record<Topic,string> = {
   hours:"Opening hours",location:"Directions",contact:"Contact",services:"Services or menu",
   booking:"Booking",faq:"FAQs",about:"About the business",
@@ -49,7 +49,7 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
   const missing="That information isn’t available on this website.";
   const entries=b.menu.sections.flatMap(section=>section.items).slice(0,12).map(item=>[item.name,item.price].filter(Boolean).join(" · "));
   const answers:Record<Topic,Answer>={
-    hours:{text:[hours.label,hours.detail,hours.todayHours,...b.hours.days.map(day=>day.day+": "+formatOpeningDay(day))].filter(Boolean).join("\n")},
+    hours:{text:[hours.label,hours.detail,hours.todayHours==="Closed today"&&hours.label==="Closed now"?"":hours.todayHours].filter(Boolean).join("\n"),schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
     location:{text:where.join(", ")||missing,links:[...link(b.contact.googleMapsUrl,"Google Maps",base),...link(b.contact.appleMapsUrl,"Apple Maps",base)]},
     contact:{text:contact.join("\n")||missing,links:contactLinks},
     services:{text:[b.menu.intro,...entries].filter(Boolean).join("\n")||missing,links:link(b.catalogUrl??"","View catalog",base)},

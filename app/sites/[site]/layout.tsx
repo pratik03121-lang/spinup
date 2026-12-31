@@ -43,7 +43,7 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
       <SiteHeader site={site} basePath={basePath} />
       <main id="main">{children}</main>
       <SiteFooter site={site} basePath={basePath} />
-      {site.chat && (Object.keys(answers).length>0||live) && <ChatWidget key={site.id} welcome={site.chat.welcomeMessage} answers={answers} live={live} />}
+      {site.chat && (Object.keys(answers).length>0||live) && <ChatWidget key={site.id} name={site.business.name} welcome={site.chat.welcomeMessage} answers={answers} live={live} />}
       <SiteUtilityBar site={site} basePath={basePath} />
     </div>
   );
