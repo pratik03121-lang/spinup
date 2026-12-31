@@ -57,16 +57,24 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
           <div className="spin-chat__prompt"><p>{prompt}</p><time>{at}</time></div>
           <div className="spin-chat__incoming"><span className="spin-chat__mini-avatar" aria-hidden="true">✦</span>
           {pending===id?<div className="spin-chat__typing" role="status" aria-label="Preparing reply"><i/><i/><i/></div>:
-          <div className="spin-chat__answer"><p>{answer.text}</p>
+          <div className="spin-chat__answer">
+            {answer.title&&<p className="spin-chat__answer-title" data-status={answer.status}>{answer.title}</p>}
+            {answer.text&&<p className="spin-chat__answer-copy">{answer.text}</p>}
+            {answer.today&&<div className="spin-chat__today"><span>Today</span><strong>{answer.today}</strong></div>}
             {answer.schedule?.length ? <details className="spin-chat__hours">
               <summary>Weekly hours</summary>
               <dl>{answer.schedule.map(row=><div key={row.day}><dt>{row.day}</dt><dd>{row.hours}</dd></div>)}</dl>
             </details> : null}
+            {answer.faqs?.map((faq,index)=><details className="spin-chat__menu" key={index}>
+              <summary>{faq.question}</summary><p className="spin-chat__faq-copy">{faq.answer}</p>
+            </details>)}
             {answer.menu?.map((group,index)=><details className="spin-chat__menu" key={index}>
               <summary>{group.title}</summary>
               <ul>{group.items.map((item,itemIndex)=><li key={itemIndex}><span>{item.name}</span>{item.price&&<strong>{item.price}</strong>}</li>)}</ul>
             </details>)}
-            {answer.links?.map(item=><a key={item.href} href={item.href}>{item.label} <span aria-hidden="true">↗</span></a>)}
+            {!!answer.links?.length&&<div className="spin-chat__actions">
+              {answer.links.map(item=><a key={item.href} href={item.href}>{item.label}<span aria-hidden="true">↗</span></a>)}
+            </div>}
             <time>{at}</time>
           </div>}</div>
         </div>)}

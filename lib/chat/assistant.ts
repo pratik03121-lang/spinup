@@ -3,7 +3,7 @@ import { chatTopics } from "./config";
 import type { Site } from "../sites/types";
 
 export type Topic = typeof chatTopics[number];
-export type Answer = { text: string; schedule?: { day:string; hours:string }[]; menu?: { title:string; items:{name:string;price?:string}[] }[]; links?: { label:string; href:string }[] };
+export type Answer = { text: string; title?:string; status?:"open"|"closed"|"temporary"; today?:string; faqs?:{question:string;answer:string}[]; schedule?: { day:string; hours:string }[]; menu?: { title:string; items:{name:string;price?:string}[] }[]; links?: { label:string; href:string }[] };
 export const topicLabels:Record<Topic,string> = {
   hours:"Opening hours",location:"Directions",contact:"Contact",services:"Menu & services",
   booking:"Booking",faq:"FAQs",about:"About the business",
@@ -53,12 +53,12 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
   const catalog=site.pages.find(page=>page.slug==="menu"||page.slug==="services")?.slug;
   const menuLinks=link(b.catalogUrl||(catalog?"/"+catalog:""),"View full menu or services",base);
   const answers:Record<Topic,Answer>={
-    hours:{text:[hours.label,hours.detail,hours.todayHours==="Closed today"&&hours.label==="Closed now"?"":hours.todayHours].filter(Boolean).join("\n"),schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
-    location:{text:where.join(", ")||missing,links:[...link(b.contact.googleMapsUrl,"Google Maps",base),...link(b.contact.appleMapsUrl,"Apple Maps",base)]},
-    contact:{text:contact.join("\n")||missing,links:contactLinks},
-    services:{text:menu.length?"Here’s what’s listed on the website. Choose a category to see its items.":b.menu.intro||missing,menu,links:menuLinks},
-    booking:{text:bookingLinks.length?"Use the website’s booking link to check availability.":"Online booking is unavailable here. Contact the business to ask about availability.",links:bookingLinks.length?bookingLinks:contactLinks},
-    faq:{text:b.faqs.slice(0,10).map(faq=>faq.question+"\n"+faq.answer).join("\n\n")||missing},
+    hours:{title:hours.label,status:hours.state,text:hours.detail,today:hours.todayHours!=="Closed today"?hours.todayHours:undefined,schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
+    location:{title:"Find us",text:where.join(", ")||missing,links:[...link(b.contact.googleMapsUrl,"Google Maps",base),...link(b.contact.appleMapsUrl,"Apple Maps",base)]},
+    contact:{title:"Contact",text:contact.join("\n")||missing,links:contactLinks},
+    services:{title:"Menu & services",text:menu.length?"Here’s what’s listed on the website. Choose a category to see its items.":b.menu.intro||missing,menu,links:menuLinks},
+    booking:{title:"Reservations",text:bookingLinks.length?"Use the website’s booking link to check availability.":"Online booking is unavailable here. Contact the business to ask about availability.",links:bookingLinks.length?bookingLinks:contactLinks},
+    faq:{title:"Frequently asked questions",text:b.faqs.length?"":missing,faqs:b.faqs.slice(0,10)},
     about:{text:b.shortDescription||missing},
   };
   return Object.fromEntries(chatTopics.filter(topic=>chat.allowedTopics.includes(topic)).map(topic=>[topic,answers[topic]]));
