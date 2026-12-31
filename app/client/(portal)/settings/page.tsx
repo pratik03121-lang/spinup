@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { changeClientPasswordAction } from "@/app/client/actions";
 
@@ -11,7 +12,8 @@ export default function ClientSettingsPage() {
           <p className="client-eyebrow">Account</p>
           <h1 className="client-portal-settings__title">Settings</h1>
           <p className="client-portal-settings__subtitle">
-            Manage the password used to access your client portal.
+            Manage the password used to access your client portal. Need project help?{" "}
+            <Link href="/client/support" style={{ color: "#0891b2", fontWeight: 700 }}>Open Support</Link>.
           </p>
         </div>
       </header>
@@ -28,3 +30,4 @@ export default function ClientSettingsPage() {
     </div>
   );
 }
+

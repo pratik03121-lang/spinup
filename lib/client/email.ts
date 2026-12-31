@@ -153,3 +153,99 @@ export async function sendEmployeePasswordResetEmail({
     ].join("\n"),
   });
 }
+
+function supportInboxEmail(): string {
+  return process.env.SUPPORT_NOTIFICATION_EMAIL?.trim() || process.env.SMTP_FROM?.trim() || "";
+}
+
+async function sendSupportMail(to: string, subject: string, lines: string[]): Promise<void> {
+  const config = smtpConfiguration();
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: config.requireTLS,
+    tls: config.tls,
+    auth: config.auth,
+  });
+  await transporter.sendMail({ from: config.from, to, subject, text: lines.join("\n") });
+}
+
+export async function sendSupportTicketCreatedEmail(input: {
+  ticketId: string;
+  siteName: string;
+  subject: string;
+  category: string;
+  priority: string;
+  clientEmail: string;
+  message: string;
+  adminUrl: string;
+}): Promise<void> {
+  const to = supportInboxEmail();
+  if (!to) return;
+  await sendSupportMail(to, `Support: [${input.siteName}] ${input.subject}`, [
+    `A new support ticket was created.`,
+    ``,
+    `Ticket: ${input.ticketId}`,
+    `Site: ${input.siteName}`,
+    `Client: ${input.clientEmail}`,
+    `Category: ${input.category}`,
+    `Priority: ${input.priority}`,
+    ``,
+    `Message:`,
+    input.message,
+    ``,
+    `Review it in the admin: ${input.adminUrl}`,
+  ]);
+}
+
+export async function sendSupportReplyToClientEmail(input: {
+  to: string;
+  ticketId: string;
+  siteName: string;
+  subject: string;
+  reply: string;
+  portalUrl: string;
+}): Promise<void> {
+  await sendSupportMail(input.to, `Support reply: ${input.subject}`, [
+    `Hello,`,
+    ``,
+    `You have a new support reply for ${input.siteName}.`,
+    ``,
+    `Ticket: ${input.ticketId}`,
+    `Subject: ${input.subject}`,
+    ``,
+    `Reply:`,
+    input.reply,
+    ``,
+    `View the full thread: ${input.portalUrl}`,
+  ]);
+}
+
+export async function sendSupportClientReplyEmail(input: {
+  ticketId: string;
+  siteName: string;
+  subject: string;
+  clientEmail: string;
+  reply: string;
+  adminUrl: string;
+  assignedEmployeeEmail?: string | null;
+}): Promise<void> {
+  const recipients = [supportInboxEmail(), input.assignedEmployeeEmail?.trim() || ""].filter(Boolean);
+  const unique = [...new Set(recipients)];
+  if (!unique.length) return;
+  for (const to of unique) {
+    await sendSupportMail(to, `Support client reply: [${input.siteName}] ${input.subject}`, [
+      `A client replied to a support ticket.`,
+      ``,
+      `Ticket: ${input.ticketId}`,
+      `Site: ${input.siteName}`,
+      `Client: ${input.clientEmail}`,
+      ``,
+      `Reply:`,
+      input.reply,
+      ``,
+      `Review it in the admin: ${input.adminUrl}`,
+    ]);
+  }
+}

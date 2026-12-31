@@ -15,6 +15,10 @@ import type { Site, Theme } from "@/lib/sites/types";
 import { siteTechnology } from "@/lib/sites/plans";
 import { clientAccountSchema } from "./schema";
 import type { ClientAccount } from "./types";
+import { supportTicketSchema } from "@/lib/support/schema";
+import type { SupportTicket } from "@/lib/support/types";
+import { notificationSchema } from "@/lib/notifications/schema";
+import type { Notification, NotificationInput } from "@/lib/notifications/types";
 
 const url = process.env.DATABASE_URL?.trim() || process.env.POSTGRES_URL?.trim();
 export const hasClientDatabase = Boolean(url);
@@ -120,6 +124,30 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     await tx`create table if not exists spinup_private.integration_runs (
       id text primary key, at text not null, run jsonb not null
     )`;
+    await tx`create table if not exists spinup_private.support_tickets (
+      id text primary key,
+      site_id text not null,
+      client_account_id text not null,
+      status text not null,
+      updated_at text not null,
+      ticket jsonb not null
+    )`;
+    await tx`create index if not exists support_tickets_site_idx on spinup_private.support_tickets (site_id, updated_at desc)`;
+    await tx`create index if not exists support_tickets_client_idx on spinup_private.support_tickets (client_account_id, updated_at desc)`;
+    await tx`create table if not exists spinup_private.notifications (
+      id text primary key,
+      audience_type text not null,
+      audience_id text,
+      site_id text,
+      type text not null,
+      dedupe_key text,
+      read_at text,
+      created_at text not null,
+      notification jsonb not null
+    )`;
+    await tx`create index if not exists notifications_audience_idx on spinup_private.notifications (audience_type, audience_id, created_at desc)`;
+    await tx`create index if not exists notifications_unread_idx on spinup_private.notifications (audience_type, audience_id, read_at)`;
+    await tx`create unique index if not exists notifications_dedupe_idx on spinup_private.notifications (dedupe_key) where dedupe_key is not null`;
 
     const [themesSeeded] = await tx`select value from spinup_private.meta where key = 'themes_seeded'`;
     const rawThemes = await readSeedJson(THEMES_SEED_FILE);
@@ -618,4 +646,89 @@ export const reviewsPgStore = {
 export const integrationRunsStore = {
   append: (entry: any) => query(async sql => { await sql`insert into spinup_private.integration_runs (id, at, run) values (${entry.id}, ${entry.at}, ${JSON.stringify(entry)}::text::jsonb) on conflict (id) do nothing`; }),
   list: (limit: number) => query(async sql => { const rows = await sql`select run from spinup_private.integration_runs order by at desc limit ${limit}`; return rows.map((r:any)=>r.run); }),
+};
+
+export const supportStore = {
+  list: () => query(async sql => {
+    const rows = await sql`select ticket from spinup_private.support_tickets order by updated_at desc, id desc`;
+    return rows.map((row) => supportTicketSchema.parse(row.ticket));
+  }),
+  get: (id: string) => query(async sql => {
+    const [row] = await sql`select ticket from spinup_private.support_tickets where id = ${id}`;
+    return row ? supportTicketSchema.parse(row.ticket) : undefined;
+  }),
+  create: (ticket: SupportTicket) => query(async sql => {
+    const data = supportTicketSchema.parse(ticket);
+    await sql`insert into spinup_private.support_tickets (id, site_id, client_account_id, status, updated_at, ticket)
+      values (${data.id}, ${data.siteId}, ${data.clientAccountId}, ${data.status}, ${data.updatedAt}, ${JSON.stringify(data)}::text::jsonb)`;
+    return data;
+  }),
+  update: (id: string, mutate: (ticket: SupportTicket) => SupportTicket) => query(async sql =>
+    sql.begin(async tx => {
+      const [row] = await tx`select ticket from spinup_private.support_tickets where id = ${id} for update`;
+      if (!row) throw new StoreConflict("Support ticket not found.");
+      const current = supportTicketSchema.parse(row.ticket);
+      let next: SupportTicket;
+      try { next = mutate(current); }
+      catch (error) { throw new StoreConflict(error instanceof Error ? error.message : "Support ticket update failed."); }
+      const data = supportTicketSchema.parse({ ...next, id, updatedAt: new Date().toISOString() });
+      await tx`update spinup_private.support_tickets
+        set site_id = ${data.siteId}, client_account_id = ${data.clientAccountId}, status = ${data.status}, updated_at = ${data.updatedAt}, ticket = ${JSON.stringify(data)}::text::jsonb
+        where id = ${id}`;
+      return data;
+    })
+  ),
+};
+
+export const notificationsStore = {
+  createMany: (items: Notification[]) => query(async sql => {
+    const created: Notification[] = [];
+    for (const item of items) {
+      const data = notificationSchema.parse(item);
+      const rows = await sql`insert into spinup_private.notifications
+        (id, audience_type, audience_id, site_id, type, dedupe_key, read_at, created_at, notification)
+        values (${data.id}, ${data.audienceType}, ${data.audienceId}, ${data.siteId}, ${data.type}, ${data.dedupeKey ?? null}, ${data.readAt}, ${data.createdAt}, ${JSON.stringify(data)}::text::jsonb)
+        on conflict do nothing
+        returning notification`;
+      if (rows[0]) created.push(notificationSchema.parse(rows[0].notification));
+    }
+    return created;
+  }),
+  list: (q: { audienceType: Notification["audienceType"]; audienceId?: string | null; unreadOnly?: boolean; limit?: number }) => query(async sql => {
+    const limit = Math.min(Math.max(q.limit ?? 20, 1), 100);
+    const rows = q.audienceType === "admin"
+      ? (q.unreadOnly
+        ? await sql`select notification from spinup_private.notifications where audience_type='admin' and audience_id is null and read_at is null order by created_at desc limit ${limit}`
+        : await sql`select notification from spinup_private.notifications where audience_type='admin' and audience_id is null order by created_at desc limit ${limit}`)
+      : (q.unreadOnly
+        ? await sql`select notification from spinup_private.notifications where audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} and read_at is null order by created_at desc limit ${limit}`
+        : await sql`select notification from spinup_private.notifications where audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} order by created_at desc limit ${limit}`);
+    return rows.map((row) => notificationSchema.parse(row.notification));
+  }),
+  countUnread: (q: { audienceType: Notification["audienceType"]; audienceId?: string | null }) => query(async sql => {
+    const rows = q.audienceType === "admin"
+      ? await sql`select count(*)::int as count from spinup_private.notifications where audience_type='admin' and audience_id is null and read_at is null`
+      : await sql`select count(*)::int as count from spinup_private.notifications where audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} and read_at is null`;
+    return Number(rows[0]?.count ?? 0);
+  }),
+  markRead: (q: { audienceType: Notification["audienceType"]; audienceId?: string | null; id: string }) => query(async sql => {
+    const now = new Date().toISOString();
+    if (q.audienceType === "admin") {
+      await sql`update spinup_private.notifications set read_at=${now}, notification = jsonb_set(notification, '{readAt}', to_jsonb(${now}::text), true)
+        where id=${q.id} and audience_type='admin' and audience_id is null and read_at is null`;
+    } else {
+      await sql`update spinup_private.notifications set read_at=${now}, notification = jsonb_set(notification, '{readAt}', to_jsonb(${now}::text), true)
+        where id=${q.id} and audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} and read_at is null`;
+    }
+  }),
+  markAllRead: (q: { audienceType: Notification["audienceType"]; audienceId?: string | null }) => query(async sql => {
+    const now = new Date().toISOString();
+    if (q.audienceType === "admin") {
+      await sql`update spinup_private.notifications set read_at=${now}, notification = jsonb_set(notification, '{readAt}', to_jsonb(${now}::text), true)
+        where audience_type='admin' and audience_id is null and read_at is null`;
+    } else {
+      await sql`update spinup_private.notifications set read_at=${now}, notification = jsonb_set(notification, '{readAt}', to_jsonb(${now}::text), true)
+        where audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} and read_at is null`;
+    }
+  }),
 };

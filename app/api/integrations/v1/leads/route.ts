@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { changeInbox, getSiteBySlug } from "@/lib/sites/store";
 import { dispatchWebhookEvent } from "@/lib/integrations/webhooks";
+import { emitEvent } from "@/lib/notifications/emit";
 
 export async function POST(request: Request) {
   const required = process.env.INTEGRATION_API_KEY?.trim();
@@ -28,5 +29,21 @@ export async function POST(request: Request) {
   };
   await changeInbox(site.id, (entries) => [lead, ...entries]);
   await dispatchWebhookEvent(site.id, "lead.created", { eventId: lead.id, site: { id: site.id, slug: site.slug, name: site.business.name }, lead, source: "inbound_api" }).catch(() => {});
+  await emitEvent({
+    type: "lead.received",
+    stage: "new",
+    siteId: site.id,
+    entityType: "lead",
+    entityId: lead.id,
+    title: "New inquiry received",
+    body: `${site.business.name} received a new contact inquiry.`,
+    severity: "info",
+    actorType: "system",
+    actorId: "integration-api",
+    hrefs: { admin: `/admin/sites/${site.id}?tab=forms`, client: "/client/inbox", employee: "/employee/inbox" },
+    includeClient: true,
+    includeEmployee: true,
+    dedupeKey: `lead:${lead.id}:received`,
+  });
   return NextResponse.json({ ok: true, leadId: lead.id });
 }

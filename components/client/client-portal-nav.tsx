@@ -10,6 +10,7 @@ const links = [
   { href: "/client/analytics", label: "Analytics" },
   { href: "/client/reviews", label: "Reviews" },
   { href: "/client/seo-audit", label: "SEO Audit" },
+  { href: "/client/support", label: "Support" },
   { href: "/client/settings", label: "Settings" },
 ];
 

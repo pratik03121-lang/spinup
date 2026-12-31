@@ -5,6 +5,7 @@ import { generate } from "@/lib/export/service";
 import { revision } from "@/lib/export/content";
 import { zip } from "@/lib/export/zip";
 import { Readable } from "node:stream";
+import { emitEvent } from "@/lib/notifications/emit";
 
 export const runtime="nodejs";
 
@@ -32,6 +33,21 @@ export async function POST(request:Request, {params}:{params:Promise<{id:string}
       if (current.deployment?.readyRevision !== manifest.revision || revision(current,theme)!==manifest.revision ||
           (!admin && !current.deployment.clientDownload)) throw Error("Review changed.");
       return {...current,exports:[{date:manifest.date,kind,revision:manifest.revision},...(current.exports ?? [])].slice(0,50)};
+    });
+    await emitEvent({
+      type: "export.generated",
+      stage: "generated",
+      siteId: site.id,
+      entityType: "export",
+      entityId: site.id,
+      title: "Export generated",
+      body: `${site.business.name}: ${kind} export was generated.`,
+      severity: "success",
+      actorType: admin ? "admin" : "client",
+      actorId: admin ? "master-admin" : (client?.id ?? null),
+      hrefs: { admin: `/admin/sites/${site.id}?tab=deploy`, client: "/client" },
+      includeClient: true,
+      dedupeKey: `export:${site.id}:${manifest.revision}:${kind}:${admin ? "admin" : "client"}`,
     });
     return new Response(Readable.toWeb(Readable.from(chunks)) as ReadableStream, {headers:{
       "Content-Type":"application/zip","Cache-Control":"private, no-store",

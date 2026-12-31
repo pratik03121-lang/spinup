@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { assertAdmin } from "@/lib/admin/auth";
 import { planFor } from "@/lib/sites/plans";
 import { recordAudit } from "@/lib/sites/audit-log";
+import { emitEvent } from "@/lib/notifications/emit";
 import { generateVerificationToken, domainKey, metaFor, type DomainMeta } from "@/lib/sites/domains";
 import { getSite, normaliseHost, readSites, updateSite } from "@/lib/sites/store";
 
@@ -44,6 +45,20 @@ export async function addDomainAction(data: FormData): Promise<void> {
     domainMeta: { ...(current.domainMeta ?? {}), [key]: meta },
   }));
   await recordAudit({ actorType: "admin", actorId: "master-admin", action: "domain.added", entityType: "site", entityId: siteId, summary: `Added domain ${host} (pending verification)` });
+  await emitEvent({
+    type: "domain.added",
+    stage: "pending",
+    siteId,
+    entityType: "domain",
+    entityId: host,
+    title: "Domain added",
+    body: `${host} was added to ${site.business.name}.`,
+    severity: "info",
+    actorType: "admin",
+    actorId: "master-admin",
+    hrefs: { admin: `/admin/sites/${siteId}?tab=settings`, client: "/client/settings" },
+    includeClient: true,
+  });
   revalidatePath(`/admin/sites/${siteId}`);
   redirect(backTo(siteId));
 }
@@ -82,6 +97,20 @@ export async function verifyDomainAction(data: FormData): Promise<void> {
     entityType: "site", entityId: siteId,
     summary: `Domain ${host} verification: ${meta.status}`,
   });
+  await emitEvent({
+    type: meta.status === "verified" ? "domain.verified" : "domain.verification_pending",
+    stage: meta.status,
+    siteId,
+    entityType: "domain",
+    entityId: host,
+    title: meta.status === "verified" ? "Domain verified" : "Domain verification pending",
+    body: `${host} verification ${meta.status === "verified" ? "succeeded" : "is still pending"}.`,
+    severity: meta.status === "verified" ? "success" : "warning",
+    actorType: "admin",
+    actorId: "master-admin",
+    hrefs: { admin: `/admin/sites/${siteId}?tab=settings`, client: "/client/settings" },
+    includeClient: true,
+  });
   revalidatePath(`/admin/sites/${siteId}`);
   redirect(backTo(siteId));
 }
@@ -97,6 +126,20 @@ export async function removeDomainAction(data: FormData): Promise<void> {
     return { ...current, domains: current.domains.filter((d) => domainKey(d) !== key), domainMeta };
   });
   await recordAudit({ actorType: "admin", actorId: "master-admin", action: "domain.removed", entityType: "site", entityId: siteId, summary: `Removed domain ${host}` });
+  await emitEvent({
+    type: "domain.removed",
+    stage: "removed",
+    siteId,
+    entityType: "domain",
+    entityId: host,
+    title: "Domain removed",
+    body: `${host} was removed from the site.`,
+    severity: "warning",
+    actorType: "admin",
+    actorId: "master-admin",
+    hrefs: { admin: `/admin/sites/${siteId}?tab=settings`, client: "/client/settings" },
+    includeClient: true,
+  });
   revalidatePath(`/admin/sites/${siteId}`);
   redirect(backTo(siteId));
 }

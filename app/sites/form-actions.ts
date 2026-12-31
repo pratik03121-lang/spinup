@@ -10,6 +10,7 @@ import { requestHostname } from "@/lib/sites/request";
 import { isSmtpConfigured, sendLeadNotificationEmail } from "@/lib/client/email";
 import { SITE_URL } from "@/lib/site";
 import { dispatchWebhookEvent } from "@/lib/integrations/webhooks";
+import { emitEvent } from "@/lib/notifications/emit";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const optionalDate = z.string().trim().max(10).regex(/^$|^\d{4}-\d{2}-\d{2}$/).default("");
@@ -129,6 +130,28 @@ export async function submitLead(slug: string, page: string, kind: string, _: { 
     });
   } catch { return fail("Your submission could not be saved. Please try again later."); }
   // Never block or fail the visitor's submission on notification delivery.
-  if (stored) after(() => notifyNewLead(site, entry));
+  if (stored) {
+    after(() => notifyNewLead(site, entry));
+    after(() => emitEvent({
+      type: "lead.received",
+      stage: "new",
+      siteId: site.id,
+      entityType: "lead",
+      entityId: entry.id,
+      title: kind === "subscribe" ? "New subscriber" : "New inquiry received",
+      body: `${site.business.name} received a new ${kind === "subscribe" ? "newsletter signup" : "contact inquiry"}.`,
+      severity: "info",
+      actorType: "system",
+      actorId: null,
+      hrefs: {
+        admin: `/admin/sites/${site.id}?tab=forms`,
+        client: "/client/inbox",
+        employee: "/employee/inbox",
+      },
+      includeClient: true,
+      includeEmployee: true,
+      dedupeKey: `lead:${entry.id}:received`,
+    }));
+  }
   return { ok: true, message: kind === "contact" ? settings.contactThanks : settings.subscribeThanks };
 }

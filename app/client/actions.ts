@@ -18,6 +18,7 @@ import { findClientAccountByEmail, getClientAccount, updateClientAccount } from 
 import { getSite, readInbox, updateLead } from "@/lib/sites/store";
 import { recordAudit } from "@/lib/sites/audit-log";
 import type { ClientActionState, ClientAddonKey, ClientLaunchSection } from "@/lib/client/types";
+import { emitEvent } from "@/lib/notifications/emit";
 
 let dummyPasswordHash: Promise<string> | undefined;
 
@@ -258,6 +259,22 @@ export async function requestClientAddonAction(
           { id: randomUUID(), addon: addon as ClientAddonKey, requestedAt, status: "requested" },
         ],
       };
+    });
+    const site = await getSite(account.siteId);
+    await emitEvent({
+      type: "addon.requested",
+      stage: "requested",
+      siteId: account.siteId,
+      entityType: "addon_request",
+      entityId: addon,
+      title: "Add-on requested",
+      body: `${site?.business.name ?? "A client"} requested the ${addon} add-on.`,
+      severity: "info",
+      actorType: "client",
+      actorId: account.id,
+      hrefs: { admin: `/admin/clients/${account.id}`, client: "/client" },
+      includeClient: true,
+      clientAccountIds: [account.id],
     });
     revalidatePath("/client");
     revalidatePath(`/admin/clients/${account.id}`);

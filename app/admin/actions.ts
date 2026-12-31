@@ -10,6 +10,7 @@ import type { Industry } from "@/lib/sites/industry";
 import { launchIssues } from "@/lib/export/content";
 import { preflightSite } from "@/lib/sites/preflight";
 import { recordAudit } from "@/lib/sites/audit-log";
+import { emitEvent } from "@/lib/notifications/emit";
 import { appendVersion, getVersion, parseSnapshot } from "@/lib/sites/history";
 
 function auditAdmin(action: string, entityType: string, entityId: string, summary: string) {
@@ -499,7 +500,41 @@ export async function saveSiteSettingsAction(
       if (preflight.blockers.length) return {ok:false,message:"Publish checklist: "+preflight.blockers.map(issue=>issue.message).join(" · ")};
     }
     await applyDesign(site,next);
-    if (status === "published" && site.status !== "published") await auditAdmin("site.published", "site", next.id, `Published site ${next.business.name}`);
+    if (status === "published" && site.status !== "published") {
+      await auditAdmin("site.published", "site", next.id, `Published site ${next.business.name}`);
+      await emitEvent({
+        type: "site.published",
+        stage: "published",
+        siteId: next.id,
+        entityType: "site",
+        entityId: next.id,
+        title: "Site published",
+        body: `${next.business.name} is now published.`,
+        severity: "success",
+        actorType: "admin",
+        actorId: "master-admin",
+        hrefs: { admin: `/admin/sites/${next.id}`, client: "/client", employee: "/employee/demos" },
+        includeClient: true,
+        includeEmployee: true,
+      });
+    } else if (status !== "published" && site.status === "published") {
+      const type = status === "archived" ? "site.archived" : "site.unpublished";
+      await emitEvent({
+        type,
+        stage: status,
+        siteId: next.id,
+        entityType: "site",
+        entityId: next.id,
+        title: status === "archived" ? "Site archived" : "Site unpublished",
+        body: `${next.business.name} is now ${status}.`,
+        severity: "warning",
+        actorType: "admin",
+        actorId: "master-admin",
+        hrefs: { admin: `/admin/sites/${next.id}`, client: "/client", employee: "/employee/demos" },
+        includeClient: true,
+        includeEmployee: true,
+      });
+    }
     revalidatePath(`/admin/sites/${site.id}`);
     revalidatePath(`/sites/${site.slug}`);
     revalidatePath(`/sites/${slug}`);

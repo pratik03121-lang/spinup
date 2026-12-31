@@ -5,11 +5,14 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { logoutAction } from "@/app/admin/actions";
 import { isAdminAuthenticated } from "@/lib/admin/auth";
 import { SITE_NAME } from "@/lib/site";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { getNotificationSummary } from "@/lib/notifications/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
+  const notifications = await getNotificationSummary("admin");
 
   return (
     <div className="admin-shell">
@@ -42,18 +45,23 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             <span aria-hidden="true">/</span>
             <strong>Administration</strong>
           </div>
-          <span className="admin-topbar__status">
-            <span aria-hidden="true" />
-            Protected workspace
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <NotificationBell scope="admin" initial={notifications} viewAllHref="/admin" />
+            <span className="admin-topbar__status">
+              <span aria-hidden="true" />
+              Protected workspace
+            </span>
+          </div>
         </header>
         <header className="admin-mobilebar">
           <Link href="/admin" className="admin-mobilebar__brand">
             <span className="admin-brand__mark" aria-hidden="true">S</span>
             <span className="admin-brand__word">{SITE_NAME}</span>
           </Link>
-          <details className="admin-mobilemenu">
-            <summary>Menu</summary>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <NotificationBell scope="admin" initial={notifications} viewAllHref="/admin" />
+            <details className="admin-mobilemenu">
+              <summary>Menu</summary>
             <div className="admin-mobilemenu__panel">
               <AdminNav />
               <div className="admin-mobilemenu__foot">
@@ -67,7 +75,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                 </form>
               </div>
             </div>
-          </details>
+            </details>
+          </div>
         </header>
         <main className="admin-main" id="main" tabIndex={-1}>
           {children}

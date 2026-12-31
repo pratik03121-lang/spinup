@@ -4,11 +4,14 @@ import { logoutEmployeeAction } from "@/app/employee/actions";
 import { EmployeeNav } from "@/components/employee/employee-nav";
 import { requireEmployee } from "@/lib/employee/auth";
 import { SITE_NAME } from "@/lib/site";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { getNotificationSummary } from "@/lib/notifications/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function EmployeeWorkspaceLayout({ children }: { children: ReactNode }) {
   const employee = await requireEmployee();
+  const notifications = await getNotificationSummary("employee");
   return (
     <div className="employee-shell">
       <aside className="employee-sidebar">
@@ -37,13 +40,15 @@ export default async function EmployeeWorkspaceLayout({ children }: { children: 
             <summary>Menu</summary>
             <div className="employee-mobile-menu__panel"><EmployeeNav /></div>
           </details>
-          <details className="employee-account">
-            <summary className="employee-account__summary">
-              <span className="employee-account__avatar" aria-hidden="true">
-                {employee.email.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="employee-account__email">{employee.email}</span>
-            </summary>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <NotificationBell scope="employee" initial={notifications} viewAllHref="/employee" />
+            <details className="employee-account">
+              <summary className="employee-account__summary">
+                <span className="employee-account__avatar" aria-hidden="true">
+                  {employee.email.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="employee-account__email">{employee.email}</span>
+              </summary>
             <div className="employee-account__menu">
               <Link href="/employee/profile">My profile</Link>
               <Link href="/employee/settings">Settings</Link>
@@ -51,7 +56,8 @@ export default async function EmployeeWorkspaceLayout({ children }: { children: 
                 <button type="submit">Sign out</button>
               </form>
             </div>
-          </details>
+            </details>
+          </div>
         </header>
         <main className="employee-main" id="main" tabIndex={-1}>{children}</main>
       </div>
