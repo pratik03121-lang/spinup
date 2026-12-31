@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { matchQuestion, topicLabels, type Answer, type Topic } from "@/lib/chat/assistant";
+import { LiveChat } from "./live-chat";
 import "./chat-widget.css";
 
-export function ChatWidget({welcome,answers}:{welcome:string;answers:Partial<Record<Topic,Answer>>}) {
+export function ChatWidget({welcome,answers,live}:{welcome:string;answers:Partial<Record<Topic,Answer>>;live?:{slug:string;handoff:string;offline:string}}) {
   const [open,setOpen]=useState(false);
   const [input,setInput]=useState("");
   const [messages,setMessages]=useState<Answer[]>([]);
@@ -12,7 +13,7 @@ export function ChatWidget({welcome,answers}:{welcome:string;answers:Partial<Rec
   const field=useRef<HTMLInputElement>(null);
   const log=useRef<HTMLDivElement>(null);
   const topics=Object.keys(answers) as Topic[];
-  useEffect(()=>{if(open)field.current?.focus();},[open]);
+  useEffect(()=>{if(open)(field.current??document.querySelector<HTMLButtonElement>("#spin-chat-panel button"))?.focus();},[open]);
   useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages]);
   function close(){setOpen(false);launcher.current?.focus();}
   function reply(topic:Topic|"private"|null){
@@ -38,10 +39,11 @@ export function ChatWidget({welcome,answers}:{welcome:string;answers:Partial<Rec
         </div>)}
       </div>
       <div className="spin-chat__topics">{topics.map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}</div>
-      <form onSubmit={ask}>
+      {topics.length>0&&<form onSubmit={ask}>
         <input ref={field} value={input} onChange={event=>setInput(event.target.value)} maxLength={240} autoComplete="off" aria-label="Ask about this website" placeholder="Ask about this website"/>
         <button type="submit" disabled={!input.trim()}>Ask</button>
-      </form>
+      </form>}
+      {live&&<LiveChat {...live}/>}
     </section>}
     <button ref={launcher} className="spin-chat__launcher" type="button" aria-expanded={open} aria-controls={open?"spin-chat-panel":undefined}
       onClick={()=>open?close():setOpen(true)}>{open?"Close assistant":"Chat with us"}</button>

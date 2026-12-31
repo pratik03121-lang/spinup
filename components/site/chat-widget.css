@@ -11,3 +11,5 @@
 .spin-chat__log a{display:inline-block;margin:0 .6rem .45rem 0;color:#123e70;text-decoration:underline}
 .spin-chat__topics{display:flex;flex-wrap:wrap;gap:.35rem;margin:.65rem 0}
 .spin-chat form input{min-width:0;flex:1;padding:.55rem;border:1px solid #b9c8d9;border-radius:.5rem}
+.spin-chat__live{border-top:1px solid #d8e2ee;margin-top:.65rem;padding-top:.6rem}
+.spin-chat__live button{border:1px solid #b9c8d9;background:#f3f7fb;color:#173e69;border-radius:.5rem;padding:.35rem .6rem}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { ChatWidget } from "@/components/site/chat-widget";
+import { liveStore } from "@/lib/chat/live-store";
 import { websiteAnswers } from "@/lib/chat/assistant";
 import { SiteFooter } from "@/components/site/tenant-footer";
 import { SiteHeader } from "@/components/site/tenant-header";
@@ -27,6 +28,8 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
   const basePath = await siteBasePath(site);
 
   const answers=websiteAnswers(site,basePath);
+  const live=liveStore.available&&site.status==="published"&&site.chat?.enabled&&site.chat.liveChatEnabled&&site.chat.mode==="bot_plus_live"
+    ? {slug:site.slug,handoff:site.chat.handoffMessage,offline:site.chat.offlineMessage}:undefined;
 
   return (
     <div
@@ -40,7 +43,7 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
       <SiteHeader site={site} basePath={basePath} />
       <main id="main">{children}</main>
       <SiteFooter site={site} basePath={basePath} />
-      {site.chat && Object.keys(answers).length>0 && <ChatWidget key={site.id} welcome={site.chat.welcomeMessage} answers={answers} />}
+      {site.chat && (Object.keys(answers).length>0||live) && <ChatWidget key={site.id} welcome={site.chat.welcomeMessage} answers={answers} live={live} />}
       <SiteUtilityBar site={site} basePath={basePath} />
     </div>
   );

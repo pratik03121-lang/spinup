@@ -1,4 +1,5 @@
 import "server-only";
+import { liveConversationSchema, type LiveConversation } from "@/lib/chat/live-schema";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
@@ -124,6 +125,10 @@ async function initialize(sql: ReturnType<typeof postgres>) {
     await tx`create table if not exists spinup_private.integration_runs (
       id text primary key, at text not null, run jsonb not null
     )`;
+    await tx`create table if not exists spinup_private.website_chats (
+      id uuid primary key, site_id text not null, expires_at timestamptz not null, data jsonb not null
+    )`;
+    await tx`create index if not exists website_chats_site on spinup_private.website_chats (site_id, expires_at)`;
     await tx`create table if not exists spinup_private.support_tickets (
       id text primary key,
       site_id text not null,
@@ -731,4 +736,44 @@ export const notificationsStore = {
         where audience_type=${q.audienceType} and audience_id=${q.audienceId ?? ""} and read_at is null`;
     }
   }),
+};
+
+export const websiteChatStore = {
+  list(siteId?:string) {
+    return query(async sql=>{
+      await sql`delete from spinup_private.website_chats where expires_at <= now()`;
+      const rows=await sql`select data from spinup_private.website_chats
+        where ${siteId ?? null}::text is null or site_id=${siteId ?? null}
+        order by case data->>'state' when 'waiting' then 0 when 'open' then 1 else 2 end, data->>'createdAt' desc limit 200`;
+      return rows.map(row=>liveConversationSchema.parse(row.data));
+    });
+  },
+  get(id:string) {
+    return query(async sql=>{
+      const [row]=await sql`select data from spinup_private.website_chats where id=${id} and expires_at>now()`;
+      return row?liveConversationSchema.parse(row.data):undefined;
+    });
+  },
+  create(chat:LiveConversation) {
+    return query(sql=>sql.begin(async tx=>{
+      await tx`select pg_advisory_xact_lock(hashtext(${"website-chat:"+chat.siteId}))`;
+      await tx`delete from spinup_private.website_chats where expires_at <= now()`;
+      const [row]=await tx`select count(*) filter (where data->>'state' <> 'closed')::int as total,
+        count(*) filter (where data->>'createdAt' >= ${new Date(Date.now()-60_000).toISOString()})::int as recent
+        from spinup_private.website_chats where site_id=${chat.siteId}`;
+      if(row.total>=100 || row.recent>=10) throw new StoreConflict("Chat is busy. Try again later.");
+      const data=liveConversationSchema.parse(chat);
+      await tx`insert into spinup_private.website_chats(id,site_id,expires_at,data)
+        values (${data.id},${data.siteId},${data.expiresAt},${tx.json(data)})`;
+    }));
+  },
+  update(id:string, mutate:(chat:LiveConversation)=>LiveConversation) {
+    return query(sql=>sql.begin(async tx=>{
+      const [row]=await tx`select data from spinup_private.website_chats where id=${id} and expires_at>now() for update`;
+      if(!row) throw new StoreConflict("This chat has expired.");
+      const after=liveConversationSchema.parse(mutate(liveConversationSchema.parse(row.data)));
+      await tx`update spinup_private.website_chats set data=${tx.json(after)} where id=${id}`;
+      return after;
+    }));
+  },
 };

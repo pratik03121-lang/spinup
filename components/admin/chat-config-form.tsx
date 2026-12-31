@@ -9,7 +9,7 @@ export function ChatConfigForm({siteId,config}:{siteId:string;config:ChatConfig}
   const [state,action]=useActionState(saveChatConfig,{ok:false});
   return <form action={action} className="admin-form admin-panel">
     <h2>Website assistant settings</h2>
-    <p>Enable the widget and website assistant to show chat on the published site. Human handoff and internal booking are not available in this release.</p>
+    <p>Enable the widget and human handoff to receive visitor chats in Website live chat. Internal booking is not available in this release.</p>
     <input name="siteId" type="hidden" value={siteId}/>
     <label><input name="enabled" type="checkbox" defaultChecked={config.enabled}/> Enable widget</label>
     <label><input name="botEnabled" type="checkbox" defaultChecked={config.botEnabled}/> Website assistant</label>

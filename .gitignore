@@ -46,3 +46,6 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+
+/data/website-chats.json
+/data/website-chats.json.*.tmp
