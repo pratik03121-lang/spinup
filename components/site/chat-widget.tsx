@@ -9,7 +9,7 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   const [open,setOpen]=useState(false);
   const [allTopics,setAllTopics]=useState(false);
   const [input,setInput]=useState("");
-  const [messages,setMessages]=useState<{id:number;prompt:string;answer:Answer}[]>([]);
+  const [messages,setMessages]=useState<{id:number;prompt:string;answer:Answer;at:string}[]>([]);
   const nextMessage=useRef(0);
   const launcher=useRef<HTMLButtonElement>(null);
   const closeButton=useRef<HTMLButtonElement>(null);
@@ -20,27 +20,32 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
   const shownTopics=allTopics?topics:initialTopics;
   const greeting=welcome.replace(/\s*Please (?:don’t|don't|do not) enter personal information here[.!]?/gi,"").trim();
   useEffect(()=>{if(open)closeButton.current?.focus();},[open]);
-  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages]);
+  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages,open]);
   function close(){setOpen(false);launcher.current?.focus();}
-  function reply(topic:Topic|"private"|null){
+  function reply(topic:Topic|"private"|null,question?:string){
     const answer=topic==="private"
       ? {text:"Please keep personal details out of chat. Use a contact or booking link if you need to share them."}
       : (topic&&answers[topic])||{text:"I can’t answer that from this website. Try one of the topics below."};
-    const prompt=topic==="private"?"Private details omitted":topic?topicLabels[topic]:"Question about this website";
+    const prompt=topic==="private"?"Private details omitted":question?.trim()||(topic?topicLabels[topic]:"Question about this website");
     const id=nextMessage.current++;
-    setMessages(previous=>[...previous.slice(-9),{id,prompt,answer}]);
+    const at=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date());
+    setMessages(previous=>[...previous.slice(-9),{id,prompt,answer,at}]);
   }
   function ask(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!input.trim()) return;
-    reply(matchQuestion(input,topics));
+    reply(matchQuestion(input,topics),input);
     setInput("");
   }
   const botPanel=<>
       <div ref={log} role="log" aria-live="polite" aria-label="Assistant replies" className="spin-chat__log spin-chat__transcript">
-        {messages.length===0&&greeting&&<p className="spin-chat__greeting">{greeting}</p>}
-        {messages.map(({id,prompt,answer})=><div key={id} className="spin-chat__exchange">
-          <p className="spin-chat__prompt">{prompt}</p>
+        {greeting&&messages.length<10&&<div className="spin-chat__incoming">
+          <span className="spin-chat__mini-avatar" aria-hidden="true">✦</span>
+          <p className="spin-chat__greeting">{greeting}</p>
+        </div>}
+        {messages.map(({id,prompt,answer,at})=><div key={id} className="spin-chat__exchange">
+          <div className="spin-chat__prompt"><p>{prompt}</p><time>{at}</time></div>
+          <div className="spin-chat__incoming"><span className="spin-chat__mini-avatar" aria-hidden="true">✦</span>
           <div className="spin-chat__answer"><p>{answer.text}</p>
             {answer.schedule?.length ? <details className="spin-chat__hours">
               <summary>Weekly hours</summary>
@@ -51,16 +56,17 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
               <ul>{group.items.map((item,itemIndex)=><li key={itemIndex}><span>{item.name}</span>{item.price&&<strong>{item.price}</strong>}</li>)}</ul>
             </details>)}
             {answer.links?.map(item=><a key={item.href} href={item.href}>{item.label} <span aria-hidden="true">↗</span></a>)}
-          </div>
+            <time>{at}</time>
+          </div></div>
         </div>)}
       </div>
       {topics.length>0&&<div className="spin-chat__topics">
-        {shownTopics.map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}
-        {topics.length>initialTopics.length&&<button type="button" className="spin-chat__more" aria-expanded={allTopics}
-          onClick={()=>setAllTopics(!allTopics)}>{allTopics?"Fewer topics":"More topics"}</button>}
+        {(messages.length&&!allTopics?[]:shownTopics).map(topic=><button type="button" key={topic} onClick={()=>reply(topic)}>{topicLabels[topic]}</button>)}
+        {(messages.length>0||topics.length>initialTopics.length)&&<button type="button" className="spin-chat__more" aria-expanded={allTopics}
+          onClick={()=>setAllTopics(!allTopics)}>{allTopics?"Hide topics":messages.length?"Suggested topics":"More topics"}</button>}
       </div>}
       {topics.length>0&&<form onSubmit={ask}>
-        <input value={input} onChange={event=>setInput(event.target.value)} maxLength={240} autoComplete="off" aria-label="Ask about this website" placeholder="Ask a question"/>
+        <input value={input} onChange={event=>setInput(event.target.value)} maxLength={240} autoComplete="off" aria-label="Ask about this website" placeholder="Type a message…"/>
         <button type="submit" aria-label="Send question" disabled={!input.trim()}>↑</button>
       </form>}
   </>;
@@ -69,10 +75,11 @@ export function ChatWidget({name,welcome,answers,live}:{name:string;welcome:stri
       <header><div className="spin-chat__identity"><span className="spin-chat__avatar" aria-hidden="true">✦</span><div><strong>{name}</strong><span>Website assistant</span></div></div>
         <button ref={closeButton} type="button" onClick={close} aria-label="Close assistant">×</button>
       </header>
-      <p className="spin-chat__notice">Please don’t enter personal information here.</p>
+
       {live?<LiveChat {...live}>{botPanel}</LiveChat>:botPanel}
+      <p className="spin-chat__notice">Please don’t share personal information.</p>
     </section>}
     <button ref={launcher} className="spin-chat__launcher" type="button" aria-expanded={open} aria-controls={open?"spin-chat-panel":undefined}
-      onClick={()=>open?close():setOpen(true)}>{open?"Close assistant":"Chat with us"}</button>
+      onClick={()=>open?close():setOpen(true)} aria-label={open?"Close assistant":"Chat with us"}><span aria-hidden="true">{open?"×":"✦"}</span>{!open&&"Chat with us"}</button>
   </div>;
 }

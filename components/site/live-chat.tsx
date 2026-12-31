@@ -84,7 +84,7 @@ export function LiveChat({slug,handoff,offline,children}:{slug:string;handoff:st
     <p className="spin-chat__state" role="status">{notice || (state==="waiting"?handoff:state==="closed"?"The operator closed this chat.":state==="open"?"Connected to an operator.":"Loading live chat…")}</p>
     <div ref={log} role="log" aria-live="polite" aria-label="Live chat replies" className="spin-chat__log spin-chat__transcript">
       {chat?.messages.map((message,index)=><p key={index} className={`spin-chat__message spin-chat__message--${message.role}`}>
-        <strong>{message.role==="admin"?"Operator":"You"}</strong><br/>{message.text}
+        <strong>{message.role==="admin"?"Operator":"You"}</strong><br/>{message.text}<time dateTime={message.at}>{new Date(message.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>
       </p>)}
     </div>
     {sendError&&<p role="alert" className="spin-chat__state">{sendError}</p>}

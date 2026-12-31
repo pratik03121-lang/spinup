@@ -97,3 +97,49 @@
   @keyframes spin-chat-open{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
   @keyframes spin-chat-message{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Keep the header and composer in view while the conversation scrolls. */
+.spin-chat__panel {
+  height:min(38rem,calc(100dvh - 9rem));
+  max-height:none;
+  gap:0;
+  padding:0;
+  overflow:hidden;
+}
+.spin-chat__panel header{margin:0;padding:1rem 1.05rem}
+.spin-chat__transcript{
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  padding:1rem;
+  background:#f0f4f6;
+}
+.spin-chat__log .spin-chat__greeting,
+.spin-chat__answer,.spin-chat__message--admin{
+  background:#fff;border:1px solid #e2e9ed;border-radius:.25rem .95rem .95rem;
+  box-shadow:0 2px 5px #10262b0b;
+}
+.spin-chat__incoming{display:flex;align-items:flex-start;gap:.45rem;max-width:100%}
+.spin-chat__incoming>:last-child{max-width:calc(100% - 2rem);min-width:0}
+.spin-chat__mini-avatar{
+  display:grid;place-items:center;width:1.5rem;height:1.5rem;flex:none;
+  margin-top:.18rem;border-radius:.55rem;background:var(--chat-accent);color:var(--chat-on-accent);font-size:.72rem;
+}
+.spin-chat__exchange{margin:.85rem 0 0;gap:.65rem}
+.spin-chat__prompt,.spin-chat__message--visitor{
+  max-width:82%;justify-self:end;margin-inline-start:auto;padding:.5rem .72rem;
+  color:var(--chat-on-accent);background:var(--chat-accent);border-radius:.95rem .95rem .25rem;
+  overflow-wrap:anywhere;
+}
+.spin-chat__log time{display:block;margin-top:.22rem;font-size:.65rem;font-weight:400}
+.spin-chat__prompt time,.spin-chat__message--visitor time{text-align:right;opacity:.86}
+.spin-chat__answer time,.spin-chat__message--admin time{color:var(--chat-muted)}
+.spin-chat__panel .spin-chat__topics{padding:.55rem .85rem 0}
+.spin-chat form{margin:0;padding:.65rem .85rem;border:0}
+.spin-chat form input{border-radius:1.1rem;background:#f5f8fa}
+.spin-chat form button{border-radius:.85rem}
+.spin-chat__notice{padding:.15rem .85rem .65rem;font-size:.68rem}
+.spin-chat__state{padding:.55rem .85rem;background:#fff}
+.spin-chat__handoff{margin:0 .85rem .25rem}
+.spin-chat__launcher{display:flex;align-items:center;gap:.44rem}
+.spin-chat__launcher[aria-expanded=true]{min-width:2.6rem;justify-content:center;padding:.42rem;font-size:1.23rem}
