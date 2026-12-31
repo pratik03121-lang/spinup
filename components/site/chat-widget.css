@@ -1,0 +1,13 @@
+.spin-chat{position:fixed;z-index:100;right:1rem;bottom:max(4.75rem,env(safe-area-inset-bottom));display:grid;justify-items:end;gap:.6rem;color:#17243a;font:14px/1.45 system-ui,sans-serif}
+.spin-chat button,.spin-chat input{font:inherit}
+.spin-chat button{cursor:pointer}
+.spin-chat__launcher,.spin-chat form button{background:#173e69;color:white;border:0;padding:.65rem 1rem;border-radius:.6rem}
+.spin-chat__panel{width:min(23rem,calc(100vw - 2rem));max-height:min(35rem,calc(100dvh - 9rem));overflow:auto;background:white;border:1px solid #c7d2df;border-radius:.85rem;padding:.85rem;box-shadow:0 .6rem 2rem #15274130}
+.spin-chat header,.spin-chat form{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.spin-chat header button,.spin-chat__topics button{border:1px solid #b9c8d9;background:#f3f7fb;color:#173e69;border-radius:.5rem;padding:.35rem .6rem}
+.spin-chat__notice{font-size:.8rem;color:#324861}
+.spin-chat__log{max-height:14rem;overflow:auto}
+.spin-chat__log p{white-space:pre-line;margin:.5rem 0}
+.spin-chat__log a{display:inline-block;margin:0 .6rem .45rem 0;color:#123e70;text-decoration:underline}
+.spin-chat__topics{display:flex;flex-wrap:wrap;gap:.35rem;margin:.65rem 0}
+.spin-chat form input{min-width:0;flex:1;padding:.55rem;border:1px solid #b9c8d9;border-radius:.5rem}

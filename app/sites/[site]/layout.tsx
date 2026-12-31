@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { ChatWidget } from "@/components/site/chat-widget";
+import { websiteAnswers } from "@/lib/chat/assistant";
 import { SiteFooter } from "@/components/site/tenant-footer";
 import { SiteHeader } from "@/components/site/tenant-header";
 import { SiteUtilityBar } from "@/components/site/tenant-sections";
@@ -24,6 +26,8 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
   const theme = await getThemeOrFallback(site.themeId);
   const basePath = await siteBasePath(site);
 
+  const answers=websiteAnswers(site,basePath);
+
   return (
     <div
       className="tenant-site"
@@ -36,6 +40,7 @@ export default async function TenantLayout({ children, params }: LayoutProps) {
       <SiteHeader site={site} basePath={basePath} />
       <main id="main">{children}</main>
       <SiteFooter site={site} basePath={basePath} />
+      {site.chat && Object.keys(answers).length>0 && <ChatWidget key={site.id} welcome={site.chat.welcomeMessage} answers={answers} />}
       <SiteUtilityBar site={site} basePath={basePath} />
     </div>
   );
