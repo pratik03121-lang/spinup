@@ -1,16 +1,25 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useEffectEvent, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { operateLiveChat } from "@/app/admin/live-chat-actions";
 import { FormStatus } from "./fields";
 
 export function ChatRefresh() {
   const router=useRouter();
+  const [refreshing,startRefresh]=useTransition();
+  const refresh=useEffectEvent(()=>{
+    if(!refreshing&&document.visibilityState==="visible")startRefresh(()=>router.refresh());
+  });
   useEffect(()=>{
-    const timer=setInterval(()=>{if(document.visibilityState==="visible")router.refresh();},5000);
-    return ()=>clearInterval(timer);
-  },[router]);
+    const onVisible=()=>refresh();
+    const timer=setInterval(onVisible,2000);
+    document.addEventListener("visibilitychange",onVisible);
+    return ()=>{
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",onVisible);
+    };
+  },[]);
   return null;
 }
 

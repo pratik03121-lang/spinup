@@ -39,8 +39,14 @@ export function LiveChat({slug,handoff,offline,children}:{slug:string;handoff:st
       finally {pending=false;}
     }
     void poll();
-    const timer=setInterval(poll,4000);
-    return ()=>{active=false;clearInterval(timer);};
+    const timer=setInterval(poll,1500);
+    function refreshOnReturn() {void poll();}
+    document.addEventListener("visibilitychange",refreshOnReturn);
+    return ()=>{
+      active=false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",refreshOnReturn);
+    };
   },[session,slug,key,offline,chat?.state]);
   async function start() {
     setBusy(true);
