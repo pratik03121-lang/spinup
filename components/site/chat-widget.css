@@ -19,7 +19,7 @@
 .spin-chat__launcher{border-radius:2rem;box-shadow:0 4px 16px #10262b30}
 .spin-chat__panel {
   display:flex;flex-direction:column;gap:.7rem;
-  width:min(24rem,calc(100vw - 1.3rem));max-height:min(36rem,calc(100dvh - 8rem));
+  width:min(25.5rem,calc(100vw - 1.3rem));max-height:min(36rem,calc(100dvh - 8rem));
   box-sizing:border-box;overflow:auto;padding:0 1rem 1rem;
   background:#fff;border:1px solid var(--chat-line);border-radius:1.1rem;
   box-shadow:0 18px 60px #10262b32;
@@ -28,7 +28,9 @@
 .spin-chat__panel header {
   display:flex;justify-content:space-between;align-items:center;gap:.8rem;
   margin:0 -1rem;padding:.85rem 1rem;
-  background:var(--chat-accent);color:var(--chat-on-accent);
+  background:var(--chat-accent);
+  background:linear-gradient(125deg,color-mix(in srgb,var(--chat-accent) 83%,#091d2a),var(--chat-accent));
+  color:var(--chat-on-accent);
 }
 .spin-chat__panel header strong,.spin-chat__panel header span{display:block}
 .spin-chat__panel header strong{font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
@@ -67,4 +69,31 @@
 @media(max-width:480px){
   .spin-chat__panel{max-height:min(33rem,calc(100dvh - 7.75rem))}
   .spin-chat form input{font-size:16px}
+}
+
+.spin-chat__identity{display:flex;align-items:center;gap:.7rem;min-width:0}
+.spin-chat__panel header .spin-chat__avatar{
+  display:grid;place-items:center;width:2.25rem;height:2.25rem;flex:none;margin:0;
+  border:1px solid #ffffff55;border-radius:.75rem;background:#ffffff24;font-size:1.05rem;
+}
+.spin-chat__exchange{display:grid;gap:.35rem;margin:.25rem 0 .8rem}
+.spin-chat__log .spin-chat__prompt{
+  justify-self:end;max-width:85%;padding:.35rem .7rem;border-radius:.85rem .85rem .2rem .85rem;
+  background:color-mix(in srgb,var(--chat-accent) 13%,white);font-weight:600;font-size:.8rem;
+}
+.spin-chat__answer{border-radius:.25rem .95rem .95rem .95rem}
+.spin-chat__menu{margin-top:.5rem;border-top:1px solid var(--chat-line);padding-top:.45rem}
+.spin-chat__menu summary{cursor:pointer;font-weight:650}
+.spin-chat__menu ul{list-style:none;margin:.35rem 0 0;padding:0}
+.spin-chat__menu li{display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;border-top:1px solid #dce4e888;font-size:.8rem}
+.spin-chat__menu li strong{white-space:nowrap}
+.spin-chat form button[aria-label="Send question"]{width:2.5rem;height:2.5rem;flex:none;padding:0;font-size:1.25rem}
+@media(prefers-reduced-motion:no-preference){
+  .spin-chat__panel{transform-origin:bottom right;animation:spin-chat-open 220ms cubic-bezier(.16,1,.3,1) both}
+  .spin-chat__prompt,.spin-chat__message{animation:spin-chat-message 180ms ease-out both}
+  .spin-chat__answer{animation:spin-chat-message 230ms ease-out 70ms both}
+  .spin-chat button{transition:background-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
+  .spin-chat button:enabled:active{transform:scale(.97)}
+  @keyframes spin-chat-open{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes spin-chat-message{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }

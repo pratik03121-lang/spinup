@@ -3,14 +3,14 @@ import { chatTopics } from "./config";
 import type { Site } from "../sites/types";
 
 export type Topic = typeof chatTopics[number];
-export type Answer = { text: string; schedule?: { day:string; hours:string }[]; links?: { label:string; href:string }[] };
+export type Answer = { text: string; schedule?: { day:string; hours:string }[]; menu?: { title:string; items:{name:string;price?:string}[] }[]; links?: { label:string; href:string }[] };
 export const topicLabels:Record<Topic,string> = {
-  hours:"Opening hours",location:"Directions",contact:"Contact",services:"Services or menu",
+  hours:"Opening hours",location:"Directions",contact:"Contact",services:"Menu & services",
   booking:"Booking",faq:"FAQs",about:"About the business",
 };
 
 const keywords:Record<Topic,RegExp> = {
-  hours:/\b(hours?|open(?:ing)?|clos(?:e[ds]?|ing)|today|tomorrow|schedule)\b/g,
+  hours:/\b(hours?|open(?:ing)?|clos(?:e[ds]?|ing)|schedule)\b/g,
   location:/\b(where|find|directions?|maps?|address|locat(?:ion|ed)|parking)\b/g,
   contact:/\b(contact|call|telephone|phone|e-?mail|talk|human|person|staff|support)\b/g,
   services:/\b(services?|menu|products?|catalog(?:ue)?|prices?|cost|collections?)\b/g,
@@ -47,12 +47,16 @@ export function websiteAnswers(site:Site,base:string,now=new Date()):Partial<Rec
   const hours=getOpenStatus(b,now);
   const bookingLinks=chat.bookingEnabled&&chat.bookingMode==="external_link"?link(b.contact.reservationUrl,b.contact.reservationLabel||"Open booking",base):[];
   const missing="That information isn’t available on this website.";
-  const entries=b.menu.sections.flatMap(section=>section.items).slice(0,12).map(item=>[item.name,item.price].filter(Boolean).join(" · "));
+  const menu=b.menu.sections.filter(section=>section.items.length).slice(0,8).map(section=>({
+    title:section.title,items:section.items.slice(0,12).map(({name,price})=>({name,price})),
+  }));
+  const catalog=site.pages.find(page=>page.slug==="menu"||page.slug==="services")?.slug;
+  const menuLinks=link(b.catalogUrl||(catalog?"/"+catalog:""),"View full menu or services",base);
   const answers:Record<Topic,Answer>={
     hours:{text:[hours.label,hours.detail,hours.todayHours==="Closed today"&&hours.label==="Closed now"?"":hours.todayHours].filter(Boolean).join("\n"),schedule:b.hours.days.map(day=>({day:day.day,hours:formatOpeningDay(day)}))},
     location:{text:where.join(", ")||missing,links:[...link(b.contact.googleMapsUrl,"Google Maps",base),...link(b.contact.appleMapsUrl,"Apple Maps",base)]},
     contact:{text:contact.join("\n")||missing,links:contactLinks},
-    services:{text:[b.menu.intro,...entries].filter(Boolean).join("\n")||missing,links:link(b.catalogUrl??"","View catalog",base)},
+    services:{text:menu.length?"Here’s what’s listed on the website. Choose a category to see its items.":b.menu.intro||missing,menu,links:menuLinks},
     booking:{text:bookingLinks.length?"Use the website’s booking link to check availability.":"Online booking is unavailable here. Contact the business to ask about availability.",links:bookingLinks.length?bookingLinks:contactLinks},
     faq:{text:b.faqs.slice(0,10).map(faq=>faq.question+"\n"+faq.answer).join("\n\n")||missing},
     about:{text:b.shortDescription||missing},
